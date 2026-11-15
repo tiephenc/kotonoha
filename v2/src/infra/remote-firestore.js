@@ -9,8 +9,8 @@ const API = 'https://firestore.googleapis.com/v1';
 const err = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
 
 /** Valeurs Firestore ↔ JavaScript, pour les seuls types employés ici. */
-const enc = (v) => (typeof v === 'string' ? { stringValue: v } : Number.isSafeInteger(v) ? { integerValue: String(v) } : (() => { throw new Error(`valeur non prise en charge : ${typeof v}`); })());
-const dec = (f) => ('stringValue' in f ? f.stringValue : 'integerValue' in f ? Number(f.integerValue) : 'timestampValue' in f ? Date.parse(f.timestampValue) : undefined);
+const enc = (v) => (typeof v === 'string' ? { stringValue: v } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : Number.isSafeInteger(v) ? { integerValue: String(v) } : (() => { throw new Error(`valeur non prise en charge : ${typeof v}`); })());
+const dec = (f) => ('stringValue' in f ? f.stringValue : 'integerValue' in f ? Number(f.integerValue) : 'timestampValue' in f ? Date.parse(f.timestampValue) : 'arrayValue' in f ? (f.arrayValue.values || []).map(dec) : undefined);
 const fieldsOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
 const fromDoc = (d) => { const o = {}; for (const [k, v] of Object.entries(d.fields || {})) o[k] = dec(v); o.id = decodeURIComponent(d.name.split('/').pop()); return o; };
 
@@ -40,14 +40,14 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     throw err('invalid', `requête refusée (${res.status} ${s})`, { status: s });
   }
 
-  /** Création seule, horodatage `receivedAt` posé par le serveur (V-REG-03). */
-  async function create(coll, id, data) {
+  /** Création seule, horodatage posé par le serveur dans `stamp` (V-REG-03) : `receivedAt` pour lots et objets, `createdAt` pour le registre des effacements ; `null` : aucun. */
+  async function create(coll, id, data, stamp = 'receivedAt') {
     const name = docName(coll, id);
-    const body = { writes: [{ update: { name, fields: fieldsOf(data) }, updateTransforms: [{ fieldPath: 'receivedAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
+    const body = { writes: [{ update: { name, fields: fieldsOf(data) }, ...(stamp ? { updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }] } : {}), currentDocument: { exists: false } }] };
     try {
       const r = await call('POST', `${db}/documents:commit`, body);
       const ts = r?.writeResults?.[0]?.transformResults?.[0]?.timestampValue;
-      return { receivedAt: ts ? Date.parse(ts) : null };
+      return { [stamp || 'receivedAt']: ts ? Date.parse(ts) : null };
     } catch (e) {
       // Sur un document existant, les règles (create refusé, update refusé) peuvent répondre « refusé »
       // plutôt que « existe déjà » : on lève l'ambiguïté par une lecture.
@@ -56,6 +56,18 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     }
   }
   async function get(coll, id) { const d = await call('GET', docName(coll, id)); return d ? fromDoc(d) : null; }
+
+  /** Liste complète d'une collection du compte, par pages. */
+  async function listAll(coll, sortField) {
+    const out = [];
+    let token = '';
+    do {
+      const r = await call('GET', `${root}/${coll}?pageSize=300${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
+      for (const d of r?.documents || []) out.push(fromDoc(d));
+      token = r?.nextPageToken || '';
+    } while (token);
+    return out.sort((a, b) => (sortField ? a[sortField] - b[sortField] : 0) || (a.id < b.id ? -1 : 1));
+  }
 
   return {
     kind: 'firestore-rest',
@@ -86,5 +98,29 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     },
     createObj: ({ id, salt, content, h }) => create('obj', id, { salt, content, h }),
     getObj: (id) => get('obj', id),
+
+    // ——— Cycle de vie d'un effacement (08 §19.16) : erase-lot/, erased/, unerase/. NON VÉRIFIÉ sur le projet réel. ———
+    /** Heure du serveur : `readTime` d'une requête (V-REG-07 : à confirmer). Jamais l'horloge de l'appareil. */
+    async serverTime() {
+      const rows = (await call('POST', `${root}:runQuery`, { structuredQuery: { from: [{ collectionId: 'unerase' }], limit: 1 } })) || [];
+      const rt = rows.map((r) => r.readTime).find(Boolean);
+      if (!rt) throw err('invalid', 'heure du serveur absente de la réponse');
+      return Date.parse(rt);
+    },
+    createEraseLot: ({ id, objIds }) => create('erase-lot', id, { objIds }, 'createdAt'),
+    getEraseLot: (id) => get('erase-lot', id),
+    async listEraseLots() { return listAll('erase-lot', 'createdAt'); },
+    createUnerase: (id) => create('unerase', id, {}, 'createdAt'),
+    async listUnerase() { return (await listAll('unerase', 'createdAt')).map((d) => d.id).sort(); },
+    createErased: async (objId, eraseId) => { await create('erased', objId, { eraseId }, null); return {}; },
+    /** Seule modification permise du registre : nouvel `eraseId` après l'annulation de l'ancien. */
+    async replaceErased(objId, eraseId) {
+      await call('POST', `${db}/documents:commit`, { writes: [{ update: { name: docName('erased', objId), fields: fieldsOf({ eraseId }) }, updateMask: { fieldPaths: ['eraseId'] }, currentDocument: { exists: true } }] });
+      return {};
+    },
+    getErased: (id) => get('erased', id),
+    async listErased() { return listAll('erased', null); },
+    /** Suppression idempotente ; refusée par les règles avant T + M (renvoie `denied`). */
+    async deleteObj(id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: docName('obj', id) }] }); return {}; },
   };
 }

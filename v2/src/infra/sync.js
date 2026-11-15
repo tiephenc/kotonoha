@@ -12,6 +12,7 @@ import { canonical, hashOf } from '../core/canon.js';
 import { readOp, SCHEMA } from '../core/ops.js';
 import { objectValid } from '../core/objects.js';
 import { newId } from '../core/ids.js';
+import { maskedFromStore } from './effacement-etat.js';
 
 export const LOT_MAX_OPS = 200;              // [Hyp] 08 §7.3 : taille d'un lot
 export const LOT_MAX_BYTES = 600_000;        // sous la limite de 1 Mio d'un document Firestore
@@ -68,10 +69,10 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
 
   async function sendObjects(ops) {
     const local = new Map((await journal.objects()).map((x) => [x.id, x]));
-    const erased = journal.view.erase;
+    const erased = journal.view.erase, masked = await maskedFromStore(store); // E2 (journal), E3 et E4 (cycle de vie), détruits (registre)
     for (const ref of refsOf(ops).concat(uncoveredRefs(ops))) {
       const obj = local.get(ref.id);
-      if (!obj || erased[ref.id]) continue; // effacé (E2) ou absent : jamais envoyé
+      if (!obj || erased[ref.id] || masked.has(ref.id)) continue; // effacé (E2 à E4) ou absent : jamais envoyé
       try { await remote.createObj(obj); } catch (e) {
         if (e.code !== 'exists') throw e;
         const there = await remote.getObj(obj.id);
@@ -136,9 +137,9 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
   // ——— Réception ———
 
   async function fetchObjects(ops, wanted) {
-    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, out = [], missing = [];
+    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, masked = await maskedFromStore(store), out = [], missing = [];
     for (const ref of refsOf(ops).concat(wanted)) {
-      if (local.has(ref.id) || erased[ref.id] || out.some((x) => x.id === ref.id)) continue;
+      if (local.has(ref.id) || erased[ref.id] || masked.has(ref.id) || out.some((x) => x.id === ref.id)) continue;
       const obj = await remote.getObj(ref.id);
       if (!obj) { missing.push(ref); continue; }
       const clean = { id: obj.id, salt: obj.salt, content: obj.content, h: obj.h };

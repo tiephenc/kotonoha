@@ -106,7 +106,7 @@ export async function planRestore(journal, input, { mode = 'union', cats = [] } 
   for (const o of b.ops.filter(inScope)) { const c = have.get(o.op); if (c === undefined) add.push(readOp(o)); else if (c === canonical(o)) identical.push(o.op); else conflicts.push(o.op); }
   // Registre d'effacement (08 §19.1, INV-09) : un objet désigné n'est jamais réintroduit.
   const after = derive(journal.ops.concat(add));
-  const erased = new Set(Object.keys(after.view.erase));
+  const erased = new Set([...Object.keys(after.view.erase), ...(await journal.store.erasedIds?.() || [])]); // registre des destructions (INV-09)
   const haveObjs = new Map((await journal.objects()).map((o) => [o.id, canonical(o)]));
   // Objets référencés par les opérations de la catégorie, déjà présentes ou ajoutées.
   const refs = new Set(after.sorted.filter(inScope).flatMap((o) => (o.payload?.obj ? [o.payload.obj.id] : [])));
@@ -284,4 +284,28 @@ export async function purgeErased(store, objIds) {
   }
   if (out.length) await store.putBackups(out);
   return { purged: n };
+}
+
+/**
+ * Retire des sauvegardes locales les objets dont l'effacement est DÉFINITIF (E4, 08 §19.16) : maillons
+ * automatiques (voir `purgeErased`) ET copies de sécurité (« avant-effacement », « avant-restauration »,
+ * « avant-coupure »…), dont l'empreinte est recalculée (C-16). Les opérations ne sont jamais modifiées.
+ * Une copie illisible est laissée telle quelle et signalée dans `unreadable`.
+ * @param {any} store @param {Iterable<string>} objIds
+ */
+export async function purgeErasedBackups(store, objIds) {
+  const gone = new Set(objIds), { purged } = await purgeErased(store, gone), out = [], unreadable = [];
+  let n = purged;
+  for (const b of await store.listBackups()) {
+    if (b.kind === 'auto' || typeof b.text !== 'string') continue;
+    let p;
+    try { p = JSON.parse(b.text); } catch { unreadable.push(b.id); continue; }
+    const hit = (p.objs || []).filter((o) => gone.has(o.id));
+    if (!hit.length) continue;
+    const rebuilt = await buildBackup({ account: p.header.account, dev: p.header.dev, ops: p.ops, objs: p.objs.filter((o) => !gone.has(o.id)), aliases: p.aliases || [], t: p.header.createdAt, kind: p.header.kind });
+    out.push({ ...b, text: serialize(rebuilt) });
+    n += hit.length;
+  }
+  if (out.length) await store.putBackups(out);
+  return { purged: n, unreadable };
 }
