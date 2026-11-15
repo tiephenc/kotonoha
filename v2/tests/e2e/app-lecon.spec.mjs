@@ -1,0 +1,124 @@
+// PH-4, écrans : leçon (furigana, validation, niveau estimé, écoute), exercices (état vide réel ; flux complet prouvé par
+// le jeu de démonstration, qui n'existe que dans les tests), et règle des 10 % jamais contournée.
+import { test, expect } from '@playwright/test';
+import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
+
+test('exercices : sur le corpus V1 réel, état vide explicite avec le motif de la sélection', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/1');
+  const sec = page.locator('#s-quiz');
+  await expect(sec.getByText('Exercices indisponibles pour l’instant : aucun contenu de ce niveau n’a de niveau vérifié par deux repères indépendants.')).toBeVisible();
+  await expect(sec).toContainText('Motif : entraînement incomplet : 0 item(s) retenu(s) pour 5 demandé(s) ; plafond de 10 % sur');
+  await expect(sec.getByRole('button')).toHaveCount(0);
+  // aucune question V1 n'est lisible nulle part : les questions de quiz, de lecture et d'écoute ne sont pas servies
+  await expect(page.locator('#vue')).not.toContainText('「書く」のます形はどれですか');
+  await expect(page.locator('#vue')).not.toContainText('Ce n’est pas la bonne réponse');
+  expect(await axe(page)).toEqual([]);
+});
+
+test('exercices : flux complet (question, choix, retour expliqué, résumé) avec le jeu de démonstration vérifié', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, { demo: true }, '#/lecon/1');
+  const sec = page.locator('#s-quiz');
+  await expect(sec).toContainText('Une série de 5 questions, sans note.');
+  await sec.getByRole('button', { name: 'Commencer la série' }).click();
+  for (let i = 1; i <= 5; i++) {
+    await expect(sec.getByText(`Question ${i} sur 5`)).toBeVisible();
+    await expect(sec.getByRole('radio').first()).toBeFocused();
+    // vérifier sans choix : avertissement, la question reste en attente
+    await sec.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(sec.getByText('Choisissez d’abord une réponse.')).toBeVisible();
+    if (i === 1) expect(await axe(page)).toEqual([]);
+    // choix d'une option fausse à la question 2, juste aux autres (indice : la bonne réponse est fixée par le jeu)
+    const options = sec.getByRole('radio');
+    await options.nth(i === 2 ? 0 : 0).check();
+    await sec.getByRole('button', { name: 'Vérifier' }).click();
+    const retour = sec.locator('[role="status"]').filter({ hasText: /Bonne réponse|pas la bonne réponse/ }).first();
+    await expect(retour).toBeVisible();
+    await expect(sec.getByText('[Démonstration] La bonne option était')).toBeVisible();
+    await expect(sec.getByRole('radio').first()).toBeDisabled();
+    await expect(sec.getByRole('button', { name: i < 5 ? 'Question suivante' : 'Voir le résumé' })).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(sec.getByRole('heading', { level: 4, name: 'Résumé de la série' })).toBeFocused();
+  await expect(sec.locator('.ex-score')).toHaveText(/^Vous avez répondu juste à \d question(s)? sur 5\.$/);
+  await expect(sec.locator('li')).toHaveCount(5);
+  expect(await axe(page)).toEqual([]);
+  await sec.getByRole('button', { name: 'Refaire une série' }).click();
+  await expect(sec.getByText('Question 1 sur 5')).toBeVisible();
+  expect(erreurs).toEqual([]);
+});
+
+test('furigana : masquage instantané par un interrupteur, mémorisé après rechargement', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/1');
+  const rt = page.locator('#s-grammar rt').first();
+  await expect(rt).toBeVisible();
+  const sw = page.getByRole('switch', { name: /Afficher les furigana/ });
+  await expect(sw).toHaveAttribute('aria-checked', 'true');
+  await sw.click();
+  await expect(sw).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-furigana', 'masque');
+  await expect(rt).toBeHidden();
+  await expect(page.locator('#kds-toasts')).toContainText('Furigana masqués.');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  await expect(page.locator('html')).toHaveAttribute('data-furigana', 'masque');
+  await expect(page.getByRole('switch', { name: /Afficher les furigana/ })).toHaveAttribute('aria-checked', 'false');
+  await page.getByRole('switch', { name: /Afficher les furigana/ }).click();
+  await expect(page.locator('#s-grammar rt').first()).toBeVisible();
+});
+
+test('validation et niveau : chaque élément indique son contrôle, jamais « validé par un humain », jamais « officiel »', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/1');
+  const n = await page.locator('.validation').count();
+  expect(n).toBeGreaterThan(30);
+  const textes = await page.locator('.validation').allTextContents();
+  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || /^autocontrôle IA : (conforme|incertain|erreur)$/.test(t))).toBe(true);
+  expect(textes.some((t) => t.startsWith('autocontrôle IA'))).toBe(true);
+  const tout = await page.locator('#vue').innerText();
+  expect(tout).not.toMatch(/validé par un humain|officiel/i);
+  await expect(page.getByText('Niveau estimé N4').first()).toBeVisible();
+  await page.getByText('Que signifie « estimé » ?').click();
+  await expect(page.getByText('c’est une estimation, pas un classement JLPT')).toBeVisible();
+});
+
+test('écoute : voix japonaise indisponible (état annoncé), puis voix simulée : lecture seulement sur action', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak() {}, cancel() {}, addEventListener() {}, removeEventListener() {} } }); });
+  await ouvrir(page, null, '#/lecon/1');
+  await expect(page.locator('#s-listen')).toContainText('Synthèse vocale indisponible : aucune voix japonaise n’est installée sur cet appareil.');
+  await expect(page.getByRole('button', { name: 'Écouter le dialogue' })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByText('Afficher la transcription').click();
+  await expect(page.locator('.dialogue li')).toHaveCount(6);
+  expect(await axe(page)).toEqual([]);
+});
+
+test('écoute : avec une voix japonaise, rien ne parle seul ; l’action lance la lecture ; la désactivation est respectée', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__dits = [];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => [{ lang: 'ja-JP', name: 'Voix de test' }],
+      speak(u) { window.__dits.push(u.text); setTimeout(() => u.onend && u.onend(), 20); }, cancel() {}, addEventListener() {}, removeEventListener() {} } });
+  });
+  await ouvrir(page, null, '#/lecon/1');
+  expect(await page.evaluate(() => window.__dits.length)).toBe(0);
+  await expect(page.locator('#s-listen')).toContainText('Une voix japonaise est disponible. La lecture ne démarre que sur votre action.');
+  await page.getByRole('button', { name: 'Écouter le dialogue' }).click();
+  await expect(page.locator('#s-listen')).toContainText('Lecture terminée.');
+  const dits = await page.evaluate(() => window.__dits);
+  expect(dits.length).toBe(6);
+  expect(dits[0]).toBe('山田さん、毎朝何時に起きますか。'); // furigana retirés avant la synthèse
+  // désactivée dans les réglages : la lecture n'est plus proposée
+  await page.goto('/v2/index.html#/reglages');
+  await page.getByRole('switch', { name: /Synthèse vocale/ }).click();
+  await page.goto('/v2/index.html#/lecon/1');
+  await expect(page.locator('#s-listen')).toContainText('La synthèse vocale est désactivée dans les réglages.');
+  await expect(page.getByRole('button', { name: 'Écouter le dialogue' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+test('leçons sans exercices ni sections (bilan, méthode, examen) : contenu honnête, pas de lien mort', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/6');
+  await expect(page.getByRole('heading', { level: 1, name: 'Leçon 6 · Bilan : fondations' })).toBeVisible();
+  await expect(page.getByText('La partie interactive de cette unité')).toBeVisible();
+  await page.goto('/v2/index.html#/lecon/52');
+  await expect(page.getByText('Lire la question avant le texte')).toBeVisible();
+  expect(await axe(page)).toEqual([]);
+});

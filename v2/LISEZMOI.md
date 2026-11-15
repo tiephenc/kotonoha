@@ -120,3 +120,42 @@ Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
 - `vendor/fzstd.js` : copie exacte du bloc fzstd 0.1.1 de la V1 (© 2020 Arjun Barrett, licence MIT, mention conservée), utilisée en flux (`Decompress`). sql.js : celui du site (`/vendor/`), inchangé (D-102) ; il copie la base dans son système de fichiers en mémoire (double exemplaire le temps de l'ouverture).
 - Tests : `tests/unit/import-*.test.mjs` ; `tests/e2e/import.spec.mjs` (paquets synthétiques fabriqués par le test). Les paquets réels ne sont pas dans le dépôt : `KOTONOHA_APKG_COPIES=<dossier des copies vérifiées 01 à 12>` active les tests sur ces copies (références : `tests/unit/reference/import-anki-copies.json`).
 - Non couvert : médias (limites propres, 08 §19.15), écriture du corpus (DC-7), mesures sur appareils réels (P-22).
+
+## 11. Écrans intégrés de PREM-1 (PH-4, lot « écrans »)
+
+`v2/index.html` est l'application : coquille, navigation, quatre vues. Elle charge le catalogue V1 réel (`chargerCatalogueServi`), ouvre le journal local (`openLocal`) et branche C-SYNC sur le module de synchronisation. Aucune dépendance, aucun outil de construction.
+
+| Élément | Fichier | Rôle |
+|---|---|---|
+| Point d'entrée | `src/ui/app/amorce.js` | démarre l'application réelle, sans serveur distant ni jeu de test |
+| Coquille | `src/ui/app/coquille.js` | journal, catalogue (chargement, erreur, nouvel essai), C-SYNC, bannières, routage, focus, titre de page |
+| Routage | `src/ui/app/routeur.js` | `location.hash` : `#/`, `#/parcours`, `#/lecon/<1 à 55>`, `#/reglages` ; le reste est « introuvable » |
+| Vues | `vue-parcours.js` (accueil, parcours), `vue-lecon.js`, `vue-exercices.js`, `vue-reglages.js` | DOM construit par nœuds, jamais `innerHTML` sur une donnée |
+| Domaine | `src/core/parcours.js`, `src/core/exercices.js` | état des leçons dérivé du journal ; pool d'exercices et déroulement d'une série |
+| Application | `src/app/etude.js` | `marquerEtude`, `reglerPref` : une action = une opération `pref` (DC-4), confirmée ou signalée |
+
+**Marquer une section ou une leçon.** Sujets `etude.l<n>.<section>` et `etude.l<n>`, valeur booléenne : l'état du parcours (non commencée, en cours, terminée) s'en déduit. Une remise à zéro des réponses (coupure DC-2) ne les efface donc pas : à confirmer.
+
+**Exercices.** Tout passe par `selectionner(..., { mode: 'entrainement' })`. Le corpus V1 étant entièrement `estime-v1`, la leçon affiche l'état vide : « Exercices indisponibles pour l'instant : aucun contenu de ce niveau n'a de niveau vérifié par deux repères indépendants. », suivi du motif rendu par `selectionner`. Les questions de quiz, de lecture et d'écoute ne sont lisibles nulle part ailleurs. Le flux complet (question, choix, retour expliqué, résumé) est prouvé par un jeu de démonstration `verifie`, fictif, qui n'existe que dans `tests/lib/app-aide.mjs` et que l'application ne fournit jamais (`demarrer({ itemsExercices })` est réservé aux tests).
+
+**Niveau et validation (Q-12).** « Niveau estimé N4 » avec une explication courte ; chaque élément indique « extrait sans contrôle de contenu » ou « autocontrôle IA : conforme, incertain, erreur ». Le rapport AC-0 (`donnees/controles/AC0-N4.json`) est converti en surcouche par `validation.js` (erreur s'il y a un bloquant, incertain s'il y a un signalement, sinon conforme) : cette correspondance est de ce lot et reste à confirmer.
+
+**C-SYNC.** L'indicateur suit `sync.state` : sans compte ET-20 « Sur cet appareil » ; avec un port distant, ET-21, ET-22, ET-23, ET-24, ET-25, ET-26, ET-27 selon le module, et les bannières de 04 §12.2. Le test avec le serveur factice est une simulation : il ne valide pas PH-2.
+
+**Lancer les tests des écrans** (copie non suivie de la configuration, port 8772) :
+
+```
+node --test "v2/tests/unit/*.test.mjs"
+npx --no-install playwright test -c v2/playwright.ecrans.config.mjs --output=<dossier hors projet>
+```
+
+**Parcours et états couverts (numérotation de 04).** PX-01 (première visite : accueil, « Commencer la leçon 1 »), PX-03 (une séquence de leçon : sections, marque « étudiée », exercices), PX-07 (sauvegarde et restauration confirmée), PX-08 (reprise : « Reprendre la leçon n »), PX-06 pour les états de synchronisation (ET-23 à ET-27 ; ET-28 non réalisé). PX-02 (positionnement), PX-04 (révision) et PX-05 (compte et second appareil) ne sont pas réalisés. États : ET-01 (chargement : squelette et texte annoncé), ET-03 (première fois), ET-05 (page introuvable), ET-06 (catalogue indisponible, nouvel essai), ET-07 (contexte non sécurisé, démarrage impossible), ET-08 (échec d'écriture locale : tampon, export, réessai), ET-09 (réussite : toasts). Non couverts : ET-02 (squelette local à une zone), ET-04 (hors ligne : pas de service worker V2), ET-10 à ET-14, ET-15 à ET-19.
+
+**Ce qui reste.**
+- Aucun exercice réel n'est servi tant qu'aucun contenu n'est `verifie` (décision du 2026-11-15).
+- Les réponses aux exercices ne sont pas écrites au journal (pas de `answer`) : l'entraînement n'alimente ni FSRS ni les facettes.
+- Compte réel (formulaire, mots de passe) : le fournisseur n'est pas configuré ; aucune saisie de mot de passe.
+- Unités de méthode, bilans et examens blancs du N4 (bilans des leçons 6, 12, 18, 24, 30, 36, 42 et 51 ; unités 52 à 55) : seules l'introduction et les conseils sont repris.
+- Pas de thème nuit sélectionnable à l'écran (les jetons existent), pas de service worker V2 (hors ligne), pas de CSP (le point d'entrée de test est servi par `page.route`), polices non embarquées.
+- Les entrées hors périmètre (N3, N2, révisions, examens) sont absentes de la navigation, pas désactivées.
+- WebKit non essayé (instable sous Windows).
