@@ -14,7 +14,8 @@ export function fakeServer({ clock } = {}) {
   const now = clock || (() => (t += 7));
   const data = new Map(); // uid → {lots: Map, obj: Map}
   const tokens = new Map(); // jeton → uid
-  const faults = { offline: false, loseReply: 0, failWrites: 0, delayVisible: 0, denyAll: false };
+  const faults = { offline: false, loseReply: 0, failWrites: 0, delayVisible: 0, denyAll: false, reauth: false, loseAuthReply: 0 };
+  const authDeleted = new Set(), owners = new Map(); // comptes d'authentification supprimés ; jeton → compte (jamais effacé)
   const space = (uid) => { if (!data.has(uid)) data.set(uid, { lots: new Map(), obj: new Map(), eraseLots: new Map(), erased: new Map(), unerase: new Map(), deletion: null }); return data.get(uid); };
   const calls = [];
 
@@ -130,6 +131,20 @@ export function fakeServer({ clock } = {}) {
         m.delete(id);
         return reply({});
       },
+      // Suppression du compte d'authentification (REST accounts:delete). Simulation : aucune règle de Firestore n'est en cause ;
+      // `faults.reauth` imite « connexion récente requise » (V-AUTH-02). Les jetons du compte sont révoqués ; un second appel
+      // avec un jeton révoqué revient en 'auth' (l'adaptateur réel traduit USER_NOT_FOUND en succès).
+      async supprimerCompteAuth() {
+        const uid = tokens.get(token);
+        calls.push('supprimerCompteAuth');
+        if (faults.offline) throw err('offline', 'réseau indisponible');
+        if (!uid) { if (authDeleted.has(owners.get(token))) return { deja: true }; throw err('auth', 'jeton refusé'); }
+        if (faults.reauth) throw err('reauth', 'connexion récente requise');
+        authDeleted.add(uid);
+        for (const [k, u] of [...tokens]) if (u === uid) tokens.delete(k);
+        if (faults.loseAuthReply > 0) { faults.loseAuthReply--; throw err('offline', 'réponse perdue après suppression'); }
+        return { deja: false };
+      },
       async deleteObj(id) {
         const s = auth('deleteObj');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
@@ -148,11 +163,12 @@ export function fakeServer({ clock } = {}) {
     advance(ms) { t += ms; },
     time: () => now(),
     /** Ouvre une session : retourne un port distant lié à un jeton du compte. */
-    login(uid) { const token = `jeton-${uid}-${tokens.size}`; tokens.set(token, uid); return { token, remote: client(token) }; },
+    login(uid) { const token = `jeton-${uid}-${owners.size}`; tokens.set(token, uid); owners.set(token, uid); return { token, remote: client(token) }; },
     /** Révoque un jeton (expiration de session). */
     revoke(token) { tokens.delete(token); },
     /** Accès d'administration du test (incident du fournisseur) : jamais permis à un client. */
     admin: {
+      authDeleted: (uid) => authDeleted.has(uid),
       lots: (uid) => space(uid).lots,
       deletion: (uid) => space(uid).deletion,
       objs: (uid) => space(uid).obj,
