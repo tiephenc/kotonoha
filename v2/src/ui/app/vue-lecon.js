@@ -1,0 +1,147 @@
+// KOTONOHA 2.0 · écran Leçon (PX-03 ; ET-03, ET-04, ET-06). Sections dans l'ordre V1 (`ordreChamps`), furigana construits par
+// nœuds (jamais `innerHTML` sur une donnée), validation et niveau de chaque contenu affichés (Q-12).
+import { h, ja, jaFurigana, melange, brut } from './dom.js';
+import { barre, caseACocher, interrupteur, bouton, note, lien } from './composants-app.js';
+import { sectionsDeLecon, sectionEtudiee, leconMarquee, etatLecon, SECTIONS } from '../../core/parcours.js';
+import { marquerEtude, reglerPref, lirePref } from '../../app/etude.js';
+import { label } from '../../core/statut-niveau.js';
+import { sansFurigana } from '../../core/catalogue.js';
+import { poolDeLecon } from '../../core/exercices.js';
+import { sectionExercices } from './vue-exercices.js';
+import { voixJaponaise, surVoix, lire } from './voix.js';
+import { hashPour } from './routeur.js';
+
+const NB = ' ';
+
+/** Étiquette de validation d'un contenu (jamais « validé par un humain »). */
+export function etiquetteValidation(ctx, loc) {
+  const v = ctx.validation.de(loc);
+  if (typeof v === 'string') return h('span', { class: 'validation', dataset: { validation: 'aucune' } }, v);
+  return h('span', { class: 'validation', dataset: { validation: 'ia' } }, `autocontrôle IA${NB}: ${v.resultat}`);
+}
+const meta = (ctx, loc) => h('span', { class: 'meta-element' }, etiquetteValidation(ctx, loc));
+
+function sectionIntro(ctx, l) {
+  return [h('p', { class: 'texte' }, melange(l.champs.intro))];
+}
+function sectionGrammaire(ctx, l) {
+  return l.grammaire.map((g, i) => h('article', { class: 'gram', 'aria-labelledby': `g-${l.numero}-${i}` },
+    h('h3', { id: `g-${l.numero}-${i}` }, jaFurigana(g.motif)), meta(ctx, g.loc),
+    h('dl', { class: 'gram-def' },
+      h('dt', {}, 'Forme'), h('dd', {}, melange(g.forme)),
+      h('dt', {}, 'Sens'), h('dd', {}, melange(g.sens)),
+      h('dt', {}, 'Explication'), h('dd', {}, melange(g.explication))),
+    g.exemples.length ? h('div', { class: 'exemples' }, h('p', { class: 'sous-rubrique' }, 'Exemples'),
+      h('ul', {}, ...g.exemples.map((e) => h('li', {}, jaFurigana(e.jp, 'p', { class: 'ex-jp' }), h('p', { class: 'ex-fr' }, brut(e.fr)), meta(ctx, e.loc))))) : null));
+}
+function sectionVocabulaire(ctx, l) {
+  return [h('ul', { class: 'vocab' }, ...l.vocabulaire.map((v) => h('li', {}, ja(v.mot), ' ', h('span', { class: 'lecture', lang: 'ja' }, brut(v.lecture)), ' ', h('span', { class: 'sens' }, brut(v.sens)), ' ', meta(ctx, v.loc))))];
+}
+function sectionKanji(ctx, l) {
+  return [h('ul', { class: 'kanjis' }, ...l.kanji.map((k) => h('li', { class: 'kanji' },
+    h('span', { class: 'kanji-car', lang: 'ja' }, brut(k.caractere)),
+    h('dl', {}, h('dt', {}, 'Sens'), h('dd', {}, brut(k.sens)),
+      h('dt', {}, 'Lecture on'), h('dd', { lang: 'ja' }, brut(k.on || '—')), h('dt', {}, 'Lecture kun'), h('dd', { lang: 'ja' }, brut(k.kun || '—')),
+      h('dt', {}, 'Exemples'), h('dd', {}, jaFurigana(k.exemples))),
+    meta(ctx, k.loc))))];
+}
+function sectionLecture(ctx, l) {
+  const t = l.lecture;
+  return [h('p', { class: 'sous-rubrique' }, jaFurigana(t.title)), meta(ctx, t.loc), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' }))];
+}
+function sectionEcoute(ctx, l) {
+  const e = l.ecoute, etat = h('p', { class: 'aide-courte', role: 'status' });
+  const phrases = e.lines.map((x) => sansFurigana(x[1]));
+  const LIB = 'Écouter le dialogue', STOP = 'Arrêter la lecture';
+  let arret = null, bloque = false;
+  const btn = bouton(LIB, 'btn-secondaire', async () => {
+    if (bloque) return;
+    if (arret) { arret(); arret = null; btn.textContent = LIB; etat.textContent = 'Lecture arrêtée.'; return; }
+    etat.textContent = 'Lecture en cours.'; btn.textContent = STOP;
+    arret = lire(phrases, {
+      fin: () => { arret = null; btn.textContent = LIB; etat.textContent = 'Lecture terminée.'; },
+      erreur: () => { arret = null; btn.textContent = LIB; etat.textContent = 'La lecture a échoué : la voix du navigateur n’a pas répondu. Le texte reste lisible ci-dessous.'; },
+    });
+  });
+  const maj = () => {
+    const active = lirePref(ctx.journal, 'voix.active', true), voix = voixJaponaise();
+    bloque = !active || !voix;
+    if (bloque) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
+    if (arret) return;
+    etat.textContent = !active ? 'La synthèse vocale est désactivée dans les réglages.' : !voix ? 'Synthèse vocale indisponible : aucune voix japonaise n’est installée sur cet appareil. Le texte reste lisible ci-dessous.' : 'Une voix japonaise est disponible. La lecture ne démarre que sur votre action.';
+  };
+  maj();
+  return { maj, noeuds: [h('p', { class: 'sous-rubrique' }, jaFurigana(e.title)), meta(ctx, e.loc), h('div', { class: 'barre-actions' }, btn), etat,
+    h('details', { class: 'transcription' }, h('summary', {}, 'Afficher la transcription'),
+      h('ul', { class: 'dialogue' }, ...e.lines.map((x) => h('li', {}, h('span', { class: 'locuteur' }, `${x[0] === 'F' ? 'Femme' : x[0] === 'M' ? 'Homme' : x[0]}${NB}: `), jaFurigana(x[1])))))] };
+}
+function sectionSpeciale(ctx, l) {
+  const c = l.champs, out = [];
+  if (Array.isArray(c.tips)) out.push(h('ul', { class: 'conseils' }, ...c.tips.map((t) => h('li', {}, h('strong', {}, melange(t[0])), h('p', {}, melange(t[1]))))));
+  out.push(note({ type: 'info', texte: 'La partie interactive de cette unité (test, textes ou écoutes d’entraînement, examen chronométré) n’est pas encore reprise dans cette version.' }));
+  return out;
+}
+
+const CONTENU = { intro: sectionIntro, grammar: sectionGrammaire, vocab: sectionVocabulaire, kanji: sectionKanji, reading: sectionLecture };
+
+export function vueLecon(ctx, { numero }) {
+  const l = ctx.cat.lecon(numero);
+  if (!l || l.niveau !== 'N4') return vueIntrouvableLecon(numero);
+  const racine = h('div', { class: 'vue vue-lecon' });
+  const secs = sectionsDeLecon(l), majs = [];
+  const prefs = () => ctx.prefs();
+  const etat = h('p', { class: 'etat-lecon', role: 'status' });
+  const bar = barre('lecon-prog', 'Sections étudiées', 0, Math.max(secs.length, 1), 'Sections étudiées');
+  const btnLecon = bouton('Marquer toute la leçon comme étudiée', 'btn-secondaire', async () => {
+    const cible = !leconMarquee(prefs(), l.numero);
+    try { const r = await marquerEtude(ctx.journal, l.numero, null, cible); ctx.confirmer(r, cible ? 'Leçon marquée comme étudiée.' : 'Marque « leçon étudiée » retirée.'); } catch (e) { ctx.echec(e); }
+    maj();
+  });
+  const sw = interrupteur('lecon-furigana', 'Afficher les furigana', lirePref(ctx.journal, 'affichage.furigana', true), async (on) => {
+    try { const r = await reglerPref(ctx.journal, 'affichage.furigana', on); ctx.confirmer(r, on ? 'Furigana affichés.' : 'Furigana masqués.'); } catch (e) { ctx.echec(e); sw.regler(!on); }
+  });
+  const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolDeLecon(l);
+  racine.append(
+    h('p', { class: 'fil' }, lien(hashPour('parcours'), '← Parcours N4')),
+    h('h1', { tabindex: '-1' }, `Leçon ${l.numero} · ${l.titre}`),
+    l.sousTitre ? h('p', { class: 'sous-titre' }, melange(l.sousTitre)) : null,
+    h('p', { class: 'meta-lecon' }, h('span', { class: 'etiquette' }, label({ statut: l.statutNiveau, niveau: l.niveau })), ' ', h('span', {}, `Module ${l.module + 1}`)),
+    h('details', { class: 'aide-niveau' }, h('summary', {}, 'Que signifie « estimé » ?'),
+      h('p', {}, 'Ce niveau vient du contenu d’origine de KOTONOHA. Il n’a pas encore été vérifié par deux références indépendantes : c’est une estimation, pas un classement JLPT. Chaque contenu indique aussi s’il a fait l’objet d’un contrôle.')),
+    h('div', { class: 'carte barre-lecon' }, bar.element, etat, h('div', { class: 'barre-actions' }, btnLecon, sw.element)));
+  for (const cle of l.ordreChamps) {
+    if (cle === 'quiz') {
+      if (!pool.length) continue;
+      racine.append(h('section', { class: 'section', id: 's-quiz', 'aria-labelledby': 't-quiz' }, h('h2', { id: 't-quiz' }, 'Exercices'), sectionExercices(ctx, l, pool).element));
+      continue;
+    }
+    const info = secs.find((s) => s.cle === cle);
+    if (!info) continue;
+    let noeuds;
+    if (cle === 'listen') { const s = sectionEcoute(ctx, l); noeuds = s.noeuds; majs.push(s.maj); } else noeuds = CONTENU[cle](ctx, l);
+    const coche = caseACocher(`etude-${cle}`, 'Section étudiée', sectionEtudiee(prefs(), l.numero, cle), async (cochee, input) => {
+      try {
+        const r = await marquerEtude(ctx.journal, l.numero, cle, cochee);
+        ctx.confirmer(r, cochee ? `Section « ${info.libelle} » marquée comme étudiée.` : `Section « ${info.libelle} » retirée des sections étudiées.`);
+      } catch (e) { ctx.echec(e); input.checked = !cochee; }
+      maj();
+    });
+    majs.push(() => { coche.input.checked = sectionEtudiee(prefs(), l.numero, cle); });
+    racine.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
+  }
+  if (l.champs.kind || l.champs.bilan) racine.append(h('section', { class: 'section', 'aria-labelledby': 't-spec' }, h('h2', { id: 't-spec' }, 'Contenu de cette unité'), ...sectionSpeciale(ctx, l)));
+  function maj() {
+    const e = etatLecon(l, prefs());
+    bar.maj(e.faites, Math.max(e.total, 1));
+    etat.textContent = e.etat === 'terminee' ? 'Leçon terminée.' : e.etat === 'en-cours' ? 'Leçon en cours.' : 'Leçon non commencée.';
+    btnLecon.textContent = leconMarquee(prefs(), l.numero) ? 'Retirer la marque « leçon étudiée »' : 'Marquer toute la leçon comme étudiée';
+    sw.regler(lirePref(ctx.journal, 'affichage.furigana', true));
+    for (const f of majs) f();
+  }
+  maj();
+  return { titre: `Leçon ${l.numero} · ${l.titre}`, element: racine, maj, fin: surVoix(maj) };
+}
+
+export function vueIntrouvableLecon(numero) {
+  return { titre: 'Leçon introuvable', element: h('div', { class: 'vue' }, h('h1', { tabindex: '-1' }, 'Leçon introuvable'), h('p', {}, `La leçon ${numero} n’existe pas dans cette version.`), lien(hashPour('parcours'), 'Retour au parcours')) };
+}

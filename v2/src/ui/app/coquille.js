@@ -1,0 +1,186 @@
+// KOTONOHA 2.0 · coquille de l'application (PH-4) : ouverture du journal, catalogue, synchronisation (C-SYNC), navigation,
+// routage par `location.hash`, focus et titre à chaque changement de vue, états de chargement et d'erreur.
+// Couche interface : elle ne modifie jamais un état dérivé, elle passe par les commandes de la couche application.
+import { openLocal } from '../../app/open.js';
+import { createSync } from '../../infra/sync.js';
+import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
+import { backupJournal } from '../../infra/backup.js';
+import { MANIFESTE } from '../../core/catalogue.js';
+import { analyser, entreeCourante } from './routeur.js';
+import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
+import { lirePref } from '../../app/etude.js';
+import { h, fr } from './dom.js';
+import { note } from './composants-app.js';
+import { chargerValidation } from './validation.js';
+import { vueAccueil, vueParcours } from './vue-parcours.js';
+import { vueLecon } from './vue-lecon.js';
+import { vueReglages } from './vue-reglages.js';
+
+const NB = ' ';
+const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
+const $ = (id) => document.getElementById(id);
+
+/** Modules du niveau (tables V1), vérifiés par l'empreinte du manifeste du catalogue. */
+async function chargerModules(f = globalThis.fetch) {
+  const r = await f(new URL('catalogue-v1/v1-tables.json', BASE_DONNEES));
+  if (!r.ok) throw new Error(`tables V1 : HTTP ${r.status}`);
+  const texte = await r.text();
+  const hex = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texte)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== MANIFESTE['v1-tables.json']) throw new Error('tables V1 altérées');
+  return JSON.parse(texte).MODULES;
+}
+
+/**
+ * Démarre l'application.
+ * @param {{remote?: any, account?: string|null, retryAuto?: boolean, itemsExercices?: ((lecon: any) => any[])|null}} [o]
+ *   `remote` : port distant de synchronisation (aucun par défaut : « sur cet appareil uniquement »).
+ *   `itemsExercices` : RÉSERVÉ AUX TESTS (jeu de démonstration) ; l'application réelle ne le fournit jamais.
+ */
+export async function demarrer({ remote = null, account = null, retryAuto = true, itemsExercices = null } = {}) {
+  const html = document.documentElement, vue = $('vue');
+  const KDS = window.KDS;
+  if (!KDS?.sync) throw new Error('design system absent');
+  const ctx = { KDS, itemsExercices, cat: null, modules: null, journal: null, validation: { de: () => 'extrait sans contrôle de contenu' } };
+
+  // ——— Contexte sécurisé (comme diagnostic.html) ———
+  if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
+    vue.replaceChildren(h('h1', { tabindex: '-1' }, 'Page à ouvrir dans un contexte sécurisé'),
+      note({ type: 'erreur', texte: 'KOTONOHA doit être ouvert en HTTPS ou sur localhost : sans cela, le stockage et le chiffrement du navigateur manquent. Rien n’a été lu ni écrit.' }));
+    document.title = 'Contexte non sécurisé · KOTONOHA'; html.dataset.pret = 'non-securise'; vue.removeAttribute('aria-busy');
+    return;
+  }
+
+  // ——— Notifications ———
+  ctx.notifier = (texte, type = 'succes') => KDS.toast(fr(texte), { type });
+  ctx.signaler = (texte) => KDS.banniere($('bannieres'), { id: 'banniere-action', type: 'erreur', texte: fr(texte), fermable: true, retour: $('contenu') });
+  ctx.confirmer = (r, texte) => {
+    if (r.saved) ctx.notifier(texte, 'succes');
+    else ctx.signaler('Cette action n’est pas encore enregistrée sur cet appareil. Elle est gardée en attente : exportez-la ou réessayez avant de continuer.');
+  };
+  ctx.echec = (e) => ctx.signaler(e.code === 'read-only' ? 'Cet onglet est en lecture seule : rechargez la page pour continuer.' : e.code === 'blocked' ? 'Des actions ne sont pas encore enregistrées. Exportez-les ou réessayez avant de continuer.' : `L’action a échoué${NB}: ${e.message}.`);
+
+  // ——— Journal ———
+  let journal;
+  try { journal = await openLocal({ account }); } catch (e) {
+    vue.replaceChildren(h('h1', { tabindex: '-1' }, 'Ouverture impossible'),
+      note({ type: 'erreur', texte: `Le stockage local du navigateur n’a pas pu être ouvert${NB}: ${e.message}. Rien n’a été modifié.` }),
+      h('p', {}, h('button', { type: 'button', class: 'btn btn-principal', on: { click: () => location.reload() } }, 'Réessayer')));
+    document.title = 'Ouverture impossible · KOTONOHA'; html.dataset.pret = 'erreur'; vue.removeAttribute('aria-busy');
+    return;
+  }
+  ctx.journal = journal;
+  ctx.prefs = () => journal.view.prefs;
+  const appliquerPrefs = () => {
+    html.dataset.furigana = lirePref(journal, 'affichage.furigana', true) ? 'visible' : 'masque';
+    if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
+  };
+  appliquerPrefs();
+
+  // ——— Alertes du journal (tampon, lecture seule, éviction, schéma) ———
+  const alertesJournal = () => {
+    const s = journal.status, zone = $('bannieres');
+    const lignes = [];
+    if (s.buffer) lignes.push(`L’enregistrement sur cet appareil a échoué (${s.lastError?.code || 'erreur'}) : ${s.buffer} action${s.buffer > 1 ? 's ne sont' : ' n’est'} pas encore enregistrée${s.buffer > 1 ? 's' : ''}. Exportez-${s.buffer > 1 ? 'les' : 'la'} maintenant ou réessayez avant de continuer.`);
+    if (s.readOnly) lignes.push('Une version plus récente de KOTONOHA est ouverte dans un autre onglet. Cet onglet est en lecture seule : rechargez la page.');
+    if (journal.evicted) lignes.push(`Le navigateur semble avoir effacé les données de cet appareil (${journal.evicted.expected} opérations attendues, ${journal.evicted.found} trouvées). Restaurez une sauvegarde dans les réglages.`);
+    if (s.updateRequired) lignes.push('Des données d’une version plus récente sont présentes : mettez KOTONOHA à jour.');
+    const ancienne = $('banniere-journal');
+    if (!lignes.length) { ancienne?.remove(); return; }
+    const actions = [];
+    if (s.buffer) {
+      actions.push({ libelle: 'Exporter maintenant', run: () => { const t = journal.exportBuffer(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = 'kotonoha2-actions-en-attente.json'; document.body.append(a); a.click(); a.remove(); journal.bufferExported(); alertesJournal(); } });
+      actions.push({ libelle: 'Réessayer', run: async () => { await journal.retry(); alertesJournal(); } });
+    }
+    if (s.readOnly) actions.push({ libelle: 'Recharger la page', run: () => location.reload() });
+    KDS.banniere(zone, { id: 'banniere-journal', type: 'erreur', texte: fr(lignes.join(' ')), actions });
+  };
+  alertesJournal();
+
+  // ——— C-SYNC branché sur le module de synchronisation ———
+  const sync = createSync({ journal, remote });
+  const exporterTout = async () => {
+    try { const { text } = await backupJournal(journal, Date.now()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'kotonoha2-sauvegarde.json'; document.body.append(a); a.click(); a.remove(); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
+  };
+  let minuteur = 0, horsLigneVu = false;
+  const cycle = async () => {
+    clearTimeout(minuteur);
+    if (!remote) return;
+    const r = await sync.cycle();
+    if (retryAuto && r?.retryIn) minuteur = setTimeout(cycle, r.retryIn);
+  };
+  const indicateur = KDS.sync($('sync'), { panneau: $('sync-panneau'), region: $('sync-annonce'), etat: 'ET-20', actions: { exporter: exporterTout, reessayer: () => { cycle(); } } });
+  async function majSync() {
+    const etat = sync.state, code = codeSync(etat);
+    const pending = (await journal.store.pendingIds()).length, reconcilieA = (await journal.store.getMeta(CLE_RECONCILIE)) || 0;
+    const p = parametres(etat, { pending, reconcilieA, libelle: await sync.label(), erreur: sync.lastError });
+    indicateur.changer(code, p);
+    $('sync').dataset.etatSync = etat;
+    const d = KDS.SYNC_ETATS[code];
+    if (code === 'ET-25' || code === 'ET-26') KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'avertissement', texte: fr(d.detail(p)) });
+    else if (code === 'ET-27') KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'erreur', texte: fr(d.detail(p)), fermable: true, retour: $('sync'), actions: [{ libelle: 'Exporter maintenant', run: exporterTout }, { libelle: 'Réessayer', run: () => { cycle(); } }] });
+    else if (code === 'ET-23' && !horsLigneVu) { horsLigneVu = true; KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'info', texte: 'Hors ligne : vos actions sont enregistrées sur cet appareil.', fermable: true, retour: $('sync') }); }
+    else $('banniere-sync')?.remove();
+  }
+  sync.on(() => { majSync(); });
+  await majSync();
+  let planifie = 0;
+  journal.on((ev) => {
+    if (ev.type === 'saved' && remote) { clearTimeout(planifie); planifie = setTimeout(cycle, 200); }
+    if (ev.type === 'saved' || ev.type === 'change' || ev.type === 'write-failed' || ev.type === 'read-only') { appliquerPrefs(); alertesJournal(); courante?.maj?.(); majSync(); }
+  });
+  globalThis.addEventListener('online', () => { cycle(); });
+
+  // ——— Navigation et vues ———
+  const cat = { statut: 'chargement', erreur: null };
+  let courante = null, premier = true;
+  const nav = document.querySelectorAll('#nav-principale a');
+  async function chargerCatalogueEtModules() {
+    cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
+    try {
+      ctx.cat = await chargerCatalogueServi();
+      ctx.modules = await chargerModules();
+      ctx.validation = await chargerValidation(BASE_DONNEES);
+      cat.statut = 'pret';
+    } catch (e) { cat.statut = 'erreur'; cat.erreur = e; }
+    rendre({ focus: false });
+  }
+  function ecranChargement() {
+    return { titre: 'Chargement', element: h('div', { class: 'vue vue-chargement' }, h('h1', { tabindex: '-1' }, 'Chargement'),
+      h('p', { role: 'status', class: 'chargement' }, h('span', { class: 'chargement-trait', 'aria-hidden': 'true' }), 'Chargement du contenu des leçons…'),
+      h('div', { class: 'squelette', 'aria-hidden': 'true' }, h('span'), h('span'), h('span'))) };
+  }
+  function ecranErreur(e) {
+    return { titre: 'Chargement impossible', element: h('div', { class: 'vue vue-erreur' }, h('h1', { tabindex: '-1' }, 'Contenu indisponible'),
+      note({ type: 'erreur', texte: 'Le contenu des leçons n’a pas pu être chargé. Vérifiez votre connexion puis réessayez ; vos données personnelles ne sont pas touchées.' }),
+      h('p', { class: 'aide-courte', id: 'erreur-detail' }, `Détail technique${NB}: ${e?.message ?? 'inconnu'}`),
+      h('p', {}, h('button', { type: 'button', id: 'reessayer-catalogue', class: 'btn btn-principal', on: { click: () => chargerCatalogueEtModules() } }, 'Réessayer'))) };
+  }
+  const introuvable = () => ({ titre: 'Page introuvable', element: h('div', { class: 'vue' }, h('h1', { tabindex: '-1' }, 'Page introuvable'), h('p', {}, 'Cette page n’existe plus.'), h('p', {}, h('a', { class: 'btn btn-principal', href: '#/' }, 'Retour à l’accueil'))) });
+
+  function rendre({ focus }) {
+    const r = analyser(location.hash);
+    courante?.fin?.();
+    let v;
+    if (r.vue === 'introuvable') v = introuvable();
+    else if (r.vue === 'reglages') v = vueReglages(ctx);
+    else if (cat.statut === 'chargement') v = ecranChargement();
+    else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
+    else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
+    courante = v;
+    vue.replaceChildren(v.element);
+    vue.setAttribute('aria-busy', String(cat.statut === 'chargement' && r.vue !== 'reglages' && r.vue !== 'introuvable'));
+    document.title = `${v.titre} · KOTONOHA`;
+    const cur = entreeCourante(r);
+    for (const a of nav) { if (a.dataset.vue === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
+  }
+  window.addEventListener('hashchange', () => rendre({ focus: true }));
+  document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
+  html.dataset.pret = '0';
+  rendre({ focus: false });
+  premier = false;
+  await chargerCatalogueEtModules();
+  if (remote) cycle();
+  html.dataset.pret = '1';
+  return { ctx, sync, journal, cycle };
+}
