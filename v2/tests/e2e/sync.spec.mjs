@@ -71,3 +71,31 @@ test('lot figé, puis VRAI rechargement de la page : le même lot est envoyé, r
   const lots = [...server.admin.lots(uid).values()];
   expect(lots.map((l) => [l.id, l.sha256])).toEqual([[frozen[0].id, frozen[0].sha]]);
 });
+
+test('ANO-014 : effacé avant la première synchronisation, annulé, puis synchronisé ; l’autre appareil reçoit le document ET son texte, y compris après un vrai rechargement', async ({ page, context }) => {
+  const server = fakeServer(), uid = `u${uniq()}`;
+  const p2 = await context.newPage();
+  await bridge(page, server, uid); await bridge(p2, server, uid);
+  await ready(page); await ready(p2);
+  const dbB = `kotonoha2-u-ano014-${uid}-b`;
+  await openDevice(page, `kotonoha2-u-ano014-${uid}-a`); await openDevice(p2, dbB);
+  const { doc, id, subject } = await page.evaluate(async () => {
+    const doc = window.__j.newDocId();
+    const { obj } = await window.__j.revise(doc, 'texte effacé puis gardé : 準備');
+    const { op } = await window.__j.erase([obj.id]);
+    return { doc, id: obj.id, subject: op.subject };
+  });
+  for (const p of [page, p2]) await p.evaluate(() => window.__s.cycle());
+  expect(server.admin.objs(uid).has(id), 'E2 : jamais envoyé avant l’annulation').toBe(false);
+  expect(await p2.evaluate((d) => window.__j.view.docs[d].heads, doc)).toEqual([]);
+  await page.evaluate((s) => window.__j.cancelErase(s), subject);
+  for (const p of [page, p2]) await p.evaluate(() => window.__s.cycle());
+  expect(server.admin.objs(uid).has(id), 'envoyé après l’annulation').toBe(true);
+  const vue = (p) => p.evaluate(async ([d, id]) => ({ heads: window.__j.view.docs[d].heads, obj: JSON.stringify((await window.__j.objects()).find((o) => o.id === id) || null), hash: window.__j.hash }), [doc, id]);
+  const a = await vue(page), b = await vue(p2);
+  expect(b.heads).toEqual([id]); expect(b.obj).toBe(a.obj); expect(b.obj).not.toBe('null'); expect(b.hash).toBe(a.hash);
+  await p2.reload(); await expect(p2.locator('html')).toHaveAttribute('data-pret', '1');
+  await openDevice(p2, dbB);
+  const b2 = await vue(p2);
+  expect(b2).toEqual(b);
+});
