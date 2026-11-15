@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="description" content="KOTONOHA 2 : préparation gratuite au JLPT en français (niveau N4).">
+<title>KOTONOHA · préparation au JLPT</title>
+<link rel="stylesheet" href="src/ui/jetons.css">
+<link rel="stylesheet" href="src/ui/composants.css">
+<link rel="stylesheet" href="src/ui/composants-2.css">
+<link rel="stylesheet" href="src/ui/app/app.css">
+<script src="src/ui/composants.js" defer></script>
+<script src="src/ui/composants-2.js" defer></script>
+<script type="module" src="src/ui/app/amorce.js"></script>
+</head>
+<body>
+<a class="lien-evitement" href="#contenu">Aller au contenu</a>
+<header class="entete surface-teinte">
+  <div class="entete-rangee">
+    <p class="marque"><span lang="ja">言の葉</span> KOTONOHA</p>
+    <nav aria-label="Navigation principale">
+      <ul id="nav-principale" class="nav">
+        <li><a href="#/" data-vue="accueil">Accueil</a></li>
+        <li><a href="#/parcours" data-vue="parcours">Parcours</a></li>
+        <li><a href="#/reglages" data-vue="reglages">Réglages</a></li>
+      </ul>
+    </nav>
+    <div class="sync-zone">
+      <button id="sync" class="sync" type="button">Synchronisation</button>
+      <div id="sync-panneau" class="sync-panneau" hidden></div>
+    </div>
+  </div>
+  <div id="bannieres" class="note-bannieres"></div>
+</header>
+<main id="contenu" tabindex="-1">
+  <div id="vue" aria-busy="true"><p role="status" class="chargement">Chargement de KOTONOHA…</p><noscript><p>KOTONOHA a besoin de JavaScript pour fonctionner.</p></noscript></div>
+</main>
+<footer class="pied">
+  <p>Contenu repris de KOTONOHA V1 : niveau estimé, usage personnel. Chaque contenu indique s’il a fait l’objet d’un contrôle.</p>
+</footer>
+<div id="kds-toasts" class="note-pile" role="status" aria-atomic="false"></div>
+<div id="sync-annonce" class="kds-masque" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
