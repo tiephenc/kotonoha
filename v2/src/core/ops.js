@@ -5,7 +5,7 @@ import { isHlc } from './hlc.js';
 import { canonical } from './canon.js';
 
 /** Version de schéma écrite par ce client (08 §11). */
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 export const ORIGINS = Object.freeze(['v2', 'v1-import', 'anki-import', 'restauration']);
 export const MAX_CUT_OPS = 5000;      // [Hyp] 08 §19.2 : au-delà, coupure découpée en parties
 export const MAX_ERASE_OBJS = 1000;   // [Hyp] 08 §19.16 (N)
@@ -20,17 +20,24 @@ const nat = (n) => Number.isSafeInteger(n) && n >= 0;
 const keys = (o, allowed) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).every((k) => allowed.includes(k));
 // Valeurs de préférence ou de plan : jeton court, entier ou booléen ; jamais une phrase (08 §19.1).
 const scalar = (v) => v === null || typeof v === 'boolean' || Number.isSafeInteger(v) || (typeof v === 'string' && /^[a-z0-9][a-z0-9._-]{0,31}$/.test(v));
+// Preuves d'une réponse (02 §11.5, §12.1 ; schéma 2) : item présenté, format, niveau de preuve PRV-1 à PRV-7,
+// aide reçue, item inédit, mobilisation en contexte. Jetons courts, jamais de texte libre.
+const tok = (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9._-]{0,31}$/.test(v);
+const proof = (p) => (p.item === undefined || ref(p.item)) && (p.fmt === undefined || tok(p.fmt)) && (p.prv === undefined || (Number.isSafeInteger(p.prv) && p.prv >= 1 && p.prv <= 7)) && (p.aid === undefined || ['aucune', 'partielle', 'decisive'].includes(p.aid)) && (p.fresh === undefined || p.fresh === true) && (p.mob === undefined || p.mob === true);
 // Sujet d'un événement d'apprentissage : identifiant du catalogue, de facette, de l'apprenant ou d'Anki.
 const ref = (s) => typeof s === 'string' && s.length <= MAX_STR && /^(kc|kf|ku|anki):[A-Za-z0-9._~:#@-]+$/.test(s);
 
 /**
  * Types d'opérations de la règle 1. Catégories de 08 §3 ; SYS : opérations qui agissent sur la
  * dérivation (coupures). `answer` est un événement d'apprentissage générique : le modèle FSRS et les
- * facettes relèvent de PH-3 (MOD-04), qui ajoutera ses champs par une nouvelle version de schéma.
+ * facettes relèvent de PH-3 (MOD-04) : depuis le schéma 2, une réponse peut porter ses preuves, et
+ * `expose` trace la présentation d'une facette dans une séquence suivie (état M1). Une opération de
+ * schéma 1 reste lisible telle quelle : les champs ajoutés sont facultatifs.
  * @type {Record<string, {cat: string, subject: (s: string) => boolean, payload: (p: any) => boolean}>}
  */
 export const TYPES = Object.freeze({
-  answer: { cat: 'DC-2', subject: ref, payload: (p) => keys(p, ['ok', 'ms', 'ctx', 'obj']) && typeof p.ok === 'boolean' && (p.ms === undefined || nat(p.ms)) && (p.ctx === undefined || ['pratique', 'verification', 'evaluation', 'simulation'].includes(p.ctx)) && (p.obj === undefined || objRef(p.obj)) },
+  answer: { cat: 'DC-2', subject: ref, payload: (p) => keys(p, ['ok', 'ms', 'ctx', 'obj', 'item', 'fmt', 'prv', 'aid', 'fresh', 'mob']) && typeof p.ok === 'boolean' && (p.ms === undefined || nat(p.ms)) && (p.ctx === undefined || ['pratique', 'verification', 'evaluation', 'simulation'].includes(p.ctx)) && (p.obj === undefined || objRef(p.obj)) && proof(p) },
+  expose: { cat: 'DC-2', subject: (s) => ref(s) && s.startsWith('kf:'), payload: (p) => keys(p, ['seq']) && (p.seq === undefined || ref(p.seq)) },
   session: { cat: 'DC-2', subject: (s) => isId(s, 'ku', 'ses'), payload: (p) => keys(p, ['start', 'end', 'active']) && nat(p.start) && nat(p.end) && p.end >= p.start && nat(p.active) },
   pref: { cat: 'DC-4', subject: (s) => /^[a-z][a-z0-9._-]{0,63}$/.test(s), payload: (p) => keys(p, ['v']) && 'v' in p && scalar(p.v) },
   plan: { cat: 'DC-5', subject: (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}\|/.test(s) && ref(s.slice(11)), payload: (p) => keys(p, ['v']) && 'v' in p && scalar(p.v) },
@@ -80,7 +87,8 @@ export function validate(o) {
 
 /**
  * Lecture d'une opération stockée ou reçue, avec conversion des schémas antérieurs par des fonctions
- * pures (08 §11). Aucune n'est nécessaire en version 1.
+ * pures (08 §11). Le schéma 2 n'ajoute que des champs facultatifs : une opération de schéma 1 est lue
+ * sans conversion.
  * @param {any} raw
  */
 export function readOp(raw) {

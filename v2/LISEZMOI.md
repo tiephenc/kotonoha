@@ -79,3 +79,21 @@ Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
 - Faire la revue de sécurité des règles, puis la porte de PH-2.
 
 **Contexte sécurisé.** La V2 exige HTTPS ou localhost : WebCrypto, Web Locks et le stockage persistant n'existent pas ailleurs. L'écran de diagnostic s'arrête et le signale dans un autre contexte.
+
+## 7. Consolidation par facettes (PH-3) — moteur local
+
+- `src/core/consolidation.js` : moteur unique, déterministe, dérivé des opérations actives (02 §11). `src/core/fsrs.js` : FSRS-4.5, mêmes paramètres et mêmes résultats que la V1.
+- Schéma 2 des opérations : une réponse peut porter ses preuves (`item`, `fmt`, `prv`, `aid`, `fresh`, `mob`) ; `expose` trace une présentation. Les champs sont facultatifs : une opération de schéma 1 se lit sans conversion.
+- Facettes v4 (décision du 2026-11-15) : un genre par élément (I-1), compréhension distincte de V-SEN (I-2). Codes définitifs :
+
+  | Ancien code provisoire | Code | Facette | Mode |
+  |---|---|---|---|
+  | Z-PRC | P-COMP | compréhension d'un usage pragmatique | continu |
+  | Z-PRE | P-EMP | emploi en situation | continu |
+  | Z-PHO | O-DIS | discrimination phonétique | jusqua-M4 |
+  | Z-KLE | S-LEC | lecture d'un kana | retrait-M5 |
+  | Z-KEC | S-ECR | écriture d'un kana | retrait-M5 |
+
+  Un échec après M4 ou M5 ramène la facette en MF (jamais en M0, jamais de retrait définitif).
+- Seuils **provisoires** (RT-5, Q-14) : 7, 21 et 60 jours, 4 oublis, temps rapides (mot et kanji 3 s, grammaire et pragmatique 6 s, kana 2 s). Il manque, pour les arrêter : des temps de réponse réels par genre et par appareil, et l'étalonnage des échéances sur des historiques réels.
+- La V1 n'est pas reclassée. Non-régression : le journal de référence des 11 facettes donne les mêmes états et le même plan que le moteur PH-3 d'origine, figé dans `tests/unit/reference/`.

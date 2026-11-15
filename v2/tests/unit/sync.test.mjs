@@ -7,6 +7,7 @@ import { openJournal } from '../../src/app/journal.js';
 import { memoryStore } from '../../src/infra/store-memory.js';
 import { createSync, backoff, OVERLAP_MS, RECONCILE_MS } from '../../src/infra/sync.js';
 import { fakeServer } from '../lib/serveur-factice.mjs';
+import { SCHEMA } from '../../src/core/ops.js';
 
 const T0 = 1_794_000_000_000;
 async function device(server, uid, { skew = 0, store = memoryStore() } = {}) {
@@ -128,12 +129,12 @@ test('08 §11 lot d’un schéma plus récent : « mise à jour requise », rien
   const a = await device(server, 'u1'), b = await device(server, 'u1');
   await answers(a, 2, 'a'); await a.sync.cycle();
   const l = lotsOf(server, 'u1')[0];
-  server.admin.tamper('u1', l.id, (d) => { d.schema = 2; });
+  server.admin.tamper('u1', l.id, (d) => { d.schema = SCHEMA + 1; });
   await answers(b, 2, 'b');
   assert.equal((await b.sync.cycle()).state, 'mise-a-jour-requise');
   assert.equal(b.j.ops.length, 2, 'le lot plus récent n’est pas appliqué');
   assert.equal((await b.store.pendingIds()).length, 2, 'les actions locales restent en file');
-  server.admin.tamper('u1', l.id, (d) => { d.schema = 1; }); // « mise à jour » de l'application, simulée
+  server.admin.tamper('u1', l.id, (d) => { d.schema = SCHEMA; }); // « mise à jour » de l'application, simulée
   const r = await b.reopen();
   assert.equal((await r.sync.cycle()).state, 'a-jour');
   assert.equal(r.j.ops.length, 4);
