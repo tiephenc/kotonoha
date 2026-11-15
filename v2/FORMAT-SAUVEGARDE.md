@@ -1,0 +1,125 @@
+# Format de sauvegarde de KOTONOHA 2 — version 1
+
+Ce document décrit le fichier produit par « Créer une sauvegarde ». Un fichier de ce format peut être lu sans KOTONOHA, avec n'importe quel lecteur JSON (01 F-N02, PR-13). Les règles viennent de 08 §10.2, §10.3 et §19.1, et de 07 §17.6.
+
+## 1. Fichier
+
+- Texte JSON en UTF-8, extension `.json`.
+- Nom proposé : `kotonoha2-sauvegarde-AAAA-MM-JJ.json`.
+
+```json
+{
+  "header":  { "format": "kotonoha2-sauvegarde", "version": 1, "createdAt": 1794000000000,
+               "account": null, "dev": "dev:…", "schema": 1, "rules": 1, "catalog": null,
+               "kind": "complete" },
+  "parts":   { "ops":     { "count": 26, "sha256": "…" },
+               "objs":    { "count": 2,  "sha256": "…" },
+               "aliases": { "count": 0,  "sha256": "…" },
+               "derived": { "n": 26, "stateHash": "…" },
+               "corpus": null, "v1": null },
+  "sha256":  "…",
+  "ops":     [ … ],
+  "objs":    [ … ],
+  "aliases": [ … ]
+}
+```
+
+## 2. En-tête (`header`)
+
+| Champ | Contenu |
+|---|---|
+| `format` | toujours `kotonoha2-sauvegarde` |
+| `version` | version de ce format (1). Un fichier de version supérieure est refusé, avec une invitation à mettre KOTONOHA à jour |
+| `createdAt` | date de création, en millisecondes depuis le 01/01/1970 (UTC) |
+| `account` | compte d'origine, ou `null` pour l'usage sans compte. Un fichier d'un autre compte est refusé. L'ajout « comme données d'un autre compte » (08 §10.5) suppose un espace séparé, qui n'existe pas en PH-1 |
+| `dev` | appareil qui a créé le fichier |
+| `schema` | version de schéma des opérations (08 §11) |
+| `rules` | version des règles de dérivation |
+| `catalog` | version du catalogue, `null` tant qu'il n'existe pas (PH-3) |
+| `kind` | `complete` ; `avant-restauration`, `avant-coupure` ou `avant-effacement` pour la copie faite automatiquement avant une action risquée (08 §10.1, conservée 90 jours ; avant un effacement, les objets à effacer en sont exclus) ; `point-de-chaine` pour un point de la chaîne automatique (§9) |
+
+## 3. Parties et empreintes
+
+- Chaque partie porte son nombre d'éléments et l'empreinte SHA-256 de sa **forme canonique** :
+  - JSON sans espaces ;
+  - clés triées ;
+  - nombres non entiers arrondis à six décimales.
+- `sha256` est l'empreinte de la forme canonique de `{ header, parts }`. Elle couvre donc indirectement tout le contenu.
+- `derived.stateHash` est l'empreinte de l'état dérivé recalculé à partir des opérations. Il sert à la « dérivation à blanc » de la vérification (08 §10.3).
+- `corpus` (corpus Anki, DC-7) et `v1` (archive de migration, DC-11) valent `null` dans la version 1 : ces données n'existent pas encore en V2. L'en-tête le déclare au lieu de les omettre en silence.
+
+## 4. Opérations (`ops`)
+
+Le tableau est trié dans l'ordre total : HLC, puis appareil, puis identifiant. Chaque opération est immuable.
+
+| Champ | Contenu |
+|---|---|
+| `op` | `op:` suivi d'un UUIDv7 (RFC 9562) |
+| `type` | `answer`, `session`, `pref`, `plan`, `doc.rev`, `trash`, `untrash`, `erase`, `erase.cancel`, `cut`, `uncut`, `restore` |
+| `s` | version de schéma |
+| `hlc` | horloge logique hybride `[millisecondes, compteur]`, qui sert à ordonner |
+| `t` | instant réel de l'action selon l'appareil, en millisecondes. Il sert aux intervalles, jamais à l'ordre |
+| `tu` | `true` si `t` est incertain (horloge de l'appareil jugée décalée) |
+| `dev` | appareil auteur |
+| `subject`, `payload` | sujet et contenu, propres à chaque type (`src/core/ops.js`, `TYPES`) |
+| `origin` | `v2`, `v1-import`, `anki-import` ou `restauration` |
+
+**Aucun texte libre n'entre dans une opération** (08 §19.1). Une chaîne de caractères y compte au plus 200 caractères. Les textes de l'apprenant sont dans `objs`.
+
+## 5. Objets de contenu (`objs`)
+
+| Champ | Contenu |
+|---|---|
+| `id` | `ku:obj:` suivi d'un UUIDv7 aléatoire, et non d'une empreinte du texte |
+| `salt` | sel aléatoire de 16 octets, en hexadécimal |
+| `content` | le texte |
+| `h` | `SHA-256(salt ‖ content)`, l'empreinte salée que portent les opérations |
+
+Un objet désigné par une opération `erase` en vigueur n'est jamais réintroduit par une restauration (registre d'effacement, INV-09). Une opération `erase.cancel` de l'appareil auteur lève l'effacement qu'elle vise tant qu'il est en préparation (E2, 08 §19.16) ; une annulation venue d'un autre appareil est sans effet. Les deux opérations restent dans le journal et dans les sauvegardes.
+
+## 6. Alias V1 (`aliases`)
+
+Ces entrées rattachent un identifiant V1, tel qu'il est lu, à une cible V2 (08 §5.4). Le tableau est trié par clé `k = v1:<famille>:<identifiant lu>@<appareil>`.
+
+Champs : `famille`, `idLu`, `idOrigine`, `cible` (`null` si l'identifiant n'est pas rattaché), `statut`, `appareil`, `source`, `regle`.
+
+Les alias sont ajoutés seulement : ils ne sont jamais modifiés ni supprimés.
+
+## 7. Vérification avant toute restauration
+
+Toutes les étapes ont lieu sans aucune écriture :
+1. lecture du JSON ;
+2. contrôle du format, de la version et du schéma ;
+3. contrôle de l'empreinte générale et de chaque partie ;
+4. contrôle de l'ordre, de l'absence de doublon et de la validité de chaque opération ;
+5. contrôle de l'empreinte salée de chaque objet ;
+6. dérivation à blanc comparée à `derived`.
+
+Une sauvegarde faite sous des règles de dérivation plus anciennes (`header.rules` inférieur à celles de l'application) reste acceptée : son état dérivé dépend des règles et n'est donc pas comparable. L'étape 6 est alors remplacée par une note, et l'intégrité repose sur les étapes 3 à 5. Une sauvegarde faite sous des règles plus récentes est refusée, comme un schéma plus récent.
+
+Un fichier qui échoue à l'une de ces étapes est refusé, et rien n'est modifié. L'aperçu de restauration refait lui-même ces contrôles : il ne se fie pas à une vérification antérieure.
+
+À la création, la sauvegarde est refusée si la base contient des opérations que cette version ne sait pas lire (schéma plus récent ou opération invalide) : une sauvegarde dite complète n'omet rien en silence.
+
+## 8. Restauration
+
+Elle se fait par **union** (défaut) ou de façon **partielle** (une ou plusieurs catégories). Elle ne retire jamais rien et suit quatre étapes :
+1. aperçu chiffré ;
+2. copie préalable de l'état courant, vérifiée, enregistrée, puis relue et vérifiée de nouveau (sinon la restauration est abandonnée) ;
+3. confirmation ;
+4. ajout, puis opération `restore` qui trace l'opération.
+
+Une restauration s'annule par une coupure `undo-restore`, qui liste les opérations ajoutées. Cette coupure est elle-même annulable par `uncut`.
+
+## 9. Chaîne de sauvegardes automatiques
+
+Elle est conservée dans la base, pas dans un fichier. Chaque maillon contient les opérations et les objets nouveaux depuis le précédent, le lien `prev` vers ce précédent et une empreinte cumulée `cum` : nombre et empreinte des identifiants d'opérations, nombre et empreinte des identifiants d'objets, objets purgés compris (`purgedIds`).
+
+- **Rotation.** On garde le plus récent des 7 derniers jours, des 4 dernières semaines et des 12 derniers mois, et toujours le dernier. Un maillon retiré est fusionné dans son successeur, dans la même transaction.
+- **Vérification.** Après chaque ajout et chaque rotation, toute la chaîne est vérifiée. Chaque point conservé se reconstitue en une sauvegarde `point-de-chaine` de ce format, restaurable par union.
+- **Concurrence.** L'ajout et la rotation se font sous un verrou partagé entre onglets (Web Locks) quand le navigateur le permet.
+- **Purge.** Un objet dont l'effacement est définitif (E4, PH-2) est retiré des maillons ; son identifiant reste dans `purgedIds` et n'est jamais réintroduit.
+
+## 10. Évolution
+
+Une version 2 du format sera lisible par les versions suivantes de KOTONOHA. Les conversions se feront à la lecture, par des fonctions pures et testées (08 §11). Un fichier n'est jamais réécrit.
