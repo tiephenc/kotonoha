@@ -12,12 +12,15 @@ import { voixJaponaise, surVoix, lire } from './voix.js';
 import { hashPour } from './routeur.js';
 
 const NB = ' ';
+/** Un outil ne conclut pas à la conformité d'un contenu : il signale ce qu'il détecte. */
+const RESULTAT_AC0 = { conforme: 'aucun défaut détecté', incertain: 'signalement à examiner', erreur: 'défaut bloquant' };
 
 /** Étiquette de validation d'un contenu (jamais « validé par un humain »). */
 export function etiquetteValidation(ctx, loc) {
   const v = ctx.validation.de(loc);
   if (typeof v === 'string') return h('span', { class: 'validation', dataset: { validation: 'aucune' } }, v);
-  return h('span', { class: 'validation', dataset: { validation: 'ia' } }, `autocontrôle IA${NB}: ${v.resultat}`);
+  if (v.valeur === 'controle-automatique') return h('span', { class: 'validation', dataset: { validation: 'automatique' } }, `contrôle automatique AC-0${NB}: ${RESULTAT_AC0[v.resultat]}`);
+  return h('span', { class: 'validation', dataset: { validation: 'ia' } }, `contrôle par IA (${v.passes.join(', ')}), sans relecture humaine${NB}: ${v.resultat}`);
 }
 const meta = (ctx, loc) => h('span', { class: 'meta-element' }, etiquetteValidation(ctx, loc));
 

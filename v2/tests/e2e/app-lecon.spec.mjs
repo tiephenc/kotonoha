@@ -72,8 +72,23 @@ test('validation et niveau : chaque élément indique son contrôle, jamais « v
   const n = await page.locator('.validation').count();
   expect(n).toBeGreaterThan(30);
   const textes = await page.locator('.validation').allTextContents();
-  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || /^autocontrôle IA : (conforme|incertain|erreur)$/.test(t))).toBe(true);
-  expect(textes.some((t) => t.startsWith('autocontrôle IA'))).toBe(true);
+  const AUTO = /^contrôle automatique AC-0\s: (aucun défaut détecté|signalement à examiner|défaut bloquant)$/;
+  const IA = /^contrôle par IA \(AC-0, AC-1, AC-2, AC-3(, AC-4)?\), sans relecture humaine\s: (conforme|incertain|erreur)$/;
+  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || AUTO.test(t) || IA.test(t))).toBe(true);
+  expect(textes.some((t) => t.startsWith('autocontrôle'))).toBe(false);
+  // Leçon 1 appartient au lot N4-L1 (AC-0 à AC-4) : chaque élément y porte le contrôle par IA, aucun n'est réduit à AC-0.
+  expect(textes.every((t) => IA.test(t))).toBe(true);
+});
+
+test('validation hors lot : leçon 7, contrôle automatique AC-0 seul, libellé exact', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/7');
+  const textes = await page.locator('.validation').allTextContents();
+  expect(textes.length).toBeGreaterThan(10);
+  expect(textes.every((t) => /^contrôle automatique AC-0\s: (aucun défaut détecté|signalement à examiner|défaut bloquant)$/.test(t))).toBe(true);
+});
+
+test('validation : chaque élément, niveau estimé, jamais « officiel »', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/1');
   const tout = await page.locator('#vue').innerText();
   expect(tout).not.toMatch(/validé par un humain|officiel/i);
   await expect(page.getByText('Niveau estimé N4').first()).toBeVisible();

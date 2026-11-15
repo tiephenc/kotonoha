@@ -104,14 +104,16 @@ export function elementsDeLecon(l) {
 /**
  * Applique la surcouche de contrôle (ajout seul). Rend une table loc → validation. Un élément absent de toute
  * surcouche vaut « extrait sans contrôle de contenu ». La valeur « validé par un humain » n'existe pas (M2-03).
+ * Valeur : `controle-automatique` si la seule passe est AC-0 (outil, sans relecture) ; sinon `autocontrole-ia`.
  * @param {{ lot: string, date: string, elements: Record<string, { resultat: 'conforme'|'incertain'|'erreur', passes: string[], note?: string }> }[]} surcouches
  */
 export function tableValidation(surcouches) {
   const t = new Map();
   for (const s of surcouches) for (const [loc, v] of Object.entries(s.elements)) {
     if (!['conforme', 'incertain', 'erreur'].includes(v.resultat)) throw new Error(`surcouche ${s.lot} : résultat inconnu pour ${loc}`);
+    if (!Array.isArray(v.passes) || !v.passes.length || !v.passes.every((p) => /^AC-(0|1|2|3|4|4N1)$/.test(p))) throw new Error(`surcouche ${s.lot} : passes invalides pour ${loc}`);
     if (t.has(loc)) throw new Error(`surcouche ${s.lot} : ${loc} déjà contrôlé par ${t.get(loc).lot}`);
-    t.set(loc, Object.freeze({ valeur: 'autocontrole-ia', lot: s.lot, date: s.date, resultat: v.resultat, passes: Object.freeze([...v.passes]), note: v.note ?? null }));
+    t.set(loc, Object.freeze({ valeur: v.passes.length === 1 && v.passes[0] === 'AC-0' ? 'controle-automatique' : 'autocontrole-ia', lot: s.lot, date: s.date, resultat: v.resultat, passes: Object.freeze([...v.passes]), note: v.note ?? null }));
   }
   return { de: (loc) => t.get(loc) ?? SANS_CONTROLE, taille: t.size };
 }
