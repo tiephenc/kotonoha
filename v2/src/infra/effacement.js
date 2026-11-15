@@ -49,7 +49,11 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     await journal.reload(); // une annulation faite par un autre onglet entre-temps est vue ici
     const masked = await maskedFromStore(store);
     let n = 0;
-    for (const p of journal.pendingErases()) {
+    // Effacements de cet appareil encore en préparation, ET ceux que le journal dit révoqués par un autre appareil sans que le
+    // serveur l'ait confirmé : sans enregistrement local, ils sont figés puis envoyés. Une révocation forgée n'annule donc rien ;
+    // une révocation légitime se heurte à `unerase/` (lot refusé, annulation constatée par sendLot).
+    const mine = journal.derived.acc.eras.filter((e) => e.dev === journal.dev && e.cancelled && e.revokedBy).map((e) => ({ id: e.id, objs: [...e.objs] }));
+    for (const p of [...journal.pendingErases(), ...mine]) {
       if (await getRec(p.id)) continue;
       // Un objet déjà masqué par un autre effacement actif n'entre pas dans un nouveau lot (08 §19.16).
       const objs = p.objs.filter((id) => !masked.has(id)).sort();
@@ -107,10 +111,33 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   /** Effacement annulé côté serveur : retour en E0 ; l'auteur publie son annulation au journal ; les objets sont redemandés. */
   async function annulerChezSoi(rec) {
     rec = await putRec({ ...rec, status: 'annule', wantUnerase: false });
-    const mine = journal.derived.acc.eras.find((x) => x.id === rec.id && x.dev === journal.dev && !x.cancelled);
-    if (mine) await journal.record('erase.cancel', rec.id, {}); // après l'acceptation seulement (08 §19.16)
+    await publierAnnulation(rec);
     await redemander(rec.objs);
     return rec;
+  }
+
+  /**
+   * L'annulation entre au journal APRÈS l'acceptation de `unerase/` par le serveur (08 §19.16) : `erase.cancel` pour l'appareil
+   * auteur, `erase.revoke` pour tout autre appareil du compte (la vue du journal converge sans attendre l'auteur). Sans effet si
+   * l'effacement n'est pas (ou plus) actif au journal ; reprenable : rejouée à chaque cycle pour les enregistrements `annule`.
+   */
+  async function publierAnnulation(rec) {
+    const era = journal.derived.acc.eras.find((x) => x.id === rec.id && !x.cancelled);
+    if (era) await journal.record(era.dev === journal.dev ? 'erase.cancel' : 'erase.revoke', rec.id, {});
+  }
+
+  /**
+   * Rattrapage : un enregistrement `annule` dont l'effacement reste actif au journal (coupure entre les deux écritures, opération
+   * `erase` arrivée après l'annulation) est publié ; un `unerase/` que ce cycle n'a jamais vu sans lot ni enregistrement (annulé
+   * avant l'envoi du lot, par un autre appareil) est inscrit et publié de la même façon.
+   */
+  async function rattraper(unerased) {
+    const have = new Map((await allRecs()).map((r) => [r.id, r]));
+    for (const era of journal.derived.acc.eras) {
+      if (era.cancelled || have.has(era.id) || !unerased.has(era.id)) continue;
+      have.set(era.id, await putRec({ id: era.id, objs: [...era.objs].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev }));
+    }
+    for (const r of have.values()) if (r.status === 'annule') await publierAnnulation(r);
   }
 
   /** Objets devenus visibles sans qu'aucune opération ne les référence de nouveau : à récupérer à la prochaine réception. */
@@ -183,6 +210,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       }
       if ((rec.status === 'lot' || rec.status === 'marques') && time >= termeOf(rec)) await putRec({ ...rec, status: 'definitif', wantUnerase: false }); // E4 : heure du serveur >= T
     }
+    await rattraper(unerased);
     return time;
   }
 
