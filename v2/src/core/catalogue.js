@@ -82,6 +82,13 @@ function construire(d) {
   });
 }
 
+/** Tous les identifiants et localisateurs portés par le catalogue (contrôle des identifiants bloqués). */
+export function identifiantsDuCatalogue(c) {
+  const out = [];
+  for (const l of c.lecons()) { out.push(l.loc); for (const e of elementsDeLecon(l)) { out.push(e.loc); if (e.el.id) out.push(e.el.id); } for (const o of l.ordonner) out.push(o.loc); }
+  return out;
+}
+
 /** Éléments contrôlables d'une leçon, à plat, avec leur localisateur (dénominateur des contrôles AC). */
 export function elementsDeLecon(l) {
   const out = [];
