@@ -8,7 +8,7 @@ import { memoryStore } from '../../src/infra/store-memory.js';
 import { createSync } from '../../src/infra/sync.js';
 import { createErasure } from '../../src/infra/effacement.js';
 import { D_MS, M_MS, effKey, maskedFromStore } from '../../src/infra/effacement-etat.js';
-import { backupJournal, planRestore, purgeErasedBackups, verifyBackup, autoBackup, verifyChain, chainOf } from '../../src/infra/backup.js';
+import { buildBackup, serialize, backupJournal, planRestore, purgeErasedBackups, verifyBackup, autoBackup, verifyChain, chainOf } from '../../src/infra/backup.js';
 import { fakeServer } from '../lib/serveur-factice.mjs';
 import { makeObject } from '../../src/core/objects.js';
 
@@ -363,10 +363,12 @@ test('aucun texte effacé ne repart vers le serveur ; aucune perte des autres do
   await A.store.appendOps([], [ghost.obj]);
   assert.equal((await A.store.allObjs()).some((o) => o.id === ghost.obj.id), false, 'le magasin refuse aussi, en dernier recours');
   await assert.rejects(B.remote.createObj({ id: gone.obj, salt: 'a'.repeat(32), content: 'x', h: 'b'.repeat(64) }), (e) => e.code === 'denied', 'le serveur refuse la recréation');
-  const forged = JSON.parse((await backupJournal(A.j, T0 + 8e6)).text);
-  forged.objs.push(ghost.obj);
-  const planGhost = await planRestore(A.j, JSON.stringify(forged));
-  assert.ok(!planGhost.ok || (!planGhost.objs.some((o) => o.id === ghost.obj.id) && planGhost.objsRefused.includes(ghost.obj.id)), 'registre des destructions appliqué avant tout stockage');
+  // sauvegarde valide (empreintes justes) qui contient l'objet détruit : jamais rapporté par une restauration
+  const withGhost = serialize(await buildBackup({ account: A.j.account, dev: A.j.dev, ops: A.j.ops, objs: [...(await A.j.objects()), ghost.obj], aliases: [], t: T0 + 8e6 }));
+  const planGhost = await planRestore(A.j, withGhost);
+  assert.equal(planGhost.ok, true);
+  assert.deepEqual(planGhost.objsRefused, [ghost.obj.id], 'registre des destructions appliqué avant tout stockage');
+  assert.ok(!planGhost.objs.some((o) => o.id === ghost.obj.id));
   const old = await backupJournal(B.j, T0 + 8e6); // B détruit aussi : sauvegarde faite après
   assert.ok(!JSON.parse(old.text).objs.some((o) => o.id === gone.obj));
   const withText = JSON.parse((await backupJournal(A.j, T0 + 8e6)).text);
@@ -459,13 +461,29 @@ test('un objet masqué par un lot du serveur (sans opération au journal) ne par
   const A = await device(server, uid), B = await device(server, uid, { skew: 500 });
   const { obj, doc: d } = await doc(A, 'texte pas encore synchronisé');
   await B.remote.createEraseLot({ id: 'ku:era:019a0000-0000-7000-8000-0000000000aa', objIds: [obj] }); // lot forgé
+  const tried = []; const realCreate = A.remote.createObj; A.remote.createObj = async (o) => { tried.push(o.id); return realCreate(o); };
   await A.er.cycle(); await A.sync.cycle();
   assert.equal(server.admin.objs(uid).has(obj), false, 'masqué par le serveur : jamais envoyé');
-  await B.sync.cycle(); await B.er.cycle(); await B.sync.cycle();
-  assert.equal((await B.store.allObjs()).length, 0, 'ni récupéré par un appareil qui connaît déjà le lot');
+  assert.deepEqual(tried, [], 'et jamais même tenté (le client ne compte pas sur le refus des règles)');
+  await B.sync.cycle(); await B.er.cycle(); // B apprend le lot (aucune opération ne le lui annonce) ; l'objet est déjà chez lui
   await B.er.annuler('ku:era:019a0000-0000-7000-8000-0000000000aa');
   await A.er.cycle(); await A.sync.cycle(); await B.sync.cycle();
   assert.ok(server.admin.objs(uid).has(obj), 'annulé : l’objet repart');
   assert.deepEqual((await B.store.allObjs()).map((o) => o.id), [obj], 'et il est redemandé par l’autre appareil');
   assert.deepEqual(B.j.view.docs[d].heads, [obj]);
+});
+
+test('un appareil qui connaît déjà le lot du serveur ne récupère pas l’objet masqué ; annulé, il le redemande', async () => {
+  const { server, uid, A, B, obj, doc: d } = await pair();
+  const C = await device(server, uid, { skew: 900 }); // nouvel appareil : il n'a encore rien reçu
+  await B.remote.createEraseLot({ id: 'ku:era:019a0000-0000-7000-8000-0000000000bb', objIds: [obj] }); // lot forgé
+  const tried = []; const realGet = C.remote.getObj; C.remote.getObj = async (id) => { tried.push(id); return realGet(id); };
+  await C.er.cycle(); await C.sync.cycle();
+  assert.equal((await C.store.allObjs()).length, 0, 'masqué par le serveur : non récupéré');
+  assert.deepEqual(tried, [], 'et non demandé');
+  await C.er.annuler('ku:era:019a0000-0000-7000-8000-0000000000bb');
+  await C.sync.cycle();
+  assert.deepEqual((await C.store.allObjs()).map((o) => o.id), [obj], 'annulé : redemandé');
+  assert.deepEqual(C.j.view.docs[d].heads, [obj]);
+  assert.ok(A);
 });

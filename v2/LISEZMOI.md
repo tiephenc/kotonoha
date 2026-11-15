@@ -27,7 +27,7 @@ Le code de la V2 est indépendant de la V1 : `index.html`, `sw.js` et `app/` ne 
 - **Écriture.** Toute écriture est confirmée ou signalée : en cas d'échec, l'action passe dans un tampon et une nouvelle activité est bloquée tant que le tampon n'est ni enregistré ni exporté.
 - **Dérivation.** Elle est déterministe : deux appareils qui détiennent les mêmes opérations obtiennent la même empreinte, sous Node comme dans les navigateurs. Elle est vérifiée sur des graines fixes, notées dans les tests.
 - **Coupures (B2).** Une coupure ne neutralise que les opérations qu'elle liste. Une opération arrivée tard reste active et elle est signalée.
-- **Textes (B1).** Les textes restent hors du journal. Un effacement les masque (état E2) ; l'appareil auteur peut l'annuler tant qu'il est en préparation (`cancelErase`), sans rien supprimer du journal. Leur destruction relève de PH-2.
+- **Textes (B1).** Les textes restent hors du journal. Un effacement les masque (état E2) ; l'appareil auteur peut l'annuler tant qu'il est en préparation (`cancelErase`), sans rien supprimer du journal. Leur destruction (E4) est faite par le client de PH-2 (§6), jamais par PH-1 seul : `cancelErase` refuse sans rien écrire dès que le lot peut exister sur le serveur.
 - **Sauvegardes.** Une copie complète vérifiée est faite avant toute restauration, coupure ou effacement (objets à effacer exclus) ; si elle échoue, l’action n’a pas lieu. Les sauvegardes sont vérifiées par une dérivation à blanc. La restauration se fait par union, partielle ou par coupure, et elle est annulable. La chaîne de sauvegardes automatiques garde chaque point restaurable après rotation.
 
 ## 4. Lancer les tests (depuis la racine du dépôt)
@@ -37,14 +37,14 @@ node --test "v2/tests/unit/*.test.mjs"
 npx --no-install playwright test -c v2/playwright.config.mjs --output=<dossier hors projet>
 ```
 
-- Le second appel lance un serveur local sur 127.0.0.1:8766, avec `tools/serve.mjs` inchangé.
+- Le second appel lance un serveur local sur 127.0.0.1:8766, avec `tools/serve.mjs` inchangé. Pour un lancement en parallèle, une copie non suivie de la configuration avec un autre port suffit : les specs lisent le port dans `KX_PORT` (8766 par défaut).
 - `WEBKIT=1` ajoute WebKit, instable sous Windows.
 
 **Q-33, proposition provisoire :** `node:test`, intégré à Node, pour le domaine, et Playwright, déjà installé, pour le navigateur. Aucune installation n'est autorisée dans ce prompt.
 
 ## 5. Ce que PH-1 ne fait pas
 
-- La synchronisation, le fournisseur distant et les états E3 et E4 d'un effacement : ils relèvent de PH-2. En E3, l'annulation passe par `unerase/` sur le serveur ; `cancelErase` devra alors vérifier que le lot n'existe pas encore.
+- Le fournisseur distant réel : les états E3 et E4 d'un effacement et la suppression du compte ont un client (§6), éprouvé seulement contre le serveur factice.
 - FSRS, les facettes et la maîtrise : ils relèvent de PH-3. Le type `answer` et l'état `learn` sont des emplacements génériques et provisoires.
 - La migration depuis la V1 (A2) et la lecture de ses données (MOD-20) : elles sont interdites dans ce prompt.
 
@@ -57,6 +57,8 @@ PH-2 n'est **pas ouverte**. Le code ci-dessous est prêt et testé contre un ser
 | Infrastructure | `src/infra/sync.js` (MOD-11) | lots figés avant envoi, création seule, réception après un curseur avec recouvrement, réconciliation complète, démarrage sûr, états et libellés de 08 §7.7 |
 | Infrastructure | `src/infra/remote-firestore.js` (MOD-12) | port distant sur Firestore par l'API REST, sans SDK (D-13 par défaut) |
 | Infrastructure | `src/infra/auth.js` (MOD-13) | compte par adresse et mot de passe ; 15 caractères au moins ; jetons dans IndexedDB, jamais dans une adresse |
+| Infrastructure | `src/infra/effacement.js`, `effacement-etat.js`, `verrou.js` (MOD-11b) | cycle de vie d'un effacement, états E3 et E4 (08 §19.16) : lot figé puis envoyé, marqueurs, `unerase/`, E4 sur l'heure du serveur, destruction locale à T + M |
+| Infrastructure | `src/infra/suppression-compte.js` (MOD-11c) | suppression différée du compte (08 §19.11) : demande, bannière, gel, suppression à T + M, registre en dernier |
 | Serveur | `firebase/firestore.rules` | règles du projet dédié à la V2 : lots en création seule, objets, registre des effacements, suppression différée du compte. **Projet non vérifié** |
 | Outils | `tools/verif-fournisseur.mjs` | V-REG et V-AUTH automatisables sur le projet de test réel, puis essai de synchronisation réelle |
 | Outils | `tools/serve-v2-reseau.mjs` | serveur d'essai sur le réseau local pour un appareil réel (P-26, option b) ; ne sert que `v2/diagnostic.html` et `v2/src/` |
@@ -70,13 +72,28 @@ PH-2 n'est **pas ouverte**. Le code ci-dessous est prêt et testé contre un ser
 - visibilité retardée et lot perdu par le serveur ;
 - texte effacé jamais envoyé.
 
+**Cycle de vie d'un effacement (E3, E4), ce qui est développé et testé contre le serveur factice.**
+- *Enregistrement local.* Un enregistrement `eff:e:<eraseId>` dans la méta du magasin, écrit AVANT chaque étape qui quitte l'appareil : `fige` (lot figé), `fige` + `tentative` (envoi essayé, réponse inconnue), `lot` (accepté par le serveur, E3), `marques`, `definitif` (E4 : heure du serveur >= T), `detruit`, `annule` (`unerase/` accepté), `annule-local`, `refuse`.
+- *Étapes.* Figer le lot (identifiant et liste enregistrés) ; `createEraseLot` (« existe déjà » relu et comparé : réponse perdue sans doublon) ; marqueurs `erased/` (tout appareil qui lit le lot les crée ; marqueur d'un effacement annulé remplacé) ; lecture du serveur : lots, `unerase/`, heure du serveur lue AVANT les annulations ; E4 seulement si heure du serveur >= T ; destruction seulement si heure du serveur >= T + M ET `unerase/` relu au dernier moment.
+- *Destruction locale.* Objets et registre des identifiants détruits dans une seule transaction (`store.destroyObjs`) ; le magasin, le journal et la synchronisation refusent ensuite de les stocker, de les envoyer ou de les recevoir (INV-09) ; copies de sécurité et maillons automatiques purgés, empreintes recalculées (`purgeErasedBackups`) ; puis `deleteObj` sur le serveur (idempotent).
+- *Annulation.* `cancelErase` (journal) refuse sans rien modifier, avec une erreur typée et un message en français : `erase-engage` (lot confirmé), `erase-incertain` (envoi essayé, réponse inconnue), `erase-definitif` (E4 et après destruction). Elle reste permise en E2 tant que le lot n'a pas été envoyé (le lot figé est alors abandonné). L'annulation en E3 est `createErasure().annuler(eraseId)` : `unerase/` ; après le terme, `erase-definitif` (« L'effacement est devenu définitif le … ») et la demande locale est supprimée. La décision est prise sous verrou (Web Locks entre onglets ; file en mémoire sous Node) après relecture du magasin.
+- *État d'un objet.* `masque()` et `etatObjet()` lisent le journal ET le serveur : un lot qu'aucune opération n'annonce (appareil perdu, jeton volé) masque aussi, et une annulation faite par un autre appareil que l'auteur n'est pas une opération du journal (seul l'auteur annule par `erase.cancel`).
+- *Suppression du compte.* `createAccountDeletion` : demande (`deletion/{uid}` en création seule), phases `differee` / `gel` / `purgeable`, annulation avant le terme seulement (sinon `suppression-definitive`), gel de la synchronisation et des effacements (`halt`), suppression reprenable des lots, objets, puis du registre des effacements en dernier ; `deletion/{uid}` n'est jamais supprimé.
+
 Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
 
 **Ce qu'il reste à faire pour PH-2.**
-- Éprouver le fournisseur réel : V-REG-01 à 07, V-AUTH-01 à 03.
+- Éprouver le fournisseur réel : V-REG-01 à 07, V-AUTH-01 à 03. **Tout ce qui précède sur E3, E4 et la suppression du compte est une SIMULATION** : les règles ont été imitées par le serveur factice, jamais exécutées ; l'adaptateur REST (`serverTime` par `readTime`, `createEraseLot`, `unerase`, `erased`, `deleteObj`, `deletion/{uid}`) n'a été vérifié que par la forme de ses requêtes (`fetch` factice).
 - Mener les essais multi-appareils réels.
-- Réaliser le client du cycle de vie d'un effacement (états E3 et E4, 08 §19.16) et la suppression différée du compte (08 §19.11), dont les règles sont rédigées.
-- Faire la revue de sécurité des règles, puis la porte de PH-2.
+- Revue de sécurité des règles et du client, puis la porte de PH-2.
+- **Non fait (écarts connus du cycle de vie).**
+  - Aucune interface : bannière ET-16b, boutons « Annuler » et « Déconnecter partout ». L'application doit lire `masque()`/`etatObjet()` plutôt que la seule vue du journal, et brancher `cycle()` après la synchronisation.
+  - L'opération `erase` part avec les lots ordinaires dès E2 (comportement de PH-1, couvert par ANO-014), et non après les marqueurs comme l'écrit 08 §19.16 (étape 4). Les autres appareils masquent donc plus tôt ; l'état fait foi côté serveur.
+  - Une annulation d'un appareil autre que l'auteur ne devient pas une opération du journal (il faudrait un type d'opération et un recalcul des règles de dérivation, RULES 3) ; l'auteur publie la sienne en lisant `unerase/`.
+  - Lecture complète (et non incrémentale) des lots, annulations et marqueurs à chaque cycle ; marqueurs créés un par un (pas d'écritures groupées : V-REG-05 et V-REG-07 décident de leur taille) ; preuve de destruction par l'heure du serveur seulement (pas par l'acceptation du `delete`).
+  - Destruction locale : objets, registre, copies de sécurité et maillons ; il n'existe encore aucun index local contenant du texte (recherche, glose, journal de diagnostic), donc rien à y purger ; l'archive V1 n'est pas touchée (08 §19.16). La clé de source V1 au registre et le réimport V1 relèvent de la migration, non faite.
+  - Suppression du compte : la suppression du compte d'authentification (V-AUTH-02, connexion récente), des instantanés et métadonnées du serveur, et des données locales de l'appareil n'est pas faite ; le branchement de `gele()` sur le démarrage de l'application non plus.
+  - Un objet masqué par un lot du serveur n'est pas récupéré par un appareil qui ne l'a pas encore ; il est redemandé, et envoyé s'il avait été retenu, si l'effacement est annulé.
 
 **Contexte sécurisé.** La V2 exige HTTPS ou localhost : WebCrypto, Web Locks et le stockage persistant n'existent pas ailleurs. L'écran de diagnostic s'arrête et le signale dans un autre contexte.
 
