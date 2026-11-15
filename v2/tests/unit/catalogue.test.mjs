@@ -113,3 +113,20 @@ test('identifiants bloqués : verifierCollisions signale un identifiant bloqué 
   assert.deepEqual(verifierCollisions(['v1:quiz:1#0', 'TRY-N3-YATTE-G050-A-Q04', 'TRY-N3-YATTE-G050-A-Q04'], b), ['TRY-N3-YATTE-G050-A-Q04']);
   assert.deepEqual(verifierCollisions(['v1:quiz:1#0'], b), []);
 });
+
+test('surcouche AC-N4-L1 : couvre exactement le lot figé, se charge, plafond de 2 % d’incertains respecté', async () => {
+  const ctl = new URL('../../donnees/controles/', import.meta.url);
+  const lot = JSON.parse(await readFile(new URL('LOT-N4-L1.json', ctl), 'utf8'));
+  const s = JSON.parse(await readFile(new URL('AC-N4-L1.json', ctl), 'utf8'));
+  assert.deepEqual(Object.keys(s.elements).sort(), [...lot.locs].sort());
+  const t = tableValidation([s]);
+  assert.equal(t.taille, lot.denominateur);
+  const c = await chargerCatalogue(lire);
+  const locs = new Set([1, 2, 3, 4, 5].flatMap((n) => elementsDeLecon(c.lecon(n)).map((e) => e.loc)));
+  for (const l of lot.locs) assert.ok(locs.has(l), l);
+  const compte = (r) => lot.locs.filter((l) => t.de(l).resultat === r).length;
+  assert.deepEqual({ conforme: compte('conforme'), incertain: compte('incertain'), erreur: compte('erreur') }, { conforme: s.bilan.conforme, incertain: s.bilan.incertain, erreur: s.bilan.erreur });
+  assert.ok(s.bilan.incertain / lot.denominateur <= 0.02);
+  assert.equal(t.de('v1:exemple:g3-3#2').resultat, 'erreur');
+  assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole-ia');
+});
