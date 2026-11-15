@@ -3,18 +3,20 @@
 //
 // Règles appliquées (décisions de l'utilisateur) :
 //  8. Examen noté ou simulation fidèle du JLPT : `verifie` seulement. Jamais de complétion par des estimés.
-//  9. Entraînement non noté : les statuts plafonnés représentent au plus `plafond` (10 %) des items retenus,
-//     arrondi vers le bas ; chaque item estimé est identifié dans le rapport.
+//  9. Entraînement non noté : TOUS les statuts estimés (`estime-v1`, `estime-un-repere`, `estime-editorial-nouveau`)
+//     forment un seul compteur, au plus 10 % des items retenus, arrondi vers le bas ; chaque item estimé est
+//     identifié dans le rapport. `verifie` n'est pas compté ; `non-disponible` n'est jamais retenu.
 // 10. `non-disponible` n'est jamais retenu, dans aucun mode.
 //  6. Le statut est lu dans `item.statut`, jamais déduit du niveau ; un statut inconnu ou fusionné est écarté.
 //
-// POINT D'INTERPRÉTATION (à confirmer) : tout le corpus V1 est aujourd'hui `estime-v1`. Par défaut,
-// `estime-v1` est le niveau de référence du corpus : non plafonné en entraînement, toujours exclu des examens.
-// Le mode littéral (PLAFONNES_LITTERAL) plafonne aussi `estime-v1`.
+// Décision du 2026-11-15 (registre 11 §9.5) : `estime-v1` entre dans le plafond. Le plafond et les statuts plafonnés
+// sont fixes : aucune option ne permet d'en retirer un statut ni d'élever la part.
 import { STATUSES, ESTIMATED } from './statut-niveau.js';
 
-export const PLAFONNES_DEFAUT = Object.freeze(['estime-un-repere', 'estime-editorial-nouveau']);
-export const PLAFONNES_LITTERAL = Object.freeze(['estime-v1', 'estime-un-repere', 'estime-editorial-nouveau']);
+/** Statuts qui alimentent le plafond unique : tous les statuts estimés. */
+export const PLAFONNES = ESTIMATED;
+/** Part maximale des contenus estimés en entraînement non noté. */
+export const PLAFOND = 0.10;
 export const RAISONS = Object.freeze({
   doublon: 'identifiant déjà présent : seule la première occurrence est examinée',
   'statut-inconnu': 'statut absent, inconnu ou fusionné avec un niveau : écarté par prudence',
@@ -47,14 +49,15 @@ export const maxPlafonnes = (total, plafond) => Math.floor(plafond * total + 1e-
 
 /**
  * @param {{id: string, statut: string}[]} items
- * @param {{mode: 'examen'|'entrainement', n: number, graine?: number|string, statutsPlafonnes?: string[], plafond?: number}} o
+ * @param {{mode: 'examen'|'entrainement', n: number, graine?: number|string}} o
  */
-export function selectionner(items, { mode, n, graine = 0, statutsPlafonnes = PLAFONNES_DEFAUT, plafond = 0.10 } = {}) {
+export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
+  const inconnues = Object.keys(autres);
+  if (inconnues.length) throw new Error(`option inconnue : ${inconnues.join(', ')} (le plafond de 10 % porte sur tous les statuts estimés et n'est pas réglable)`);
+  const plafond = PLAFOND;
   if (mode !== 'examen' && mode !== 'entrainement') throw new Error(`mode invalide : ${mode}`);
   if (!Number.isInteger(n) || n < 0) throw new Error(`nombre demandé invalide : ${n}`);
-  if (!(typeof plafond === 'number' && plafond >= 0 && plafond <= 1)) throw new Error(`plafond invalide : ${plafond}`);
-  for (const s of statutsPlafonnes) if (!ESTIMATED.includes(s)) throw new Error(`statut non plafonnable : ${s}`);
-  const plafonnes = new Set(statutsPlafonnes);
+  const plafonnes = new Set(PLAFONNES);
 
   const exclusions = [], vus = new Set(), admissibles = [];
   const exclure = (it, raison) => exclusions.push({ id: it.id, statut: it.statut ?? null, raison });
