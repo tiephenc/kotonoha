@@ -55,3 +55,19 @@ test('lecture d’un lot et du registre : tableau décodé, horodatage en ms', a
   const lots = await mk(f).listEraseLots();
   assert.deepEqual(lots, [{ objIds: [OBJ], createdAt: Date.parse('2026-11-15T10:00:00Z'), id: ERA }]);
 });
+
+test('suppression du compte : deletion/{uid} en création seule, requestedAt posé par le serveur ; annulation = un delete ; suppressions par collection', async () => {
+  const { f, calls } = fakeFetch((c) => (c.method === 'GET' ? { status: 200, json: { documents: [{ name: 'projects/p/databases/(default)/documents/users/abcUID123/lots/lot%3Aa', fields: {} }] } } : { status: 200, json: { writeResults: [{ transformResults: [{ timestampValue: '2026-11-15T10:00:00Z' }] }] } }));
+  const r = mk(f);
+  assert.deepEqual(await r.createDeletion(), { requestedAt: Date.parse('2026-11-15T10:00:00Z') });
+  const w = calls[0].body.writes[0];
+  assert.ok(w.update.name.endsWith('/databases/(default)/documents/deletion/abcUID123'), 'document du compte, hors de users/{uid}');
+  assert.deepEqual(w.currentDocument, { exists: false });
+  assert.deepEqual(w.updateTransforms, [{ fieldPath: 'requestedAt', setToServerValue: 'REQUEST_TIME' }]);
+  assert.deepEqual(w.update.fields, {});
+  await r.deleteDeletion();
+  assert.ok(calls[1].body.writes[0].delete.endsWith('/documents/deletion/abcUID123'));
+  assert.deepEqual(await r.listDocIds('lots'), ['lot:a']);
+  await r.purgeDelete('erase-lot', ERA);
+  assert.ok(calls[3].body.writes[0].delete.endsWith('/users/abcUID123/erase-lot/' + encodeURIComponent(ERA)));
+});

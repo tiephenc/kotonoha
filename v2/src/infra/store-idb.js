@@ -57,7 +57,7 @@ export async function openIdbStore(name, o = {}) {
      */
     appendOps(ops, objs = [], { queue = true } = {}) {
       const added = [];
-      return tx(['ops', 'objs', 'pending'], 'readwrite', (t, abort) => {
+      return tx(['ops', 'objs', 'pending', 'meta'], 'readwrite', (t, abort) => {
         const so = t.objectStore('ops'), sb = t.objectStore('objs'), sp = t.objectStore('pending');
         const put = (store, key, v, onNew) => { const g = store.get(key); g.onsuccess = () => {
           if (g.result === undefined) { store.add(v); onNew?.(); }

@@ -30,9 +30,9 @@ const typed = (code, message, extra) => Object.assign(new Error(message), { code
 const sameSet = (a, b) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
 
 /**
- * @param {{journal: any, remote: any, now?: () => number, log?: (e: any) => void}} o
+ * @param {{journal: any, remote: any, now?: () => number, log?: (e: any) => void, halt?: (() => Promise<boolean>)|null}} o
  */
-export function createErasure({ journal, remote, now = () => Date.now(), log = () => {} }) {
+export function createErasure({ journal, remote, now = () => Date.now(), log = () => {}, halt = null }) {
   const store = journal.store;
   const anomalies = [];
   let state = 'local', lastError = null;
@@ -221,6 +221,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     if (!remote) { state = 'local'; return { state }; }
     return exclusif(store, async () => {
       try {
+        if (halt && (await halt())) { state = 'suppression-compte'; return { state }; } // compte gelé (08 §19.11) : aucune écriture ne passerait
         await freeze();
         await refresh();
         for (const rec of await allRecs()) {

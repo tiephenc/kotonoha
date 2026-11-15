@@ -27,11 +27,15 @@ export function fakeServer({ clock } = {}) {
       if (faults.denyAll) throw err('denied', 'règle');
       return space(uid);
     };
+    // Gel (08 §19.11) : à partir du terme de la suppression du compte, toute création ou modification est refusée.
+    const frozen = (s) => !!s.deletion && now() >= s.deletion.requestedAt + D_MS;
+    const purgeOpen = (s) => !!s.deletion && now() >= s.deletion.requestedAt + D_MS + M_MS;
     const reply = (v) => { if (faults.loseReply > 0) { faults.loseReply--; throw err('offline', 'réponse perdue après écriture'); } return v; };
     const visible = (d) => d.visibleAt <= now();
     return {
       async createLot(lot) {
         const s = auth('createLot');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         const keys = Object.keys(lot).sort().join(',');
         if (keys !== 'body,dev,id,n,schema,sha256') throw err('denied', `champs refusés : ${keys}`);
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
@@ -45,6 +49,7 @@ export function fakeServer({ clock } = {}) {
       async listLotIds() { const s = auth('listLotIds'); return [...s.lots.values()].filter(visible).map((d) => d.id).sort(); },
       async createObj(obj) {
         const s = auth('createObj');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         if (s.obj.has(obj.id)) throw err('exists');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
         // Règle obj/{id} : un objet effacé ne peut pas être recréé, sauf si son effacement a été annulé (08 §19.16).
@@ -60,6 +65,7 @@ export function fakeServer({ clock } = {}) {
       async serverTime() { auth('serverTime'); return now(); },
       async createEraseLot({ id, objIds }) {
         const s = auth('createEraseLot');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
         if (!Array.isArray(objIds) || objIds.length < 1 || objIds.length > N_LOT) throw err('denied', 'liste d’objets refusée');
         if (s.unerase.has(id)) throw err('denied', 'effacement annulé');
@@ -72,6 +78,7 @@ export function fakeServer({ clock } = {}) {
       async listEraseLots() { const s = auth('listEraseLots'); return [...s.eraseLots.values()].map(clone).sort((a, b) => a.createdAt - b.createdAt); },
       async createUnerase(id) {
         const s = auth('createUnerase');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
         if (s.unerase.has(id)) throw err('exists');
         const lot = s.eraseLots.get(id), t = now();
@@ -82,6 +89,7 @@ export function fakeServer({ clock } = {}) {
       async listUnerase() { const s = auth('listUnerase'); return [...s.unerase.keys()].sort(); },
       async createErased(objId, eraseId) {
         const s = auth('createErased');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
         if (s.erased.has(objId)) throw err('exists');
         const lot = s.eraseLots.get(eraseId);
@@ -91,6 +99,7 @@ export function fakeServer({ clock } = {}) {
       },
       async replaceErased(objId, eraseId) {
         const s = auth('replaceErased');
+        if (frozen(s)) throw err('denied', 'compte gelé : suppression du compte arrivée à son terme');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
         const old = s.erased.get(objId), lot = s.eraseLots.get(eraseId);
         if (!old || !s.unerase.has(old.eraseId) || !lot || !lot.objIds.includes(objId) || s.unerase.has(eraseId)) throw err('denied', 'remplacement refusé');
@@ -99,6 +108,28 @@ export function fakeServer({ clock } = {}) {
       },
       async getErased(objId) { const s = auth('getErased'); const d = s.erased.get(objId); return d ? clone(d) : null; },
       async listErased() { const s = auth('listErased'); return [...s.erased.values()].map(clone).sort((a, b) => (a.id < b.id ? -1 : 1)); },
+      // ——— Suppression différée du compte (08 §19.11) ———
+      async createDeletion() {
+        const s = auth('createDeletion');
+        if (s.deletion) throw err('exists');
+        s.deletion = { requestedAt: now() };
+        return reply({ requestedAt: s.deletion.requestedAt });
+      },
+      async getDeletion() { const s = auth('getDeletion'); return s.deletion ? { ...s.deletion } : null; },
+      async deleteDeletion() {
+        const s = auth('deleteDeletion');
+        if (!s.deletion || now() >= s.deletion.requestedAt + D_MS) throw err('denied', 'annulation impossible : terme atteint');
+        s.deletion = null;
+        return reply({});
+      },
+      async listDocIds(coll) { const s = auth('listDocIds'); const m = { lots: s.lots, obj: s.obj, 'erase-lot': s.eraseLots, erased: s.erased, unerase: s.unerase }[coll]; if (!m) throw err('invalid', coll); return [...m.keys()].sort(); },
+      async purgeDelete(coll, id) {
+        const s = auth('purgeDelete');
+        if (!purgeOpen(s)) throw err('denied', 'suppression refusée : terme + marge non atteints');
+        const m = { lots: s.lots, obj: s.obj, 'erase-lot': s.eraseLots, erased: s.erased, unerase: s.unerase }[coll]; if (!m) throw err('invalid', coll);
+        m.delete(id);
+        return reply({});
+      },
       async deleteObj(id) {
         const s = auth('deleteObj');
         if (faults.failWrites > 0) { faults.failWrites--; throw err('offline', 'coupure avant l’écriture'); }
@@ -123,6 +154,7 @@ export function fakeServer({ clock } = {}) {
     /** Accès d'administration du test (incident du fournisseur) : jamais permis à un client. */
     admin: {
       lots: (uid) => space(uid).lots,
+      deletion: (uid) => space(uid).deletion,
       objs: (uid) => space(uid).obj,
       eraseLots: (uid) => space(uid).eraseLots,
       erased: (uid) => space(uid).erased,
