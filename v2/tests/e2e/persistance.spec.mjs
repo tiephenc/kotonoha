@@ -119,6 +119,11 @@ test('T-MT-01 : deux onglets ; une montée de schéma dans l’un fait passer l�
   expect(r).toEqual({ ro: 'version', code: 'read-only' });
   // L'écran de diagnostic de l'onglet 1 propose de recharger
   await page.reload().catch(() => {});
+  // ANO-013 : laisser le rechargement aboutir et fermer le second onglet avant la fin du test. Sinon, la
+  // fermeture du contexte par Playwright peut entrer en course avec la restauration de session de Firefox
+  // (« _maybeDontRestoreTabs »). Rien ne change dans ce que le test vérifie.
+  await page.waitForLoadState('load').catch(() => {});
+  await p2.close();
 });
 
 test('T-BAK-01 (navigateur) : sauvegarde vérifiée, relue, base effacée, restaurée par union dans le même compte, même état', async ({ page }) => {
