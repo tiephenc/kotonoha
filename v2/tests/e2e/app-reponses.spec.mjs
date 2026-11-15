@@ -69,3 +69,25 @@ test('réponses : échec d’écriture, le retour visuel est retenu, le tampon g
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   expect((await reponses(page)).ops).toHaveLength(1);
 });
+
+
+test('mélange : l’ordre des options vient de la graine de session, stable au rechargement, différent d’une session à l’autre', async ({ page }) => {
+  await ouvrir(page, { demo: true }, '#/lecon/1');
+  const sec = page.locator('#s-quiz');
+  const lire = async (graine) => {
+    await page.evaluate((g) => sessionStorage.setItem('kotonoha2.graine-session', g), graine);
+    await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+    await sec.getByRole('button', { name: 'Commencer la série' }).click();
+    const q = [];
+    for (let i = 1; i <= 5; i++) {
+      await expect(sec.getByText(`Question ${i} sur 5`)).toBeVisible();
+      q.push((await sec.locator('.chk-radio').allTextContents()).map((t) => t.trim()));
+      if (i < 5) { await sec.getByRole('radio').first().check(); await sec.getByRole('button', { name: 'Vérifier' }).click(); await sec.getByRole('button', { name: 'Question suivante' }).click(); }
+    }
+    return q;
+  };
+  const a1 = await lire('0a0a0a0a'), a2 = await lire('0a0a0a0a'), b = await lire('b1b1b1b1');
+  expect(a2).toEqual(a1);                 // même session après rechargement : mêmes ordres
+  expect(b).not.toEqual(a1);              // autre session : autres ordres
+  for (const q of a1) expect([...q].sort()).toEqual(['Option A', 'Option B', 'Option C']);
+});
