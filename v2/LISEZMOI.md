@@ -47,3 +47,35 @@ npx --no-install playwright test -c v2/playwright.config.mjs --output=<dossier h
 - La synchronisation, le fournisseur distant et les états E3 et E4 d'un effacement : ils relèvent de PH-2. En E3, l'annulation passe par `unerase/` sur le serveur ; `cancelErase` devra alors vérifier que le lot n'existe pas encore.
 - FSRS, les facettes et la maîtrise : ils relèvent de PH-3. Le type `answer` et l'état `learn` sont des emplacements génériques et provisoires.
 - La migration depuis la V1 (A2) et la lecture de ses données (MOD-20) : elles sont interdites dans ce prompt.
+
+## 6. Synchronisation (PH-2) — état de préparation
+
+PH-2 n'est **pas ouverte**. Le code ci-dessous est prêt et testé contre un serveur factice ; il n'est validé par aucun essai sur le fournisseur réel.
+
+| Couche | Fichier | Rôle |
+|---|---|---|
+| Infrastructure | `src/infra/sync.js` (MOD-11) | lots figés avant envoi, création seule, réception après un curseur avec recouvrement, réconciliation complète, démarrage sûr, états et libellés de 08 §7.7 |
+| Infrastructure | `src/infra/remote-firestore.js` (MOD-12) | port distant sur Firestore par l'API REST, sans SDK (D-13 par défaut) |
+| Infrastructure | `src/infra/auth.js` (MOD-13) | compte par adresse et mot de passe ; 15 caractères au moins ; jetons dans IndexedDB, jamais dans une adresse |
+| Serveur | `firebase/firestore.rules` | règles du projet dédié à la V2 : lots en création seule, objets, registre des effacements, suppression différée du compte. **Projet non vérifié** |
+| Outils | `tools/verif-fournisseur.mjs` | V-REG et V-AUTH automatisables sur le projet de test réel, puis essai de synchronisation réelle |
+| Outils | `tools/serve-v2-reseau.mjs` | serveur d'essai sur le réseau local pour un appareil réel (P-26, option b) ; ne sert que `v2/diagnostic.html` et `v2/src/` |
+
+**Ce que prouvent les tests actuels.** La logique du protocole :
+- idempotence d'un renvoi ;
+- lot figé identique après une coupure et un vrai rechargement ;
+- convergence de deux ou trois appareils après des pannes ;
+- isolement des comptes côté client ;
+- session expirée, schéma plus récent, lot altéré ;
+- visibilité retardée et lot perdu par le serveur ;
+- texte effacé jamais envoyé.
+
+Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
+
+**Ce qu'il reste à faire pour PH-2.**
+- Éprouver le fournisseur réel : V-REG-01 à 07, V-AUTH-01 à 03.
+- Mener les essais multi-appareils réels.
+- Réaliser le client du cycle de vie d'un effacement (états E3 et E4, 08 §19.16) et la suppression différée du compte (08 §19.11), dont les règles sont rédigées.
+- Faire la revue de sécurité des règles, puis la porte de PH-2.
+
+**Contexte sécurisé.** La V2 exige HTTPS ou localhost : WebCrypto, Web Locks et le stockage persistant n'existent pas ailleurs. L'écran de diagnostic s'arrête et le signale dans un autre contexte.

@@ -41,6 +41,12 @@ async function render() {
 const guard = (f) => async () => { try { await f(); } catch (e) { say(`Échec : ${e.message}`); } await render(); };
 
 async function start() {
+  // WebCrypto, Web Locks et le stockage persistant n'existent qu'en contexte sécurisé (HTTPS ou localhost).
+  if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
+    say('Cette page doit être ouverte dans un contexte sécurisé (HTTPS ou localhost). Rien n’a été lu ni écrit.');
+    document.documentElement.dataset.pret = 'non-securise';
+    return;
+  }
   j = await openLocal();
   j.on(() => render());
   $('b-reponse').onclick = guard(async () => { const r = await j.record('answer', 'kc:essai:item', { ok: Math.random() < 0.7, ctx: 'pratique' }); say(r.saved ? 'Réponse d’essai enregistrée.' : 'Réponse gardée en attente : écriture refusée.'); });
