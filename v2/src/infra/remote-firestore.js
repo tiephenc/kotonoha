@@ -6,6 +6,7 @@
 // code d'erreur exact renvoyé pour une création sur un document existant (traité ci-dessous des deux façons).
 
 const API = 'https://firestore.googleapis.com/v1';
+const AUTH_API = 'https://identitytoolkit.googleapis.com/v1';
 const err = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
 
 /** Valeurs Firestore ↔ JavaScript, pour les seuls types employés ici. */
@@ -15,9 +16,10 @@ const fieldsOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k,
 const fromDoc = (d) => { const o = {}; for (const [k, v] of Object.entries(d.fields || {})) o[k] = dec(v); o.id = decodeURIComponent(d.name.split('/').pop()); return o; };
 
 /**
- * @param {{projectId: string, uid: string, getToken: () => Promise<string>, fetch?: typeof fetch, database?: string}} o
+ * @param {{projectId: string, uid: string, getToken: () => Promise<string>, fetch?: typeof fetch, database?: string, apiKey?: string, authApi?: string}} o
+ *   `apiKey` (clé d'API publique du projet) ouvre `supprimerCompteAuth` ; sans elle, cette méthode n'existe pas.
  */
-export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThis.fetch.bind(globalThis), database = '(default)' }) {
+export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThis.fetch.bind(globalThis), database = '(default)', apiKey = '', authApi = AUTH_API }) {
   if (!/^[a-z0-9-]{4,40}$/.test(projectId)) throw new Error('identifiant de projet invalide');
   if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new Error('identifiant de compte invalide');
   const db = `projects/${projectId}/databases/${database}`;
@@ -82,8 +84,29 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     return out.sort((a, b) => (sortField ? a[sortField] - b[sortField] : 0) || (a.id < b.id ? -1 : 1));
   }
 
+  /**
+   * Suppression du compte d'authentification : `accounts:delete` avec le jeton d'identité courant (V-AUTH-02 : le service peut
+   * exiger une connexion récente, `CREDENTIAL_TOO_OLD_LOGIN_AGAIN` → code `reauth`). Un compte déjà supprimé (`USER_NOT_FOUND`)
+   * est un succès (`deja: true`) : la reprise après une réponse perdue ne bloque pas. NON VÉRIFIÉ sur le service réel.
+   */
+  async function supprimerCompteAuth() {
+    let res;
+    try {
+      const idToken = await getToken();
+      res = await f(`${authApi}/accounts:delete?key=${encodeURIComponent(apiKey)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken }) });
+    } catch (e) { if (e.code === 'auth') throw e; throw err('offline', 'réseau indisponible'); }
+    if (res.ok) return { deja: false };
+    const j = await res.json().catch(() => ({})), raw = String(j.error?.message || '').split(' ')[0].split(':')[0];
+    if (raw === 'USER_NOT_FOUND') return { deja: true };
+    if (raw === 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN') throw err('reauth', 'connexion récente requise');
+    if (raw === 'INVALID_ID_TOKEN' || raw === 'TOKEN_EXPIRED' || res.status === 401) throw err('auth', 'jeton refusé');
+    if (res.status === 429 || res.status >= 500) throw err('offline', `service indisponible (${res.status})`);
+    throw err('invalid', `requête refusée (${res.status} ${raw})`);
+  }
+
   return {
     kind: 'firestore-rest',
+    ...(apiKey ? { supprimerCompteAuth } : {}),
     createLot: ({ id, dev, schema, n, sha256, body }) => create('lots', id, { dev, schema, n, sha256, body }),
     getLot: (id) => get('lots', id),
     async listLots({ since }) {
