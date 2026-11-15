@@ -259,7 +259,6 @@ test('concurrence, deux onglets d’un même appareil : annulation et lot crois�
     const { obj } = await doc(tab1, `texte ${i}`);
     await tab1.sync.cycle();
     const { op: era } = await tab1.j.erase([obj]);
-    await tab2.j.reload();
     const delay = (n) => new Promise((r) => setTimeout(r, n));
     const a = (async () => { await delay(i % 3); return tab1.er.cycle(); })();
     const b = (async () => { await delay((i >> 1) % 3); try { return await tab2.j.cancelErase(era.subject); } catch (e) { return e; } })();
@@ -364,6 +363,10 @@ test('aucun texte effacé ne repart vers le serveur ; aucune perte des autres do
   await A.store.appendOps([], [ghost.obj]);
   assert.equal((await A.store.allObjs()).some((o) => o.id === ghost.obj.id), false, 'le magasin refuse aussi, en dernier recours');
   await assert.rejects(B.remote.createObj({ id: gone.obj, salt: 'a'.repeat(32), content: 'x', h: 'b'.repeat(64) }), (e) => e.code === 'denied', 'le serveur refuse la recréation');
+  const forged = JSON.parse((await backupJournal(A.j, T0 + 8e6)).text);
+  forged.objs.push(ghost.obj);
+  const planGhost = await planRestore(A.j, JSON.stringify(forged));
+  assert.ok(!planGhost.ok || (!planGhost.objs.some((o) => o.id === ghost.obj.id) && planGhost.objsRefused.includes(ghost.obj.id)), 'registre des destructions appliqué avant tout stockage');
   const old = await backupJournal(B.j, T0 + 8e6); // B détruit aussi : sauvegarde faite après
   assert.ok(!JSON.parse(old.text).objs.some((o) => o.id === gone.obj));
   const withText = JSON.parse((await backupJournal(A.j, T0 + 8e6)).text);
@@ -410,4 +413,59 @@ test('hors ligne : le cycle ne lève jamais, l’état le dit', async () => {
   server.faults.offline = false;
   assert.equal((await A.er.cycle()).state, 'a-jour');
   assert.equal(server.admin.eraseLots(uid).size, 1);
+});
+
+test('lot déjà présent sous le même identifiant mais avec une autre liste : refusé et signalé, rien n’est adopté', async () => {
+  const { server, uid, A, B, obj } = await pair();
+  const other = (await doc(B, 'autre')).obj;
+  const { op: era } = await A.j.erase([obj]);
+  await B.remote.createEraseLot({ id: era.subject, objIds: [other] }); // client forgé, même identifiant
+  await A.er.cycle();
+  assert.equal((await rec(A, era.subject)).status, 'refuse');
+  assert.equal((await rec(A, era.subject)).why, 'lot-different');
+  assert.ok(A.er.anomalies.some((a) => a.type === 'lot-different'));
+  assert.equal(server.admin.erased(uid).size, 0, 'aucun marqueur posé sur la foi d’un lot qui n’est pas le nôtre');
+});
+
+test('marqueur créé, réponse perdue : « existe déjà » avec le même effacement n’est pas une erreur', async () => {
+  const { server, uid, A, obj } = await pair();
+  const { op: era } = await A.j.erase([obj]);
+  await A.sync.cycle(); await A.er.steps.freeze();
+  server.faults.loseReply = 0;
+  const real = A.remote.createErased; let first = true;
+  A.remote.createErased = async (...a) => { const r = await real(...a); if (first) { first = false; throw Object.assign(new Error('réponse perdue'), { code: 'offline' }); } return r; };
+  assert.equal((await A.er.cycle()).state, 'hors-ligne');
+  assert.equal(server.admin.erased(uid).get(obj).eraseId, era.subject);
+  await A.er.cycle();
+  const r = await rec(A, era.subject);
+  assert.equal(r.status, 'marques'); assert.deepEqual(r.skipped, [], 'pas un objet « d’un autre effacement »');
+});
+
+test('destruction : l’annulation est relue au dernier moment, même si l’enregistrement local dit « définitif »', async () => {
+  const { server, uid, A, B, obj } = await pair();
+  const { op: era } = await A.j.erase([obj]);
+  await A.cycle(); await B.cycle();
+  await B.remote.createUnerase(era.subject); // accepté avant T
+  server.advance(D_MS + M_MS + 60_000);
+  await A.store.setMeta(effKey(era.subject), { ...(await rec(A, era.subject)), status: 'definitif' }); // lecture ancienne : l'annulation n'avait pas été vue
+  assert.equal(await A.er.steps.destroy(), 0);
+  assert.equal((await A.store.allObjs()).length, 1, 'rien n’est détruit');
+  assert.ok(server.admin.objs(uid).has(obj));
+  assert.equal((await rec(A, era.subject)).status, 'annule');
+});
+
+test('un objet masqué par un lot du serveur (sans opération au journal) ne part jamais, et n’est pas récupéré ; annulé, il revient', async () => {
+  const { server, uid } = fresh();
+  const A = await device(server, uid), B = await device(server, uid, { skew: 500 });
+  const { obj, doc: d } = await doc(A, 'texte pas encore synchronisé');
+  await B.remote.createEraseLot({ id: 'ku:era:019a0000-0000-7000-8000-0000000000aa', objIds: [obj] }); // lot forgé
+  await A.er.cycle(); await A.sync.cycle();
+  assert.equal(server.admin.objs(uid).has(obj), false, 'masqué par le serveur : jamais envoyé');
+  await B.sync.cycle(); await B.er.cycle(); await B.sync.cycle();
+  assert.equal((await B.store.allObjs()).length, 0, 'ni récupéré par un appareil qui connaît déjà le lot');
+  await B.er.annuler('ku:era:019a0000-0000-7000-8000-0000000000aa');
+  await A.er.cycle(); await A.sync.cycle(); await B.sync.cycle();
+  assert.ok(server.admin.objs(uid).has(obj), 'annulé : l’objet repart');
+  assert.deepEqual((await B.store.allObjs()).map((o) => o.id), [obj], 'et il est redemandé par l’autre appareil');
+  assert.deepEqual(B.j.view.docs[d].heads, [obj]);
 });

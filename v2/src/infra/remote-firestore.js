@@ -57,6 +57,19 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
   }
   async function get(coll, id) { const d = await call('GET', docName(coll, id)); return d ? fromDoc(d) : null; }
 
+  /** Création seule d'un document hors du compte (`deletion/{uid}`), horodatage serveur. */
+  async function createAt(parent, id, data, stamp) {
+    const name = `${parent}/${encodeURIComponent(id)}`;
+    try {
+      const r = await call('POST', `${db}/documents:commit`, { writes: [{ update: { name, fields: fieldsOf(data) }, updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] });
+      const ts = r?.writeResults?.[0]?.transformResults?.[0]?.timestampValue;
+      return { [stamp]: ts ? Date.parse(ts) : null };
+    } catch (e) {
+      if (e.code === 'denied' && (await call('GET', name))) throw err('exists', 'document déjà créé');
+      throw e;
+    }
+  }
+
   /** Liste complète d'une collection du compte, par pages. */
   async function listAll(coll, sortField) {
     const out = [];
@@ -120,6 +133,12 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     },
     getErased: (id) => get('erased', id),
     async listErased() { return listAll('erased', null); },
+    // ——— Suppression différée du compte (08 §19.11) : deletion/{uid}, puis suppressions à partir de T + M. NON VÉRIFIÉ. ———
+    async createDeletion() { const r = await createAt(`${db}/documents/deletion`, uid, {}, 'requestedAt'); return r; },
+    async getDeletion() { const d = await call('GET', `${db}/documents/deletion/${uid}`); return d ? fromDoc(d) : null; },
+    async deleteDeletion() { await call('POST', `${db}/documents:commit`, { writes: [{ delete: `${db}/documents/deletion/${uid}` }] }); return {}; },
+    async listDocIds(coll) { return (await listAll(coll, null)).map((d) => d.id).sort(); },
+    async purgeDelete(coll, id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: docName(coll, id) }] }); return {}; },
     /** Suppression idempotente ; refusée par les règles avant T + M (renvoie `denied`). */
     async deleteObj(id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: docName('obj', id) }] }); return {}; },
   };
