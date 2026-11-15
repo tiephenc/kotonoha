@@ -64,7 +64,7 @@ export function activeCuts(sorted) {
  */
 function applies(cut, o) {
   const cat = categoryOf(o.type);
-  if (cat === 'SYS' || o.type === 'erase' || o.type === 'erase.cancel') return false;
+  if (cat === 'SYS' || o.type === 'erase' || o.type === 'erase.cancel' || o.type === 'erase.revoke') return false;
   if (cut.kind === 'restart') return cat === 'DC-2';
   if (cut.kind === 'date') return cut.cats.includes(cat) && o.t >= cut.since;
   return true; // undo-restore : annulation d'une restauration, toutes catégories sauf SYS
@@ -100,10 +100,12 @@ function fold(acc, o) {
       acc.eras.push({ id: o.subject, dev: o.dev, objs: [...p.objs], cancelled: false });
       for (const id of p.objs) if (!acc.erase[id]) acc.erase[id] = o.subject;
       break;
-    case 'erase.cancel': { // E2 → E0 (08 §19.16) : seul l'appareil auteur annule ; sinon sans effet
+    case 'erase.cancel': // E2 → E0 (08 §19.16) : seul l'appareil auteur annule ; sinon sans effet
+    case 'erase.revoke': { // E3 → E0 constaté par un autre appareil (après `unerase/`) : tout appareil du compte
       const e = acc.eras.find((x) => x.id === o.subject);
-      if (!e || e.cancelled || e.dev !== o.dev) break;
+      if (!e || e.cancelled || (o.type === 'erase.cancel' && e.dev !== o.dev)) break;
       e.cancelled = true;
+      if (o.type === 'erase.revoke') e.revokedBy = o.dev; // constaté ailleurs : le serveur le confirme avant que les textes ne repartent
       for (const id of e.objs) {
         if (acc.erase[id] !== e.id) continue;
         // Un autre effacement actif qui liste l'objet le reprend (08 §19.16, ligne E0) ; sinon l'objet revient.

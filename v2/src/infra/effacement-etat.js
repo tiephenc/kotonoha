@@ -43,9 +43,18 @@ export function refusAnnulationLocale(rec) {
   return null;
 }
 
-/** Objets masqués par les enregistrements et le registre des destructions. @param {any} store @returns {Promise<Set<string>>} */
-export async function maskedFromStore(store) {
-  const out = new Set(await store.erasedIds?.() || []);
-  for (const r of await store.listMeta(EFF)) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+/**
+ * Objets masqués par les enregistrements et le registre des destructions. Avec `journal` : aussi les objets d'un effacement
+ * que le journal dit révoqué par un AUTRE appareil (`erase.revoke`) tant que cet appareil n'a pas lui-même constaté
+ * `unerase/` sur le serveur (enregistrement `annule`) : une révocation forgée ne rend aucun texte aux échanges.
+ * @param {any} store @param {any} [journal] @returns {Promise<Set<string>>}
+ */
+export async function maskedFromStore(store, journal) {
+  const out = new Set(await store.erasedIds?.() || []), recs = await store.listMeta(EFF);
+  for (const r of recs) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+  if (journal) {
+    const confirmed = new Set(recs.filter((r) => r.status === 'annule').map((r) => r.id));
+    for (const e of journal.derived.acc.eras) if (e.revokedBy && !confirmed.has(e.id)) for (const id of e.objs) out.add(id);
+  }
   return out;
 }

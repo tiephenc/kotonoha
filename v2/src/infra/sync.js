@@ -59,7 +59,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
    * Les appelants écartent ceux qui restent masqués (annulation sans effet, autre effacement actif).
    */
   function uncoveredRefs(ops) {
-    const cancels = new Set(ops.filter((o) => o.type === 'erase.cancel').map((o) => o.subject));
+    const cancels = new Set(ops.filter((o) => o.type === 'erase.cancel' || o.type === 'erase.revoke').map((o) => o.subject));
     if (!cancels.size) return [];
     const refs = new Map(refsOf(journal.derived.sorted).map((r) => [r.id, r]));
     return journal.derived.acc.eras.filter((e) => cancels.has(e.id)).flatMap((e) => e.objs.filter((id) => refs.has(id)).map((id) => refs.get(id)));
@@ -69,7 +69,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
 
   async function sendObjects(ops) {
     const local = new Map((await journal.objects()).map((x) => [x.id, x]));
-    const erased = journal.view.erase, masked = await maskedFromStore(store); // E2 (journal), E3 et E4 (cycle de vie), détruits (registre)
+    const erased = journal.view.erase, masked = await maskedFromStore(store, journal); // E2 (journal), E3 et E4 (cycle de vie), détruits (registre)
     const held = new Set((await store.getMeta(K.unsent)) || []);
     for (const ref of refsOf(ops).concat(uncoveredRefs(ops))) {
       const obj = local.get(ref.id);
@@ -152,7 +152,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
   // ——— Réception ———
 
   async function fetchObjects(ops, wanted) {
-    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, masked = await maskedFromStore(store), out = [], missing = [];
+    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, masked = await maskedFromStore(store, journal), out = [], missing = [];
     for (const ref of refsOf(ops).concat(wanted)) {
       if (local.has(ref.id) || erased[ref.id] || masked.has(ref.id) || out.some((x) => x.id === ref.id)) continue;
       const obj = await remote.getObj(ref.id);

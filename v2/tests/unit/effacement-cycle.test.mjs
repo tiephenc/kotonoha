@@ -164,7 +164,8 @@ test('E3 : annulation par unerase/ avant T ; l’auteur publie ensuite son annul
   assert.ok(server.admin.unerase(uid).has(era.subject));
   assert.equal((await B.er.decrire(era.subject)).phase, 'E0');
   assert.equal((await B.er.masque()).has(obj), false);
-  assert.equal(B.j.ops.filter((o) => o.type === 'erase.cancel').length, 0, 'B n’est pas l’auteur : rien au journal');
+  assert.equal(B.j.ops.filter((o) => o.type === 'erase.cancel').length, 0, 'B n’est pas l’auteur : pas d’annulation d’auteur');
+  assert.equal(B.j.ops.filter((o) => o.type === 'erase.revoke').length, 1, 'B publie une révocation (annulation-autre-appareil.test.mjs)');
   await A.cycle(); // A lit unerase/ : sa propre annulation entre au journal, après l'acceptation
   assert.equal((await A.er.decrire(era.subject)).phase, 'E0');
   assert.equal(A.j.ops.filter((o) => o.type === 'erase.cancel').length, 1);
