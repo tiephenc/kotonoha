@@ -1,0 +1,100 @@
+// KOTONOHA 2.0 · règles Firestore du projet DÉDIÉ à la V2 (Q-36 : jamais le projet de la V1).
+// Sources : 08 §7.3 (lots en création seule, D-101), §19.11 (suppression différée du compte, gel),
+// §19.16 (cycle de vie d'un effacement : erase-lot, erased, unerase ; D = 72 h, M = 1 h, N = 1 000).
+// ÉTAT : PROJET, NON VÉRIFIÉ. Ces règles n'ont été ni compilées ni éprouvées : aucun émulateur n'est
+// installé (Q-39) et le projet de test (P-11) n'existe pas encore. V-REG-01 à V-REG-07 décident.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function D() { return duration.value(72, 'h'); }
+    function M() { return duration.value(1, 'h'); }
+    function path(uid, coll, id) { return /databases/$(database)/documents/users/$(uid)/$(coll)/$(id); }
+    function delDoc(uid) { return /databases/$(database)/documents/deletion/$(uid); }
+    // Suppression du compte (§19.11) : à partir du terme, gel de toute création ou modification ;
+    // les suppressions de la procédure ne sont permises qu'à partir du terme plus M.
+    function frozen(uid) { return exists(delDoc(uid)) && request.time >= get(delDoc(uid)).data.requestedAt + D(); }
+    function purgeOpen(uid) { return exists(delDoc(uid)) && request.time >= get(delDoc(uid)).data.requestedAt + D() + M(); }
+    function hex(s, n) { return s is string && s.size() == n && s.matches('^[0-9a-f]+$'); }
+
+    match /deletion/{uid} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.keys().hasOnly(['requestedAt']) && request.resource.data.requestedAt == request.time;
+      allow delete: if owner(uid) && request.time < resource.data.requestedAt + D(); // annulation avant le terme seulement
+      allow update: if false;
+    }
+
+    match /users/{uid}/lots/{lotId} {
+      function validLot() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['dev', 'schema', 'n', 'sha256', 'body', 'receivedAt'])
+          && d.keys().hasAll(['dev', 'schema', 'n', 'sha256', 'body', 'receivedAt'])
+          && d.receivedAt == request.time
+          && d.body is string && d.body.size() <= 900000
+          && hex(d.sha256, 64)
+          && d.n is int && d.n >= 1 && d.n <= 500
+          && d.schema is int && d.schema >= 1
+          && d.dev is string && d.dev.size() <= 64
+          && lotId.matches('^lot:[0-9a-f-]{36}$');
+      }
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid) && validLot();
+      allow update: if false;
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    match /users/{uid}/obj/{objId} {
+      function marker() { return path(uid, 'erased', objId); }
+      function validObj() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['salt', 'content', 'h', 'receivedAt']) && d.keys().hasAll(['salt', 'content', 'h', 'receivedAt'])
+          && d.receivedAt == request.time && hex(d.salt, 32) && hex(d.h, 64)
+          && d.content is string && d.content.size() <= 200000
+          && objId.matches('^ku:obj:[0-9a-f-]{36}$');
+      }
+      // Un objet effacé ne peut pas être recréé, sauf si son effacement a été annulé (§19.16).
+      function creatable() { return !exists(marker()) || exists(path(uid, 'unerase', get(marker()).data.eraseId)); }
+      function erasedLongEnough() {
+        let e = get(marker()).data.eraseId;
+        return exists(path(uid, 'erase-lot', e)) && !exists(path(uid, 'unerase', e))
+          && request.time >= get(path(uid, 'erase-lot', e)).data.createdAt + D() + M();
+      }
+      allow get: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid) && validObj() && creatable();
+      allow update: if false;
+      allow delete: if owner(uid) && (purgeOpen(uid) || (exists(marker()) && erasedLongEnough()));
+    }
+
+    match /users/{uid}/erase-lot/{eraseId} {
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid)
+        && request.resource.data.keys().hasOnly(['createdAt', 'objIds']) && request.resource.data.createdAt == request.time
+        && request.resource.data.objIds is list && request.resource.data.objIds.size() >= 1 && request.resource.data.objIds.size() <= 1000
+        && !exists(path(uid, 'unerase', eraseId));
+      allow update: if false;
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    match /users/{uid}/erased/{objId} {
+      function lotLists(e) { return exists(path(uid, 'erase-lot', e)) && objId in get(path(uid, 'erase-lot', e)).data.objIds && !exists(path(uid, 'unerase', e)); }
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid) && request.resource.data.keys().hasOnly(['eraseId']) && lotLists(request.resource.data.eraseId);
+      // Seule modification permise du registre : effacer de nouveau après l'annulation de l'ancien effacement.
+      allow update: if owner(uid) && !frozen(uid) && request.resource.data.keys().hasOnly(['eraseId'])
+        && exists(path(uid, 'unerase', resource.data.eraseId)) && lotLists(request.resource.data.eraseId);
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    match /users/{uid}/unerase/{eraseId} {
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid)
+        && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time
+        && (!exists(path(uid, 'erase-lot', eraseId)) || request.time < get(path(uid, 'erase-lot', eraseId)).data.createdAt + D());
+      allow update: if false;
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    // Tout le reste est refusé, y compris tout accès à un autre compte.
+    match /{document=**} { allow read, write: if false; }
+  }
+}

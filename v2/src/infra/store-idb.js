@@ -74,6 +74,13 @@ export async function openIdbStore(name, o = {}) {
     allOps: () => all('ops'),
     allObjs: () => all('objs'),
     pendingCount: () => tx(['pending'], 'readonly', (t) => { const r = t.objectStore('pending').count(); const b = { v: 0 }; r.onsuccess = () => { b.v = r.result; }; return b; }).then((b) => b.v),
+    // File d'envoi (MOD-11, 08 §7.3). Les lots figés et reçus sont des entrées `lot:<id>` de `meta`.
+    pendingIds: () => tx(['pending'], 'readonly', (t) => { const r = t.objectStore('pending').getAllKeys(); const b = { v: [] }; r.onsuccess = () => { b.v = r.result; }; return b; }).then((b) => b.v),
+    /** Remet des opérations dans la file (lot perdu sur le serveur). */
+    requeue: (ids) => tx(['pending'], 'readwrite', (t) => { const s = t.objectStore('pending'); for (const op of ids) s.put({ op }); }),
+    /** Lot reconnu par le serveur : ses opérations quittent la file et son état est enregistré, atomiquement. */
+    ackLot: (rec, ids) => tx(['pending', 'meta'], 'readwrite', (t) => { const s = t.objectStore('pending'); for (const op of ids) s.delete(op); t.objectStore('meta').put({ k: `lot:${rec.id}`, v: rec }); }),
+    listMeta: (prefix) => tx(['meta'], 'readonly', (t) => { const r = t.objectStore('meta').getAll(IDBKeyRange.bound(prefix, prefix + '￿')); const b = { v: [] }; r.onsuccess = () => { b.v = r.result.map((x) => x.v); }; return b; }).then((b) => b.v),
     getMeta: (k) => tx(['meta'], 'readonly', (t) => { const r = t.objectStore('meta').get(k); const b = { v: undefined }; r.onsuccess = () => { b.v = r.result?.v; }; return b; }).then((b) => b.v),
     setMeta: (k, v) => tx(['meta'], 'readwrite', (t) => { t.objectStore('meta').put({ k, v }); }),
     putSnap: (s) => tx(['snaps'], 'readwrite', (t) => { t.objectStore('snaps').put(s); }),

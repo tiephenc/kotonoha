@@ -1,0 +1,90 @@
+// KOTONOHA 2.0 · MOD-12 infra/remote-firestore — port distant de MOD-11 sur Firestore, par l'API REST,
+// sans SDK (D-13, recommandation par défaut du registre 11 §7.1 ; D-92). Projet DÉDIÉ à la V2 (Q-36).
+// Données : users/{uid}/lots/{lotId} (création seule, D-101) et users/{uid}/obj/{objId}.
+// Points à confirmer sur le projet de test réel avant toute validation : V-REG-01 (création seule),
+// V-REG-03 (horodatage serveur par `commit` + `REQUEST_TIME`), V-REG-04 (ordre de visibilité), et le
+// code d'erreur exact renvoyé pour une création sur un document existant (traité ci-dessous des deux façons).
+
+const API = 'https://firestore.googleapis.com/v1';
+const err = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
+
+/** Valeurs Firestore ↔ JavaScript, pour les seuls types employés ici. */
+const enc = (v) => (typeof v === 'string' ? { stringValue: v } : Number.isSafeInteger(v) ? { integerValue: String(v) } : (() => { throw new Error(`valeur non prise en charge : ${typeof v}`); })());
+const dec = (f) => ('stringValue' in f ? f.stringValue : 'integerValue' in f ? Number(f.integerValue) : 'timestampValue' in f ? Date.parse(f.timestampValue) : undefined);
+const fieldsOf = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
+const fromDoc = (d) => { const o = {}; for (const [k, v] of Object.entries(d.fields || {})) o[k] = dec(v); o.id = decodeURIComponent(d.name.split('/').pop()); return o; };
+
+/**
+ * @param {{projectId: string, uid: string, getToken: () => Promise<string>, fetch?: typeof fetch, database?: string}} o
+ */
+export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThis.fetch.bind(globalThis), database = '(default)' }) {
+  if (!/^[a-z0-9-]{4,40}$/.test(projectId)) throw new Error('identifiant de projet invalide');
+  if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new Error('identifiant de compte invalide');
+  const db = `projects/${projectId}/databases/${database}`;
+  const root = `${db}/documents/users/${uid}`;
+  const docName = (coll, id) => `${root}/${coll}/${encodeURIComponent(id)}`;
+
+  async function call(method, path, body) {
+    let res;
+    try {
+      res = await f(`${API}/${path}`, { method, headers: { Authorization: `Bearer ${await getToken()}`, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    } catch (e) { if (e.code === 'auth') throw e; throw err('offline', 'réseau indisponible'); }
+    if (res.status === 404) return null;
+    const json = await res.json().catch(() => ({}));
+    if (res.ok) return json;
+    const s = json.error?.status || '';
+    if (res.status === 401 || s === 'UNAUTHENTICATED') throw err('auth', 'jeton refusé');
+    if (s === 'ALREADY_EXISTS' || res.status === 409) throw err('exists', 'document déjà créé');
+    if (res.status === 403 || s === 'PERMISSION_DENIED') throw err('denied', 'refusé par les règles', { status: s });
+    if (res.status === 429 || res.status >= 500 || s === 'UNAVAILABLE' || s === 'RESOURCE_EXHAUSTED') throw err('offline', `service indisponible (${res.status})`);
+    throw err('invalid', `requête refusée (${res.status} ${s})`, { status: s });
+  }
+
+  /** Création seule, horodatage `receivedAt` posé par le serveur (V-REG-03). */
+  async function create(coll, id, data) {
+    const name = docName(coll, id);
+    const body = { writes: [{ update: { name, fields: fieldsOf(data) }, updateTransforms: [{ fieldPath: 'receivedAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] };
+    try {
+      const r = await call('POST', `${db}/documents:commit`, body);
+      const ts = r?.writeResults?.[0]?.transformResults?.[0]?.timestampValue;
+      return { receivedAt: ts ? Date.parse(ts) : null };
+    } catch (e) {
+      // Sur un document existant, les règles (create refusé, update refusé) peuvent répondre « refusé »
+      // plutôt que « existe déjà » : on lève l'ambiguïté par une lecture.
+      if (e.code === 'denied' && (await get(coll, id))) throw err('exists', 'document déjà créé');
+      throw e;
+    }
+  }
+  async function get(coll, id) { const d = await call('GET', docName(coll, id)); return d ? fromDoc(d) : null; }
+
+  return {
+    kind: 'firestore-rest',
+    createLot: ({ id, dev, schema, n, sha256, body }) => create('lots', id, { dev, schema, n, sha256, body }),
+    getLot: (id) => get('lots', id),
+    async listLots({ since }) {
+      const out = [];
+      let after = null;
+      for (;;) {
+        const q = { structuredQuery: { from: [{ collectionId: 'lots' }], where: { fieldFilter: { field: { fieldPath: 'receivedAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { timestampValue: new Date(since).toISOString() } } }, orderBy: [{ field: { fieldPath: 'receivedAt' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }], limit: 300 } };
+        if (after) q.structuredQuery.startAt = { values: [{ timestampValue: after.ts }, { referenceValue: after.name }], before: false };
+        const rows = ((await call('POST', `${root}:runQuery`, q)) || []).filter((r) => r.document);
+        for (const r of rows) out.push(fromDoc(r.document));
+        if (rows.length < 300) return out;
+        const last = rows[rows.length - 1].document;
+        after = { ts: last.fields.receivedAt.timestampValue, name: last.name };
+      }
+    },
+    async listLotIds() {
+      const ids = [];
+      let token = '';
+      do {
+        const r = await call('GET', `${root}/lots?pageSize=300&mask.fieldPaths=n${token ? `&pageToken=${encodeURIComponent(token)}` : ''}`);
+        for (const d of r?.documents || []) ids.push(decodeURIComponent(d.name.split('/').pop()));
+        token = r?.nextPageToken || '';
+      } while (token);
+      return ids.sort();
+    },
+    createObj: ({ id, salt, content, h }) => create('obj', id, { salt, content, h }),
+    getObj: (id) => get('obj', id),
+  };
+}
