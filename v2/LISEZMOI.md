@@ -120,3 +120,28 @@ Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
 - `vendor/fzstd.js` : copie exacte du bloc fzstd 0.1.1 de la V1 (© 2020 Arjun Barrett, licence MIT, mention conservée), utilisée en flux (`Decompress`). sql.js : celui du site (`/vendor/`), inchangé (D-102) ; il copie la base dans son système de fichiers en mémoire (double exemplaire le temps de l'ouverture).
 - Tests : `tests/unit/import-*.test.mjs` ; `tests/e2e/import.spec.mjs` (paquets synthétiques fabriqués par le test). Les paquets réels ne sont pas dans le dépôt : `KOTONOHA_APKG_COPIES=<dossier des copies vérifiées 01 à 12>` active les tests sur ces copies (références : `tests/unit/reference/import-anki-copies.json`).
 - Non couvert : médias (limites propres, 08 §19.15), écriture du corpus (DC-7), mesures sur appareils réels (P-22).
+
+## 11. Focus (PH-7, F-M09) — minuteur de concentration
+
+Port du minuteur de la V1 (`app/focus.js` et logique de `index.html`, non modifiés) en module autonome.
+
+| Couche | Fichier | Rôle |
+|---|---|---|
+| Domaine (pur) | `src/core/focus.js` | machine d'états (repos, bloc, bloc terminé, pause, pause terminée) ; heure toujours passée en argument ; calcul sur l'heure de fin, donc exact après une veille |
+| Interface | `src/ui/focus.js`, `src/ui/focus.css` | composant accessible, `monterFocus(racine, options)` ; ambiances de `sons/`, carillon et notifications sur demande |
+| Démonstration | `focus.html`, `demo/focus.js` | page de développement (modules ES : à servir en http, pas en `file://`) |
+
+**Fait.**
+- Durées 5 à 180 min (travail) et 1 à 60 min (pause), préréglages 50/10, 25/5 et 90/15 de la V1 ; réglage seulement entre deux blocs.
+- Démarrer, pause, reprise, terminer le bloc, passer la pause, arrêter ; une seule fin par bloc, même après une longue veille ; reprise sur `visibilitychange`, `pageshow` et `focus`.
+- Fin de bloc annoncée en `aria-live` poli ; le décompte lui-même n'est jamais annoncé (`role="timer"`, `aria-live="off"`).
+- Neuf ambiances de la V1 avec leurs crédits ; jamais de lecture automatique ; volume réglable ; arrêt propre (à la fin d'un bloc, à l'arrêt, à la destruction).
+- Carillon et notifications du navigateur désactivés par défaut, activés par un appui ; notification envoyée seulement si l'onglet est en arrière-plan et la permission accordée.
+- Mouvement réduit : aucune animation ni transition ; en mouvement normal, aucune animation en boucle (D-85).
+- Aucun compteur, série ni score (D-34), aucun message culpabilisant (PR-07).
+
+**Écarts avec la V1.** Le total du jour et les lanternes de progression disparaissent (D-34). Le carillon est désactivé par défaut (il était activé). Les ambiances sont des boutons indépendants du chrono, sans mélange par curseurs individuels. La musique Spotify et YouTube n'est pas reprise. Une commande reçue juste après la fin d'un bloc n'est pas appliquée : le bloc est constaté terminé, puis l'apprenant choisit.
+
+**Tests.** `tests/unit/focus.test.mjs` et `focus-ui.test.mjs` (`node --test`), `tests/e2e/focus.spec.mjs` (Playwright ; copier `playwright.config.mjs` en `playwright.focus.config.mjs` avec un port libre, copie non suivie).
+
+**Non fait (hors lot).** Persistance des réglages (durées, volume, ambiances) ; reprise d'un bloc après rechargement de la page ; intégration dans la navigation de PREM-1 ; mesure sur appareils réels ; essai avec un lecteur d'écran (seules les propriétés ARIA et axe-core sont vérifiées).
