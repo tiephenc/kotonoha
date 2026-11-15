@@ -1,0 +1,293 @@
+// KOTONOHA 2.0 · MOD-11b infra/effacement — client du cycle de vie d'un effacement : états E3 (en attente)
+// et E4 (définitif), annulation par `unerase/`, destruction locale (08 §19.16 ; INV-09). Le fournisseur est
+// derrière le même port `remote` que MOD-11 ; l'heure du serveur vient de `remote.serverTime()`, jamais de
+// l'horloge de l'appareil (08 §7.4).
+//
+// Port distant ajouté (toutes les méthodes sont asynchrones ; une erreur porte `code`, comme en MOD-11) :
+//   serverTime() → ms                          createEraseLot({id, objIds}) → {createdAt} ; création seule
+//   getEraseLot(id) → {id, objIds, createdAt}|null        listEraseLots() → lots (tous, croissant)
+//   createUnerase(id) → {createdAt}            listUnerase() → identifiants d'effacements annulés
+//   createErased(objId, eraseId)               replaceErased(objId, eraseId)   (après annulation de l'ancien effacement)
+//   getErased(objId) → {id, eraseId}|null      listErased() → marqueurs
+//   deleteObj(objId)                           idempotent ; refusé par les règles avant T + M
+//
+// État local : un enregistrement par effacement, `eff:e:<eraseId>` dans la méta du magasin (voir effacement-etat.js).
+// Il est écrit AVANT chaque étape qui quitte l'appareil : après une coupure, un rechargement ou une réponse
+// perdue, la reprise rejoue l'étape sans rien perdre ni doubler (création seule, « existe déjà » relu).
+//
+// Décisions de conception (écarts et limites, voir v2/LISEZMOI.md §6) :
+//  - l'opération `erase` du journal part avec les lots ordinaires, comme en PH-1 (et non après les marqueurs) :
+//    les autres appareils masquent plus tôt, ce qui est plus prudent ; l'état fait foi côté serveur ;
+//  - l'état d'un objet se lit par `etatObjet` / `masque` (journal + serveur), pas par la vue du journal seule :
+//    une annulation faite par un autre appareil que l'auteur n'est pas une opération du journal ;
+//  - lecture complète (et non incrémentale) des lots, annulations et marqueurs à chaque cycle.
+import { exclusif } from './verrou.js';
+import { D_MS, M_MS, EFF, effKey, ACTIFS, dateTerme, maskedFromStore } from './effacement-etat.js';
+import { purgeErasedBackups } from './backup.js';
+
+const MISSING = 'sync:objets-manquants'; // même clé que MOD-11 : objets à récupérer à la prochaine réception
+const typed = (code, message, extra) => Object.assign(new Error(message), { code, ...extra });
+const sameSet = (a, b) => a.length === b.length && [...a].sort().every((x, i) => x === [...b].sort()[i]);
+
+/**
+ * @param {{journal: any, remote: any, now?: () => number, log?: (e: any) => void}} o
+ */
+export function createErasure({ journal, remote, now = () => Date.now(), log = () => {} }) {
+  const store = journal.store;
+  const anomalies = [];
+  let state = 'local', lastError = null;
+  const anomaly = (type, detail) => { const a = { type, at: now(), ...detail }; anomalies.push(a); log(a); };
+  const getRec = (id) => store.getMeta(effKey(id));
+  const putRec = async (rec) => { await store.setMeta(effKey(rec.id), rec); return rec; };
+  const allRecs = () => store.listMeta(EFF);
+  const termeOf = (rec) => rec.createdAt + D_MS;
+
+  // ——— Étape 1 : figer les lots des effacements de CET appareil (E2 → lot figé) ———
+
+  /** Un lot par effacement en préparation, identifiant et liste enregistrés AVANT tout envoi. Sous verrou. */
+  async function freeze() {
+    await journal.reload(); // une annulation faite par un autre onglet entre-temps est vue ici
+    const masked = await maskedFromStore(store);
+    let n = 0;
+    for (const p of journal.pendingErases()) {
+      if (await getRec(p.id)) continue;
+      // Un objet déjà masqué par un autre effacement actif n'entre pas dans un nouveau lot (08 §19.16).
+      const objs = p.objs.filter((id) => !masked.has(id)).sort();
+      if (!objs.length) { await putRec({ id: p.id, objs: [...p.objs].sort(), status: 'refuse', why: 'deja-efface', dev: journal.dev }); continue; }
+      await putRec({ id: p.id, objs, status: 'fige', tentative: false, dev: journal.dev });
+      n++;
+    }
+    return n;
+  }
+
+  // ——— Étape 2 : le lot (E2 → E3) ———
+
+  async function sendLot(rec) {
+    if (!rec.tentative) rec = await putRec({ ...rec, tentative: true }); // enregistré AVANT l'envoi : « envoyé, non confirmé »
+    let createdAt;
+    try { ({ createdAt } = await remote.createEraseLot({ id: rec.id, objIds: rec.objs })); } catch (e) {
+      if (e.code === 'exists') { // réponse perdue, ou lot créé par un envoi précédent : relu, comparé, adopté
+        const there = await remote.getEraseLot(rec.id);
+        if (!there) throw typed('invalid', 'lot annoncé existant mais illisible');
+        if (!sameSet(there.objIds, rec.objs)) { anomaly('lot-different', { lot: rec.id }); return putRec({ ...rec, status: 'refuse', why: 'lot-different' }); }
+        createdAt = there.createdAt;
+      } else if (e.code === 'denied') {
+        if ((await remote.listUnerase()).includes(rec.id)) return annulerChezSoi(rec); // annulé ailleurs : le lot ne peut plus être créé
+        return putRec({ ...rec, status: 'refuse', why: 'refuse-par-les-regles' });
+      } else throw e;
+    }
+    return putRec({ ...rec, status: 'lot', createdAt });
+  }
+
+  // ——— Étape 3 : les marqueurs (tout appareil qui lit le lot les crée, tant qu'aucun `unerase/` n'existe) ———
+
+  async function markers(rec) {
+    const skipped = [], unerased = new Set(await remote.listUnerase());
+    if (unerased.has(rec.id)) return annulerChezSoi(rec);
+    for (const id of rec.objs) {
+      try { await remote.createErased(id, rec.id); } catch (e) {
+        if (e.code === 'exists') {
+          const mk = await remote.getErased(id);
+          if (mk?.eraseId === rec.id) continue; // déjà posé avec ce même effacement : pas une erreur
+          if (mk && unerased.has(mk.eraseId)) { // ancien effacement annulé : seul remplacement permis
+            try { await remote.replaceErased(id, rec.id); continue; } catch (e2) { if (e2.code !== 'denied') throw e2; }
+          }
+          skipped.push(id); // objet qui relève d'un autre effacement actif : sans effet ici
+        } else if (e.code === 'denied') {
+          if ((await remote.listUnerase()).includes(rec.id)) return annulerChezSoi(rec);
+          throw e;
+        } else throw e;
+      }
+    }
+    return putRec({ ...rec, status: 'marques', skipped });
+  }
+
+  // ——— Annulation (E3 → E0) : `unerase/` accepté par le serveur, puis seulement le journal ———
+
+  /** Effacement annulé côté serveur : retour en E0 ; l'auteur publie son annulation au journal ; les objets sont redemandés. */
+  async function annulerChezSoi(rec) {
+    rec = await putRec({ ...rec, status: 'annule', wantUnerase: false });
+    const mine = journal.derived.acc.eras.find((x) => x.id === rec.id && x.dev === journal.dev && !x.cancelled);
+    if (mine) await journal.record('erase.cancel', rec.id, {}); // après l'acceptation seulement (08 §19.16)
+    await redemander(rec.objs);
+    return rec;
+  }
+
+  /** Objets devenus visibles sans qu'aucune opération ne les référence de nouveau : à récupérer à la prochaine réception. */
+  async function redemander(ids) {
+    const want = new Set(ids), local = new Set((await journal.objects()).map((x) => x.id)), prev = (await store.getMeta(MISSING)) || [];
+    const have = new Set(prev.map((r) => r.id)), add = [];
+    for (const o of journal.derived.sorted) { const r = o.payload?.obj; if (r && want.has(r.id) && !local.has(r.id) && !have.has(r.id)) { add.push(r); have.add(r.id); } }
+    if (add.length) await store.setMeta(MISSING, [...prev, ...add]);
+  }
+
+  async function doUnerase(rec) {
+    try { await remote.createUnerase(rec.id); } catch (e) {
+      if (e.code !== 'exists') {
+        if (e.code === 'denied') { // le serveur refuse : le terme est-il passé ?
+          const lot = await remote.getEraseLot(rec.id), t = await remote.serverTime();
+          if (lot && t >= lot.createdAt + D_MS) {
+            await putRec({ ...rec, status: 'definitif', createdAt: lot.createdAt, wantUnerase: false }); // la demande locale est supprimée
+            throw typed('erase-definitif', `L’effacement est devenu définitif le ${dateTerme(lot.createdAt + D_MS)}. Il ne peut plus être annulé.`, { terme: lot.createdAt + D_MS });
+          }
+        }
+        throw e; // coupure : la demande reste enregistrée (`wantUnerase`) et sera rejouée au cycle suivant
+      }
+    }
+    return annulerChezSoi(rec);
+  }
+
+  /**
+   * Annule un effacement, quel que soit son état. E2 (lot jamais envoyé) : annulation locale du journal.
+   * E3 : `unerase/` ; accepté → E0, refusé après le terme → `erase-definitif` (« L'effacement est devenu définitif le … »).
+   * E4 : refusé, `erase-definitif`. Une coupure laisse la demande enregistrée (`wantUnerase`) et lève l'erreur réseau.
+   * @param {string} eraseId
+   */
+  async function annuler(eraseId) {
+    const first = await getRec(eraseId);
+    if (!first || (first.status === 'fige' && !first.tentative) || first.status === 'refuse' || first.status === 'annule-local') return journal.cancelErase(eraseId);
+    if (!remote) throw typed('hors-ligne', 'Annulation impossible sans connexion au serveur : l’effacement est déjà engagé.');
+    return exclusif(store, async () => {
+      let rec = await getRec(eraseId);
+      if (rec.status === 'annule') throw typed('already-cancelled', 'cet effacement est déjà annulé');
+      if (rec.status === 'definitif' || rec.status === 'detruit') throw typed('erase-definitif', `L’effacement est devenu définitif le ${dateTerme(termeOf(rec))}. Il ne peut plus être annulé.`, { terme: termeOf(rec) });
+      rec = await putRec({ ...rec, wantUnerase: true });
+      await doUnerase(rec);
+      return { ok: true, eraseId };
+    });
+  }
+
+  // ——— Lecture du serveur : l'état se déduit des seuls documents du serveur ———
+
+  /** Lots, annulations et heure du serveur. L'heure est lue AVANT les annulations (08 §19.16, « Heure du serveur »). */
+  async function refresh() {
+    const time = await remote.serverTime();
+    const lots = await remote.listEraseLots(), unerased = new Set(await remote.listUnerase());
+    const byId = new Map((await allRecs()).map((r) => [r.id, r]));
+    for (const lot of lots) {
+      let rec = byId.get(lot.id);
+      if (!rec) { // lot inconnu du journal (autre appareil, ou jeton volé) : il fait autorité (08 §19.16)
+        rec = await putRec({ id: lot.id, objs: [...lot.objIds].sort(), status: 'lot', createdAt: lot.createdAt, foreign: true });
+        byId.set(lot.id, rec);
+      } else if (rec.status === 'fige' || rec.status === 'refuse') {
+        if (sameSet(lot.objIds, rec.objs)) rec = await putRec({ ...rec, status: 'lot', createdAt: lot.createdAt, why: undefined }); // lot créé, réponse perdue
+        else { anomaly('lot-different', { lot: lot.id }); continue; }
+        byId.set(lot.id, rec);
+      }
+    }
+    for (const rec of byId.values()) {
+      if (!ACTIFS.includes(rec.status)) continue;
+      if (unerased.has(rec.id)) {
+        if (rec.status === 'detruit') { anomaly('annule-apres-destruction', { lot: rec.id }); continue; } // impossible par les règles
+        await annulerChezSoi(rec); continue;
+      }
+      if ((rec.status === 'lot' || rec.status === 'marques') && time >= termeOf(rec)) await putRec({ ...rec, status: 'definitif', wantUnerase: false }); // E4 : heure du serveur >= T
+    }
+    return time;
+  }
+
+  // ——— E4 : destruction, à partir de T + M, sur preuve de l'heure du serveur ———
+
+  async function destroyOne(rec) {
+    const t = await remote.serverTime(); // preuve : heure du serveur >= T + M ; l'horloge de l'appareil n'est jamais utilisée
+    if (!(t >= termeOf(rec) + M_MS)) return false;
+    if ((await remote.listUnerase()).includes(rec.id)) { await annulerChezSoi(rec); return false; } // relu AU DERNIER MOMENT
+    // Un objet de la liste sans marqueur reçoit d'abord son marqueur ; les objets d'un autre effacement sont laissés à celui-ci.
+    const mine = [];
+    for (const id of rec.objs) {
+      const mk = await remote.getErased(id);
+      if (!mk) { await remote.createErased(id, rec.id); mine.push(id); } else if (mk.eraseId === rec.id) mine.push(id);
+    }
+    if (!rec.localDestroyed) {
+      await store.destroyObjs(mine); // objets ET registre, dans une transaction
+      await purgeErasedBackups(store, mine); // sauvegardes automatiques et copies de sécurité ; empreintes recalculées
+      rec = await putRec({ ...rec, localDestroyed: true, destroyed: mine });
+    }
+    for (const id of rec.destroyed || mine) await remote.deleteObj(id); // idempotent
+    await putRec({ ...rec, status: 'detruit' });
+    return true;
+  }
+
+  async function destroy() {
+    let n = 0;
+    for (const rec of (await allRecs()).filter((r) => r.status === 'definitif')) if (await destroyOne(rec)) n++;
+    return n;
+  }
+
+  // ——— Un cycle ———
+
+  /** Un cycle complet : figer, lire le serveur, envoyer, marquer, annuler, détruire. Ne lève jamais : `state` dit ce qui se passe. */
+  async function cycle() {
+    if (!remote) { state = 'local'; return { state }; }
+    return exclusif(store, async () => {
+      try {
+        await freeze();
+        await refresh();
+        for (const rec of await allRecs()) {
+          let r = rec;
+          if (r.status === 'fige' && r.wantUnerase) { await doUnerase(r); continue; }
+          if (r.status === 'fige') r = await sendLot(r);
+          if (r.status === 'lot') r = await markers(r);
+          if ((r.status === 'lot' || r.status === 'marques') && r.wantUnerase) await doUnerase(r);
+        }
+        await refresh();
+        const destroyed = await destroy();
+        state = 'a-jour'; lastError = null;
+        return { state, destroyed };
+      } catch (e) {
+        lastError = { code: e.code || 'erreur', message: String(e.message || e) };
+        state = e.code === 'offline' ? 'hors-ligne' : e.code === 'auth' ? 'session-expiree' : e.code === 'erase-definitif' ? 'a-jour' : 'erreur';
+        return { state, error: lastError };
+      }
+    });
+  }
+
+  // ——— Lecture de l'état (jamais l'horloge de l'appareil) ———
+
+  /** État d'un effacement : phase E2, E3, E4 ou E0, et sous-état. */
+  async function decrire(eraseId) {
+    const rec = await getRec(eraseId);
+    const era = journal.derived.acc.eras.find((x) => x.id === eraseId);
+    if (!rec) return era ? { phase: era.cancelled ? 'E0' : 'E2', sub: era.cancelled ? 'annule' : 'prepare' } : { phase: 'E0', sub: 'inconnu' };
+    const T = rec.createdAt ? termeOf(rec) : null;
+    switch (rec.status) {
+      case 'fige': return { phase: 'E2', sub: rec.tentative ? 'envoye-non-confirme' : 'fige' };
+      case 'lot': return { phase: 'E3', sub: 'confirme', terme: T };
+      case 'marques': return { phase: 'E3', sub: 'marque', terme: T };
+      case 'definitif': return { phase: 'E4', sub: rec.localDestroyed ? 'detruit-localement' : 'confirme', terme: T };
+      case 'detruit': return { phase: 'E4', sub: 'detruit', terme: T };
+      case 'annule': case 'annule-local': return { phase: 'E0', sub: 'annule' };
+      default: return { phase: 'E2', sub: 'refuse', why: rec.why };
+    }
+  }
+
+  /** Objets masqués : journal (effacements actifs) et serveur (lots, y compris ceux qu'aucune opération n'annonce), moins les annulés. */
+  async function masque() {
+    const recs = new Map((await allRecs()).map((r) => [r.id, r])), out = new Set(await store.erasedIds?.() || []);
+    for (const e of journal.derived.acc.eras) if (!e.cancelled && recs.get(e.id)?.status !== 'annule') for (const id of e.objs) out.add(id);
+    for (const r of recs.values()) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+    return out;
+  }
+
+  /** État d'un objet : E0 (visible), E2, E3, E4. */
+  async function etatObjet(objId) {
+    if ((await store.erasedIds?.() || []).includes(objId)) return { phase: 'E4', sub: 'detruit' };
+    const order = ['E0', 'E2', 'E3', 'E4'];
+    let best = { phase: 'E0', sub: 'visible' };
+    for (const rec of await allRecs()) if (rec.objs.includes(objId) && ACTIFS.includes(rec.status)) { const d = await decrire(rec.id); if (order.indexOf(d.phase) > order.indexOf(best.phase)) best = { ...d, eraseId: rec.id }; }
+    if (best.phase === 'E0' && journal.derived.acc.eras.some((e) => !e.cancelled && e.objs.includes(objId))) {
+      const e = journal.derived.acc.eras.find((x) => !x.cancelled && x.objs.includes(objId));
+      if ((await getRec(e.id))?.status !== 'annule') best = { phase: 'E2', sub: 'prepare', eraseId: e.id };
+    }
+    return best;
+  }
+
+  return {
+    get state() { return state; },
+    get lastError() { return lastError; },
+    get anomalies() { return [...anomalies]; },
+    cycle, annuler, decrire, masque, etatObjet,
+    /** Étapes isolées, pour les tests de reprise et pour un appelant qui veut le détail. */
+    steps: { freeze: () => exclusif(store, freeze), refresh, destroy },
+  };
+}

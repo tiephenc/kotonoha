@@ -6,6 +6,8 @@ import { Clock, cmpHlc } from '../core/hlc.js';
 import { makeOp, readOp, categoryOf, MAX_CUT_OPS } from '../core/ops.js';
 import { derive, deriveFrom, makeSnapshot, viewHash } from '../core/derive.js';
 import { makeObject, objectValid } from '../core/objects.js';
+import { exclusif } from '../infra/verrou.js';
+import { effKey, refusAnnulationLocale } from '../infra/effacement-etat.js';
 export { makeObject, objectValid } from '../core/objects.js';
 
 const SNAPS_KEPT = 5;
@@ -18,7 +20,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   if (!dev) { dev = newId('dev', undefined, now()); await store.setMeta('dev', dev); }
   const clock = new Clock([0, 0], now);
   const listeners = new Set();
-  const status = { readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null };
+  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null };
   let ops = [], d = null, hash = '';
 
   const emit = (type, detail) => { for (const f of listeners) f({ type, detail }); };
@@ -48,8 +50,17 @@ export async function openJournal({ store, account = null, now = () => Date.now(
 
   async function refresh() { d = derive(ops); hash = await viewHash(d.view); emit('change', { n: ops.length }); }
 
+  /** Registre des destructions (08 §19.16, INV-09) : un objet détruit n'est jamais stocké de nouveau ; le refus est signalé. */
+  async function refuseDetruits(objs) {
+    if (!objs.length) return objs;
+    const gone = new Set(await store.erasedIds?.() || []), kept = objs.filter((b) => !gone.has(b.id)), refused = objs.filter((b) => gone.has(b.id)).map((b) => b.id);
+    if (refused.length) { status.erasedRefused = [...(status.erasedRefused || []), ...refused]; emit('objet-efface-refuse', { ids: refused }); }
+    return kept;
+  }
+
   /** Écrit des opérations ; en cas d'échec, tout reste dans le tampon et rien n'est perdu (08 §10.7). */
   async function write(newOps, objs = []) {
+    objs = await refuseDetruits(objs);
     const batch = [...status.buffer, ...newOps], batchObjs = [...status.bufferObjs, ...objs];
     try {
       await store.appendOps(batch, batchObjs);
@@ -121,7 +132,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     record,
     write,
     /** Opérations reçues d'un autre appareil (PH-2) ou d'un échange de test : validées, jamais mises en file. */
-    async receive(list, objs = []) { const valid = list.map(readOp); await store.appendOps(valid, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' }); },
+    async receive(list, objs = []) { const valid = list.map(readOp); objs = await refuseDetruits(objs); await store.appendOps(valid, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' }); },
     /** Aucune nouvelle activité tant que le tampon n'est ni enregistré ni exporté (08 §10.7). */
     canStartActivity: () => !status.readOnly && (status.buffer.length === 0 || status.exported),
     async retry() { return status.buffer.length ? write([]) : true; },
@@ -146,17 +157,28 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     /**
      * Annulation locale d'un effacement en préparation (E2 → E0, 08 §19.16 ; R5). Rien n'est supprimé :
      * l'annulation s'ajoute au journal, l'effacement y reste, et la copie « avant-effacement » est gardée.
-     * Seul l'appareil auteur annule. En PH-2, un effacement dont le lot existe sur le serveur (E3) ne
-     * s'annule plus ainsi : il faut `unerase/`, et cette commande devra le vérifier avant d'écrire.
+     * Seul l'appareil auteur annule. PH-2 : dès que le lot peut exister sur le serveur (enregistrement
+     * local `eff:e:<id>` à l'état engagé, définitif, ou envoi tenté sans réponse connue), la commande
+     * REFUSE sans rien écrire (codes `erase-engage`, `erase-definitif`, `erase-incertain`) : l'annulation
+     * en E3 passe par `unerase/` (effacement.js, `annuler`), jamais par le journal seul. La décision est prise
+     * sous le verrou de la base, après relecture du magasin : deux onglets ne s'entrecroisent pas.
      * @param {string} eraseId
      */
     async cancelErase(eraseId) {
       const fail = (code, m) => { const e = new Error(m); e.code = code; throw e; };
-      const e = d.acc.eras.find((x) => x.id === eraseId); // lecture seule : refusée par op(), comme toute écriture
-      if (!e) fail('unknown-erase', `effacement inconnu : ${eraseId}`);
-      if (e.cancelled) fail('already-cancelled', 'cet effacement est déjà annulé');
-      if (e.dev !== dev) fail('not-author', 'seul l’appareil qui a demandé l’effacement peut l’annuler ici');
-      return record('erase.cancel', eraseId, {});
+      return exclusif(store, async () => {
+        await load(); // autre onglet : annulation ou lot figé entre-temps
+        const e = d.acc.eras.find((x) => x.id === eraseId); // lecture seule : refusée par op(), comme toute écriture
+        if (!e) fail('unknown-erase', `effacement inconnu : ${eraseId}`);
+        if (e.cancelled) fail('already-cancelled', 'cet effacement est déjà annulé');
+        if (e.dev !== dev) fail('not-author', 'seul l’appareil qui a demandé l’effacement peut l’annuler ici');
+        const rec = await store.getMeta(effKey(eraseId));
+        const refus = refusAnnulationLocale(rec);
+        if (refus) fail(refus.code, refus.message);
+        const o = op('erase.cancel', eraseId, {}); // refusée en lecture seule, avant toute écriture
+        if (rec && rec.status === 'fige') await store.setMeta(effKey(eraseId), { ...rec, status: 'annule-local' }); // lot figé jamais envoyé : abandonné
+        return { op: o, saved: await write([o]) };
+      });
     },
     async objects() { return store.allObjs(); },
     /** Alias V1 (D-64) : ajout seul, jamais de suppression. */
