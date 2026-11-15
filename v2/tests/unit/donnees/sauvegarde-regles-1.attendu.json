@@ -1,0 +1,54 @@
+{
+ "origine": "lot PH-1 d’origine, RULES 1",
+ "ops": [
+  "op:01a1b2bb-9fb8-7005-b7de-5ba6b2bb75e8",
+  "op:01a1b2bb-a788-702a-83ff-0c44a606081c",
+  "op:01a1b2bb-b728-7074-8831-b796ca9cf828",
+  "op:01a1b2bb-c6c8-70b5-bfcb-153e6c8bcb90",
+  "op:01a1b2bb-d668-70a2-900e-a4cd1dab71ef",
+  "op:01a1b2bb-e220-70a4-9309-b62b2d6f7073",
+  "op:01a1b2bb-edd8-70bf-8aeb-cc74bfa4c423",
+  "op:01a1b2bb-f990-70d9-b22c-601bbce3bc7d",
+  "op:01a1b2bc-0160-706c-a8dd-1da637dd6680"
+ ],
+ "erase": {
+  "ku:obj:01a1b2bb-af58-7063-9097-b49393f1b679": "ku:era:01a1b2bb-da50-7003-8963-af329e77b1f3",
+  "ku:obj:01a1b2bb-bef8-708d-a943-2770708c9818": "ku:era:01a1b2bb-da50-7003-8963-af329e77b1f3",
+  "ku:obj:01a1b2bb-ce98-70f3-b3c5-6313bf361cc4": "ku:era:01a1b2bb-e608-70f7-9f87-acdc33164d49"
+ },
+ "docs": {
+  "ku:doc:01a1b2bb-ab70-70d3-87c0-a2cab976feec": {
+   "revs": 1,
+   "heads": [],
+   "conflict": false,
+   "trashed": false,
+   "trash": [],
+   "masked": [
+    "ku:obj:01a1b2bb-af58-7063-9097-b49393f1b679"
+   ],
+   "orphan": []
+  },
+  "ku:doc:01a1b2bb-bb10-700f-8d3c-b0f2281ddfdc": {
+   "revs": 1,
+   "heads": [],
+   "conflict": false,
+   "trashed": false,
+   "trash": [],
+   "masked": [
+    "ku:obj:01a1b2bb-bef8-708d-a943-2770708c9818"
+   ],
+   "orphan": []
+  },
+  "ku:doc:01a1b2bb-cab0-70ee-a610-4625530c4e44": {
+   "revs": 1,
+   "heads": [],
+   "conflict": false,
+   "trashed": false,
+   "trash": [],
+   "masked": [
+    "ku:obj:01a1b2bb-ce98-70f3-b3c5-6313bf361cc4"
+   ],
+   "orphan": []
+  }
+ }
+}
