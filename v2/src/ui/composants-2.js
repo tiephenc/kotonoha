@@ -110,7 +110,7 @@
     }
     el.addEventListener('mouseenter', () => suspendre('survol'));
     el.addEventListener('mouseleave', () => reprendre('survol'));
-    el.addEventListener('focusin', (e) => { if (!el.contains(e.relatedTarget)) retour = e.relatedTarget; });
+    el.addEventListener('focusin', (e) => { if (!el.contains(e.relatedTarget)) retour = e.relatedTarget; suspendre('focus'); });
     el.addEventListener('focusout', (e) => { if (!el.contains(e.relatedTarget)) reprendre('focus'); });
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); });
     while (pile.children.length >= 3) pile.firstElementChild.remove();
