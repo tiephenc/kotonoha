@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { selectionner, PLAFONNES_DEFAUT, PLAFONNES_LITTERAL, maxPlafonnes } from '../../src/core/selection-evaluation.js';
+import { selectionner, PLAFONNES, PLAFOND, maxPlafonnes } from '../../src/core/selection-evaluation.js';
 import { statusOf } from '../../src/core/statut-niveau.js';
 
 const mk = (prefix, statut, k) => Array.from({ length: k }, (_, i) => ({ id: `${prefix}${String(i).padStart(4, '0')}`, statut }));
@@ -11,13 +11,11 @@ const MIX = [...mk('v', 'verifie', 30), ...mk('e1', 'estime-v1', 30), ...mk('r',
   ...mk('d', 'estime-editorial-nouveau', 30), ...mk('x', 'non-disponible', 30)];
 
 // ——— Règle 8 : examens notés ———
-test('examen : seuls les items vérifiés sont retenus, dans les deux interprétations', () => {
-  for (const statutsPlafonnes of [PLAFONNES_DEFAUT, PLAFONNES_LITTERAL]) {
-    const r = selectionner(MIX, { mode: 'examen', n: 20, graine: 7, statutsPlafonnes });
-    assert.equal(r.items.length, 20); assert.ok(r.items.every((it) => it.statut === 'verifie'));
-    assert.equal(r.rapport.partEstimee, 0); assert.deepEqual(r.rapport.itemsEstimes, []); assert.equal(r.rapport.complet, true);
-    assert.equal(r.rapport.parRaison['examen-niveau-estime'], 90); assert.equal(r.rapport.parRaison['non-disponible'], 30);
-  }
+test('examen : seuls les items vérifiés sont retenus', () => {
+  const r = selectionner(MIX, { mode: 'examen', n: 20, graine: 7 });
+  assert.equal(r.items.length, 20); assert.ok(r.items.every((it) => it.statut === 'verifie'));
+  assert.equal(r.rapport.partEstimee, 0); assert.deepEqual(r.rapport.itemsEstimes, []); assert.equal(r.rapport.complet, true);
+  assert.equal(r.rapport.parRaison['examen-niveau-estime'], 90); assert.equal(r.rapport.parRaison['non-disponible'], 30);
 });
 
 test('examen : nombre insuffisant de vérifiés, jamais complété par des estimés, motif explicite', () => {
@@ -63,40 +61,76 @@ test('entraînement : le plafond porte sur les items réellement retenus, même 
 });
 
 // ——— Règle 10 : non-disponible jamais ———
-test('non-disponible : jamais retenu, dans aucun mode ni aucune interprétation', () => {
+test('non-disponible : jamais retenu, dans aucun mode ; jamais reclassé en estimé', () => {
   const corpus = [...mk('x', 'non-disponible', 50), ...mk('v', 'verifie', 2)];
-  for (const mode of ['examen', 'entrainement']) for (const statutsPlafonnes of [PLAFONNES_DEFAUT, PLAFONNES_LITTERAL, []]) {
-    const r = selectionner(corpus, { mode, n: 40, graine: 9, statutsPlafonnes, plafond: 1 });
+  for (const mode of ['examen', 'entrainement']) {
+    const r = selectionner(corpus, { mode, n: 40, graine: 9 });
     assert.equal(count(r, 'non-disponible'), 0); assert.equal(r.items.length, 2);
     assert.equal(r.rapport.parRaison['non-disponible'], 50);
+    assert.ok(r.rapport.exclusions.filter((e) => e.raison === 'non-disponible').every((e) => e.statut === 'non-disponible'));
   }
 });
 
-// ——— Point d'interprétation : corpus 100 % estime-v1 ———
-test('corpus 100 % estime-v1 : interprétation par défaut, littérale, et examen', () => {
+// ——— Décision du 2026-11-15 : plafond unique de 10 % sur tous les statuts estimés ———
+const estimes = (r) => r.items.filter((it) => PLAFONNES.includes(it.statut)).length;
+test('plafond unique : tous les statuts estimés, et eux seuls, alimentent le même compteur ; 10 % fixes', () => {
+  assert.deepEqual([...PLAFONNES].sort(), ['estime-editorial-nouveau', 'estime-un-repere', 'estime-v1']);
+  assert.equal(PLAFOND, 0.10);
+  assert.ok(!PLAFONNES.includes('verifie') && !PLAFONNES.includes('non-disponible'));
+});
+test('0 % : aucun estimé disponible ; seuls des vérifiés, aucun plafond consommé', () => {
+  const r = selectionner(mk('v', 'verifie', 50), { mode: 'entrainement', n: 20, graine: 2 });
+  assert.equal(r.items.length, 20); assert.equal(r.rapport.partEstimee, 0); assert.deepEqual(r.rapport.itemsEstimes, []);
+});
+test('exactement 10 % : 18 vérifiés et 2 estimés pour 20 demandés', () => {
+  const r = selectionner([...mk('v', 'verifie', 18), ...mk('e1', 'estime-v1', 50)], { mode: 'entrainement', n: 20, graine: 3 });
+  assert.equal(r.items.length, 20); assert.equal(estimes(r), 2); assert.equal(r.rapport.partEstimee, 0.10); assert.equal(r.rapport.complet, true);
+});
+test('dépassement : les estimés au-delà de 10 % sont écartés (« plafond atteint »), l’entraînement est raccourci et motivé', () => {
+  const r = selectionner([...mk('v', 'verifie', 9), ...mk('e1', 'estime-v1', 100)], { mode: 'entrainement', n: 20, graine: 3 });
+  assert.equal(r.items.length, 10); assert.equal(estimes(r), 1); assert.ok(r.rapport.partEstimee <= 0.10);
+  assert.equal(r.rapport.parRaison['plafond-atteint'], 99); assert.match(r.rapport.motif, /10 item\(s\).*20 demandé/);
+});
+test('estime-v1 seul : corpus 100 % estime-v1, aucun item en entraînement (un seul ferait 100 %), aucun en examen', () => {
   const corpus = mk('e1', 'estime-v1', 200);
-  const def = selectionner(corpus, { mode: 'entrainement', n: 20, graine: 4 });
-  assert.equal(def.items.length, 20, 'défaut : estime-v1 est le niveau de référence, non plafonné');
-  assert.equal(def.rapport.partEstimee, 1); assert.equal(def.rapport.partPlafonnee, 0);
-  assert.equal(def.rapport.itemsEstimes.length, 20, 'chaque item estimé est identifié');
-  assert.ok(def.rapport.itemsEstimes.every((e) => e.statut === 'estime-v1' && e.plafonne === false));
-  const lit = selectionner(corpus, { mode: 'entrainement', n: 20, graine: 4, statutsPlafonnes: PLAFONNES_LITTERAL });
-  assert.equal(lit.items.length, 0, 'littéral : aucun item, 1 seul ferait 100 % d’estimés');
-  assert.equal(lit.rapport.parRaison['plafond-atteint'], 200); assert.match(lit.rapport.motif, /0 item\(s\).*20 demandé/);
-  for (const statutsPlafonnes of [PLAFONNES_DEFAUT, PLAFONNES_LITTERAL]) {
-    const ex = selectionner(corpus, { mode: 'examen', n: 20, graine: 4, statutsPlafonnes });
-    assert.equal(ex.items.length, 0, 'examen : estime-v1 toujours exclu'); assert.equal(ex.rapport.complet, false);
-  }
-  // Littéral, corpus mixte : chaque item estime-v1 exige 9 items non plafonnés.
-  const mixte = selectionner([...mk('v', 'verifie', 18), ...mk('e1', 'estime-v1', 200)], { mode: 'entrainement', n: 100, graine: 4, statutsPlafonnes: PLAFONNES_LITTERAL });
-  assert.equal(mixte.items.length, 20); assert.equal(count(mixte, 'estime-v1'), 2);
+  const tr = selectionner(corpus, { mode: 'entrainement', n: 20, graine: 4 });
+  assert.equal(tr.items.length, 0); assert.equal(tr.rapport.parRaison['plafond-atteint'], 200); assert.equal(tr.rapport.complet, false);
+  const ex = selectionner(corpus, { mode: 'examen', n: 20, graine: 4 });
+  assert.equal(ex.items.length, 0); assert.equal(ex.rapport.parRaison['examen-niveau-estime'], 200);
 });
-
-test('défaut : estime-v1 non plafonné mais estime-un-repere et estime-editorial-nouveau plafonnés', () => {
-  const corpus = [...mk('e1', 'estime-v1', 100), ...mk('r', 'estime-un-repere', 100), ...mk('d', 'estime-editorial-nouveau', 100)];
-  const r = selectionner(corpus, { mode: 'entrainement', n: 50, graine: 11 });
-  assert.equal(r.items.length, 50); assert.equal(count(r, 'estime-un-repere') + count(r, 'estime-editorial-nouveau'), 5);
-  assert.equal(r.rapport.itemsEstimes.filter((e) => e.plafonne).length, 5);
+test('statuts estimés mélangés (estime-v1, un repère, éditorial) : un seul plafond sur leur total, jamais un plafond par statut', () => {
+  const corpus = [...mk('v', 'verifie', 90), ...mk('e1', 'estime-v1', 100), ...mk('r', 'estime-un-repere', 100), ...mk('d', 'estime-editorial-nouveau', 100)];
+  for (const graine of [1, 2, 3, 4, 5]) {
+    const r = selectionner(corpus, { mode: 'entrainement', n: 100, graine });
+    assert.equal(r.items.length, 100); assert.equal(estimes(r), 10, 'au total 10, et non 10 par statut');
+    assert.equal(r.rapport.itemsEstimes.length, 10); assert.ok(r.rapport.itemsEstimes.every((e) => e.plafonne === true));
+  }
+});
+test('estime-v1 combiné à un seul repère : le total des deux reste sous 10 %', () => {
+  const corpus = [...mk('v', 'verifie', 45), ...mk('e1', 'estime-v1', 30), ...mk('r', 'estime-un-repere', 30)];
+  const r = selectionner(corpus, { mode: 'entrainement', n: 50, graine: 8 });
+  assert.equal(r.items.length, 50); assert.equal(count(r, 'estime-v1') + count(r, 'estime-un-repere'), 5);
+});
+test('vérifiés hors plafond : 100 vérifiés et 100 estimés pour 100 demandés → 90 vérifiés et 10 estimés', () => {
+  const r = selectionner([...mk('v', 'verifie', 100), ...mk('e1', 'estime-v1', 100)], { mode: 'entrainement', n: 100, graine: 6 });
+  assert.equal(count(r, 'verifie'), 90); assert.equal(estimes(r), 10);
+});
+test('examen noté avec un contenu estimé : refusé ; entraînement avec un contenu estimé : admis dans le plafond et signalé', () => {
+  const corpus = [...mk('v', 'verifie', 9), ...mk('e1', 'estime-v1', 1)];
+  const ex = selectionner(corpus, { mode: 'examen', n: 10, graine: 1 });
+  assert.equal(ex.items.length, 9); assert.equal(count(ex, 'estime-v1'), 0); assert.equal(ex.rapport.complet, false);
+  const tr = selectionner(corpus, { mode: 'entrainement', n: 10, graine: 1 });
+  assert.equal(tr.items.length, 10); assert.deepEqual(tr.rapport.itemsEstimes, [{ id: 'e10000', statut: 'estime-v1', plafonne: true }]);
+});
+test('aucune option ne contourne le plafond (statuts plafonnés ou part réglables refusés)', () => {
+  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, statutsPlafonnes: [] }), /option inconnue/);
+  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, plafond: 1 }), /option inconnue/);
+});
+test('réussir un contenu estimé ne le rend jamais vérifié : le statut ne dépend que des repères', () => {
+  const el = { v1: 'N3', reussites: 50, utilisations: 200 };
+  assert.equal(statusOf(el).statut, 'estime-v1');
+  const r = selectionner([{ id: 'a', statut: statusOf(el).statut }, ...mk('v', 'verifie', 9)], { mode: 'entrainement', n: 10, graine: 1 });
+  assert.equal(r.items.find((it) => it.id === 'a').statut, 'estime-v1');
 });
 
 // ——— Déterminisme, doublons, rapport ———
@@ -119,14 +153,17 @@ test('aucun item dupliqué, même si l’entrée contient des doublons', () => {
 
 test('rapport exact : comptes, parts, items estimés identifiés, une raison par item écarté', () => {
   const corpus = [...mk('v', 'verifie', 18), ...mk('e1', 'estime-v1', 10), ...mk('r', 'estime-un-repere', 10), ...mk('x', 'non-disponible', 4), { id: 'z1', statut: 'verifie-N3' }];
+  // 18 vérifiés : au plus 2 estimés (2/20 = 10 %), quel que soit leur statut estimé.
   const r = selectionner(corpus, { mode: 'entrainement', n: 30, graine: 6 }), p = r.rapport;
-  assert.equal(p.retenus, 30); assert.equal(p.retenus + p.exclusions.length, corpus.length);
-  assert.equal(Object.values(p.parStatut).reduce((a, b) => a + b, 0), 30);
-  assert.deepEqual(p.parStatut, { 'verifie': count(r, 'verifie'), 'estime-un-repere': 3, 'estime-v1': count(r, 'estime-v1'), 'estime-editorial-nouveau': 0, 'non-disponible': 0 });
-  assert.equal(p.parStatut.verifie + p.parStatut['estime-v1'], 27);
-  assert.equal(p.partEstimee, (30 - p.parStatut.verifie) / 30); assert.equal(p.partPlafonnee, 0.1);
+  assert.equal(p.retenus, 20); assert.equal(p.retenus + p.exclusions.length, corpus.length);
+  assert.equal(Object.values(p.parStatut).reduce((a, b) => a + b, 0), 20);
+  assert.equal(p.parStatut.verifie, 18); assert.equal(p.parStatut['estime-v1'] + p.parStatut['estime-un-repere'], 2);
+  assert.equal(p.parStatut['non-disponible'], 0); assert.equal(p.parStatut['estime-editorial-nouveau'], 0);
+  assert.equal(p.partEstimee, 0.1); assert.equal(p.partPlafonnee, 0.1);
   assert.deepEqual(p.itemsEstimes.map((e) => e.id).sort(), r.items.filter((it) => it.statut !== 'verifie').map((it) => it.id).sort());
-  assert.deepEqual(p.parRaison, { 'statut-inconnu': 1, 'non-disponible': 4, 'plafond-atteint': 7, 'non-tire': 1 });
+  assert.ok(p.itemsEstimes.every((e) => e.plafonne === true));
+  assert.deepEqual(p.parRaison, { 'statut-inconnu': 1, 'non-disponible': 4, 'plafond-atteint': 18 });
+  assert.match(p.motif, /20 item\(s\).*30 demandé/);
   assert.equal(p.exclusions.find((e) => e.id === 'z1').raison, 'statut-inconnu', 'règle 6 : statut fusionné avec un niveau, écarté');
   const exclus = new Set(p.exclusions.map((e) => e.id));
   assert.ok(r.items.every((it) => !exclus.has(it.id)));
@@ -135,8 +172,8 @@ test('rapport exact : comptes, parts, items estimés identifiés, une raison par
 test('entrées invalides refusées ; items jamais modifiés', () => {
   assert.throws(() => selectionner(MIX, { mode: 'simulation', n: 5 }), /mode invalide/);
   assert.throws(() => selectionner(MIX, { mode: 'examen', n: -1 }), /nombre demandé/);
-  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, statutsPlafonnes: ['verifie'] }), /non plafonnable/);
-  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, statutsPlafonnes: ['non-disponible'] }), /non plafonnable/);
+  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, statutsPlafonnes: ['verifie'] }), /option inconnue/);
+  assert.throws(() => selectionner(MIX, { mode: 'entrainement', n: 5, statutsPlafonnes: ['non-disponible'] }), /option inconnue/);
   assert.throws(() => selectionner([{ statut: 'verifie' }], { mode: 'examen', n: 1 }), /identifiant/);
   const gele = deepFreeze(structuredClone(MIX)), avant = JSON.stringify(gele);
   selectionner(gele, { mode: 'entrainement', n: 50, graine: 1 }); selectionner(gele, { mode: 'examen', n: 50, graine: 1 });
