@@ -1,0 +1,247 @@
+{
+  "source": "12 copies vérifiées des paquets réels (hors dépôt) ; base décompressée de référence : zlib.zstdDecompressSync (Node 24), décodeur indépendant de fzstd",
+  "convention": "octets",
+  "guidsDistinctsTotal": 11041,
+  "copies": [
+    {
+      "copie": "01",
+      "groupe": "A",
+      "paquet": "Core 2k/6k",
+      "sha256Apkg": "ebf7da3c7cccd2e4851dce283cbb3e6e6308568c35cefc6dc309696b4dc1d020",
+      "octets": 232128489,
+      "entree": "collection.anki21b",
+      "baseCompressee": 1509140,
+      "baseDecompressee": 4780032,
+      "sha256Base": "ea80d6559161b8c738e2c5c86da79c75c5819654876d1fc8e4454da302d34de5",
+      "ver": 18,
+      "notes": 6000,
+      "cartes": 6000,
+      "guidsDistincts": 6000,
+      "sha256Guids": "b99d1a65a3083cf0d17cdded448f571456b23483de5c2caa3b2a55e5c06f5c64",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "02",
+      "groupe": "A",
+      "paquet": "Kanjis N1",
+      "sha256Apkg": "77d3be6504283ebb8a25c7011f8bdcb6e9ef5b25844e1b4b7eafd109a01f38d9",
+      "octets": 216462,
+      "entree": "collection.anki21b",
+      "baseCompressee": 164839,
+      "baseDecompressee": 614400,
+      "sha256Base": "cab774827fffe57fad3acba714b7150dc42bab3cea216554a5b083a26807d8e6",
+      "ver": 18,
+      "notes": 1265,
+      "cartes": 1265,
+      "guidsDistincts": 1265,
+      "sha256Guids": "6643855074c43db60ee80863c1c4d0f2100e9efc26022589c1ac63c6320e013e",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "03",
+      "groupe": "A",
+      "paquet": "Kanjis N2",
+      "sha256Apkg": "826b7fe807380c62543a7f39c898d8ebcff19f297e0da14f2910d60d5e38a65c",
+      "octets": 281555,
+      "entree": "collection.anki21b",
+      "baseCompressee": 229932,
+      "baseDecompressee": 851968,
+      "sha256Base": "4c891802dff0e42b1d6c5572bb7887f7fec0d4a5cca061f94f2e0c4505924501",
+      "ver": 18,
+      "notes": 1976,
+      "cartes": 1976,
+      "guidsDistincts": 1976,
+      "sha256Guids": "33270bc93f4c82ce85ae77ffb1c3f11c84023a8555d33b45dbbf4ea498937dbe",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "04",
+      "groupe": "A",
+      "paquet": "Kanjis N3",
+      "sha256Apkg": "5aaf140a17540af19927aa166c28b0a6842c706b10c2c1513910795164810a1e",
+      "octets": 174253,
+      "entree": "collection.anki21b",
+      "baseCompressee": 122630,
+      "baseDecompressee": 520192,
+      "sha256Base": "c3f0b9ba99e40d8399cf00e40828061d2ffa28c8e38e2161c6b60a5433311f96",
+      "ver": 18,
+      "notes": 1159,
+      "cartes": 1159,
+      "guidsDistincts": 1159,
+      "sha256Guids": "0f35538c2f5978b4c35e14b4cf07624e05bd6ce517b15c879cea41c55a8da940",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "05",
+      "groupe": "A",
+      "paquet": "Kanjis N4",
+      "sha256Apkg": "63571dbedd4d0bb744f7ed07069a9ae625d0616597d8b5d21d0914f120532f22",
+      "octets": 108663,
+      "entree": "collection.anki21b",
+      "baseCompressee": 57040,
+      "baseDecompressee": 299008,
+      "sha256Base": "83702a683dc5baa0e42d3b8974dfc9c949b9eac24654129ab543f4c0eddf44b6",
+      "ver": 18,
+      "notes": 469,
+      "cartes": 469,
+      "guidsDistincts": 469,
+      "sha256Guids": "8a7b5f94d4cdddafe8b6a9979f61745f27e8890962ffca0fbe7c7baf6af07651",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "06",
+      "groupe": "A",
+      "paquet": "Kanjis N5",
+      "sha256Apkg": "a73c78eb4dba75364f143c32e5389f373eee878513ddbc8cafa09d1cfa594e28",
+      "octets": 76307,
+      "entree": "collection.anki21b",
+      "baseCompressee": 24684,
+      "baseDecompressee": 176128,
+      "sha256Base": "75e9d2f5e167f3edf8c48947d3a15c53e265ece5b692ca12c150aa0245460205",
+      "ver": 18,
+      "notes": 172,
+      "cartes": 172,
+      "guidsDistincts": 172,
+      "sha256Guids": "9ad54ff9cb046ea02e6c9e106e488affb472912fb785d6ca5a1bec6878217463",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "07",
+      "groupe": "B",
+      "paquet": "Core 2k/6k",
+      "sha256Apkg": "1021b4c40fc326e586865ce781959bdc80a6d969bac18d7d489b53be7a3f012c",
+      "octets": 232182084,
+      "entree": "collection.anki21b",
+      "baseCompressee": 1562647,
+      "baseDecompressee": 5193728,
+      "sha256Base": "6d3691fd54153d0c8cddd9239e873b9f052b2e5a09a0341ebcbdddc70c3180a5",
+      "ver": 18,
+      "notes": 6000,
+      "cartes": 6000,
+      "guidsDistincts": 6000,
+      "sha256Guids": "b99d1a65a3083cf0d17cdded448f571456b23483de5c2caa3b2a55e5c06f5c64",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "08",
+      "groupe": "B",
+      "paquet": "Kanjis N1",
+      "sha256Apkg": "1fa64780ab5395e539eb802caa56789c63d5f7216c97928caa83496e89237613",
+      "octets": 216495,
+      "entree": "collection.anki21b",
+      "baseCompressee": 164872,
+      "baseDecompressee": 614400,
+      "sha256Base": "56a6d6a1ed4d7dbb2b674937079b4f11cdaf9205a8285297aee51c3fd79e7a08",
+      "ver": 18,
+      "notes": 1265,
+      "cartes": 1265,
+      "guidsDistincts": 1265,
+      "sha256Guids": "6643855074c43db60ee80863c1c4d0f2100e9efc26022589c1ac63c6320e013e",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "09",
+      "groupe": "B",
+      "paquet": "Kanjis N2",
+      "sha256Apkg": "454495d58bb73010df1a522c3e6dd6eb427f1d56aa48b3fc9d65eeb6c0e1fb4a",
+      "octets": 281623,
+      "entree": "collection.anki21b",
+      "baseCompressee": 230000,
+      "baseDecompressee": 851968,
+      "sha256Base": "0cae061e1b41a350f09597126ccb6a58283e4267a6a93592d789f53b9bd42251",
+      "ver": 18,
+      "notes": 1976,
+      "cartes": 1976,
+      "guidsDistincts": 1976,
+      "sha256Guids": "33270bc93f4c82ce85ae77ffb1c3f11c84023a8555d33b45dbbf4ea498937dbe",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "10",
+      "groupe": "B",
+      "paquet": "Kanjis N3",
+      "sha256Apkg": "6b0a8d5de370fe5d7871c9192874a55b0d8cf1f565f31508731f09f95c33cfdb",
+      "octets": 190415,
+      "entree": "collection.anki21b",
+      "baseCompressee": 138792,
+      "baseDecompressee": 602112,
+      "sha256Base": "494ce1b08d800f33b28b3bae63b4213459fa4254079b2758dc2212a3d5475983",
+      "ver": 18,
+      "notes": 1159,
+      "cartes": 1159,
+      "guidsDistincts": 1159,
+      "sha256Guids": "0f35538c2f5978b4c35e14b4cf07624e05bd6ce517b15c879cea41c55a8da940",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "11",
+      "groupe": "B",
+      "paquet": "Kanjis N4",
+      "sha256Apkg": "1d0f9cfb3aa2dba666ddac2a4265d6f04430ea826d1f42a789d4f463b6d4158c",
+      "octets": 135409,
+      "entree": "collection.anki21b",
+      "baseCompressee": 83786,
+      "baseDecompressee": 376832,
+      "sha256Base": "0c1307f62398e933fd839d7f7d959a0de21a5d1c43660dc59246d1db24291606",
+      "ver": 18,
+      "notes": 469,
+      "cartes": 469,
+      "guidsDistincts": 469,
+      "sha256Guids": "8a7b5f94d4cdddafe8b6a9979f61745f27e8890962ffca0fbe7c7baf6af07651",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    },
+    {
+      "copie": "12",
+      "groupe": "B",
+      "paquet": "Kanjis N5",
+      "sha256Apkg": "986330dfababb54ea6101403fd1311d3a808dc214d9fff7e70836606b1e8a9a4",
+      "octets": 126672,
+      "entree": "collection.anki21b",
+      "baseCompressee": 75049,
+      "baseDecompressee": 294912,
+      "sha256Base": "f772060a62875138d0bf98893c4beb6efef290a1491b65dcd886870f3d42055b",
+      "ver": 18,
+      "notes": 172,
+      "cartes": 172,
+      "guidsDistincts": 172,
+      "sha256Guids": "9ad54ff9cb046ea02e6c9e106e488affb472912fb785d6ca5a1bec6878217463",
+      "factice": {
+        "octets": 51200,
+        "notes": 1
+      }
+    }
+  ]
+}
