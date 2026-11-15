@@ -97,3 +97,10 @@ Ces tests utilisent `tests/lib/serveur-factice.mjs`, une **simulation**.
   Un échec après M4 ou M5 ramène la facette en MF (jamais en M0, jamais de retrait définitif).
 - Seuils **provisoires** (RT-5, Q-14) : 7, 21 et 60 jours, 4 oublis, temps rapides (mot et kanji 3 s, grammaire et pragmatique 6 s, kana 2 s). Il manque, pour les arrêter : des temps de réponse réels par genre et par appareil, et l'étalonnage des échéances sur des historiques réels.
 - La V1 n'est pas reclassée. Non-régression : le journal de référence des 11 facettes donne les mêmes états et le même plan que le moteur PH-3 d'origine, figé dans `tests/unit/reference/`.
+
+## 8. Niveaux et sélection des évaluations (Q-12, D-55-a)
+
+- `src/core/statut-niveau.js` : statut de provenance (`verifie`, `estime-un-repere`, `estime-v1`, `estime-editorial-nouveau`, `non-disponible`) et niveau JLPT, deux champs distincts. Les sources dérivées de Waller forment une seule famille ; une origine inconnue n'est jamais une famille indépendante. En cas de doute, le niveau le plus facile est retenu. La surcouche est en ajout seul : le niveau V1 n'est jamais écrasé.
+- `src/core/selection-evaluation.js` : `selectionner(items, { mode, n, graine, statutsPlafonnes, plafond })`. Examens notés et simulations fidèles : `verifie` seulement, examen raccourci avec motif affiché ; entraînement : estimés au plus 10 %, arrondi vers le bas, chacun signalé ; `non-disponible` jamais retenu.
+- D-55-a est adopté (registre 11 §9.2) : `D55A_ADOPTE` active le cinquième statut, sans jamais produire `verifie`. D-55 reste non satisfait ; aucun contenu N4, N3 ou N2 n'est validé.
+- Lecture appliquée (registre 11 §9.3, à confirmer) : `estime-v1` n'est pas plafonné en entraînement (`PLAFONNES_DEFAUT`) ; la lecture littérale reste disponible (`PLAFONNES_LITTERAL`).
