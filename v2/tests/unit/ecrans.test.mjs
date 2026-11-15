@@ -107,3 +107,25 @@ test('commandes d’étude : une action = une opération pref, confirmée ; l’
   await assert.rejects(marquerEtude(j, 2, 'intro', true), (e) => e.code === 'read-only');
   assert.equal(j.ops.length, n);
 });
+
+test('validation affichée : lot N4-L1 prioritaire, AC-0 seul ailleurs, valeurs distinctes, sources absentes sans contrôle', async () => {
+  const { chargerValidation, LOTS_CONTROLES } = await import('../../src/ui/app/validation.js');
+  const { tableValidation, SANS_CONTROLE } = await import('../../src/core/catalogue.js');
+  const base = new URL('../../donnees/', import.meta.url);
+  const servir = (manquants = []) => async (url) => {
+    const nom = String(url).slice(base.href.length);
+    if (manquants.some((m) => nom.endsWith(m))) return { ok: false, status: 404 };
+    return { ok: true, json: async () => JSON.parse(readFileSync(new URL(nom, base), 'utf8')) };
+  };
+  assert.deepEqual(LOTS_CONTROLES, ['N4-L1']);
+  const t = await chargerValidation(base.href, servir());
+  const g = t.de('v1:exemple:g3-3#2');
+  assert.equal(g.valeur, 'autocontrole-ia'); assert.equal(g.resultat, 'erreur'); assert.ok(g.passes.includes('AC-4') || g.passes.includes('AC-3'));
+  const hors = t.de('v1:grammaire:g7-1');
+  assert.equal(hors.valeur, 'controle-automatique'); assert.deepEqual([...hors.passes], ['AC-0']);
+  // Sans la surcouche du lot, la leçon 1 retombe sur AC-0 ; sans aucune source, tout est « sans contrôle ».
+  assert.equal((await chargerValidation(base.href, servir(['AC-N4-L1.json']))).de('v1:exemple:g3-3#2').valeur, 'controle-automatique');
+  assert.equal((await chargerValidation(base.href, servir(['AC-N4-L1.json', 'AC0-N4.json']))).de('v1:grammaire:g7-1'), SANS_CONTROLE);
+  assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: [] } } }]), /passes invalides/);
+  assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: ['AC-9'] } } }]), /passes invalides/);
+});

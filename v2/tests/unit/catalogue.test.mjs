@@ -42,7 +42,7 @@ test('surcouche de validation : ajout seul, résultat borné, double contrôle r
   assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole-ia');
   assert.equal(t.de('v1:quiz:1#1'), SANS_CONTROLE);
   assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'validé par un humain', passes: [] } } }]), /résultat inconnu/);
-  const s = { lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: [] } } };
+  const s = { lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: ['AC-0'] } } };
   assert.throws(() => tableValidation([s, { ...s, lot: 'M' }]), /déjà contrôlé/);
 });
 

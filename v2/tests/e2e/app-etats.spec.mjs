@@ -47,6 +47,21 @@ test('catalogue altéré (empreinte fausse) : refusé, jamais affiché', async (
   await expect(page.locator('#erreur-detail')).toContainText('altéré');
 });
 
+test('manifeste des 1 890 identifiants bloqués altéré ou absent : catalogue refusé, jamais affiché', async ({ page }) => {
+  let mode = 'altere';
+  await page.route('**/v2/donnees/identifiants-bloques-1890.tsv', async (r) => {
+    if (mode === 'absent') return r.fulfill({ status: 404, body: '' });
+    const rep = await r.fetch(); await r.fulfill({ response: rep, body: (await rep.text()).replace('V200', 'V201') });
+  });
+  await ouvrir(page, null, '#/parcours');
+  await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' })).toBeVisible();
+  await expect(page.locator('#erreur-detail')).toContainText('identifiants bloqués altéré');
+  mode = 'absent';
+  await page.getByRole('button', { name: 'Réessayer' }).click();
+  await expect(page.locator('#erreur-detail')).toContainText('identifiants-bloques-1890.tsv');
+  await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' })).toBeVisible();
+});
+
 test('contexte non sécurisé : message clair, rien n’est lu ni écrit', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'isSecureContext', { value: false }));
   await page.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => r.abort());
