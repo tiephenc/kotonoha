@@ -1,0 +1,105 @@
+{
+ "module": "NIV-0",
+ "nature": "contrôle automatique AC-0 ; ni relecture (AC-2, AC-3) ni certification",
+ "fichier": "v2/donnees/niv0/kana.json",
+ "sha256": "01c65ce0f7df22153fb69a2cef8f398497188a57df09be8a2eb2fd797f1f74cc",
+ "ok": true,
+ "controles": {
+  "blocs-unicode": {
+   "ok": true,
+   "detail": "hiragana U+3040-309F, katakana U+30A0-30FF, NFC, sans diacritique combinant",
+   "ecarts": []
+  },
+  "correspondance-hira-kata": {
+   "ok": true,
+   "detail": "117 hiragana ↔ 117 katakana par décalage 0x60 ; ー seul sans paire",
+   "ecarts": []
+  },
+  "exhaustivite": {
+   "ok": true,
+   "detail": "46 gojūon + 20 dakuten + 5 handakuten + 36 yōon + 10 petits, en hiragana et en katakana, plus ー",
+   "ecarts": []
+  },
+  "identifiants-uniques": {
+   "ok": true,
+   "detail": "préfixe niv0:, forme niv0:(hira|kata):<clé>, aucun doublon",
+   "ecarts": []
+  },
+  "collision-bloques": {
+   "ok": true,
+   "detail": "1890 identifiants bloqués vérifiés (verifierCollisions)",
+   "ecarts": []
+  },
+  "champs-et-niveau": {
+   "ok": true,
+   "detail": "aucun niveau N5-N1 ; statut hors-niveau ; romanisation, lecture française, rangée, droits présents",
+   "ecarts": []
+  },
+  "points-discutables": {
+   "ok": true,
+   "detail": "chaque point de romanisation discutable est documenté ; les homophones sont déclarés `secondaire`",
+   "ecarts": []
+  }
+ },
+ "effectifs": {
+  "total": 235,
+  "hiragana": 117,
+  "katakana": 118,
+  "parType": {
+   "gojuon": 46,
+   "dakuten": 20,
+   "handakuten": 5,
+   "yoon": 36,
+   "petit": 10
+  },
+  "points": 13
+ },
+ "banque": {
+  "lecture": {
+   "effectif": 214,
+   "ok": true,
+   "positions": {
+    "comptes": [
+     54,
+     54,
+     53,
+     53
+    ],
+    "parts": [
+     25.233644859813083,
+     25.233644859813083,
+     24.766355140186917,
+     24.766355140186917
+    ],
+    "cible": 25,
+    "tolerance": 5,
+    "ecartMax": 0.23364485981308292,
+    "equilibre": true
+   },
+   "echecs": []
+  },
+  "kana": {
+   "effectif": 202,
+   "ok": true,
+   "positions": {
+    "comptes": [
+     51,
+     51,
+     50,
+     50
+    ],
+    "parts": [
+     25.247524752475247,
+     25.247524752475247,
+     24.752475247524753,
+     24.752475247524753
+    ],
+    "cible": 25,
+    "tolerance": 5,
+    "ecartMax": 0.24752475247524686,
+    "equilibre": true
+   },
+   "echecs": []
+  }
+ }
+}
