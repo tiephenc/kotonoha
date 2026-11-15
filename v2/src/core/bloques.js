@@ -36,6 +36,18 @@ export async function chargerBloques(texte) {
   return Object.freeze(ids);
 }
 
+/**
+ * Collisions entre des identifiants d'un catalogue (identifiants, localisateurs, cibles d'alias) et les identifiants
+ * bloqués. Une collision est fatale au chargement : un contenu ne peut ni porter ni viser un identifiant bloqué.
+ * @param {Iterable<string>} identifiants
+ * @param {ReadonlySet<string>} bloques
+ */
+export function verifierCollisions(identifiants, bloques) {
+  const out = new Set();
+  for (const id of identifiants) if (bloques.has(id)) out.add(id);
+  return [...out];
+}
+
 /** Inscrit les identifiants bloqués au registre des identifiants réservés (08 §5.5, §19.5) : jamais générés ni réutilisés. */
 export function reserverBloques(bloques) { setReserved(bloques); }
 
