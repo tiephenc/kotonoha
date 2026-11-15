@@ -10540,6 +10540,17 @@ function viewApropos(anchor){const nv=Object.values(UNITS).reduce((a,u)=>a+(u.vo
 async function saveFile(name,data,type){let dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;}catch(e){}
   if(dl){try{await dl.save({filename:name,data});return 'ok';}catch(e){return e&&e.code==='declined'?'declined':'fail';}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();return 'ok';}catch(e){return 'fail';}}
+/* Transition (AR-08-2 b) : avant toute fonction destructive, copie de la progression obligatoire et
+   confirmation saisie. Le bouton reste inactif tant que la copie n'est pas enregistrée. */
+async function exportProgress(){const data=JSON.stringify({app:'kotonoha',format:2,exported:new Date().toISOString(),state:S,plus:window.KX?KX.exportLocal():undefined},null,1);
+  return saveFile(`kotonoha-sauvegarde-${dayKey()}.json`,data,'application/json');}
+function guardDestructive(box,text,label,word,run){if(!box)return;
+  box.innerHTML=`<span class="small">${text} 1. Exportez une copie de votre progression : <button class="btn sec" type="button" data-g="exp">Exporter ma progression</button> 2. Tapez <b>${word}</b> pour confirmer : <input type="text" data-g="txt" autocomplete="off" spellcheck="false" size="10" aria-label="Tapez ${word} pour confirmer"> <button class="btn" type="button" data-g="go" disabled>${label}</button> <button class="btn sec" type="button" data-g="no">Annuler</button> <span data-g="st" role="status" aria-live="polite"></span></span>`;
+  const q=s=>box.querySelector(`[data-g="${s}"]`),go=q('go');let saved=false;
+  const upd=()=>{go.disabled=!(saved&&q('txt').value.trim().toUpperCase()===word);};
+  q('exp').onclick=async()=>{const r=await exportProgress();saved=r==='ok';q('st').textContent=saved?'Copie enregistrée.':(r==='declined'?'Téléchargement annulé':'Téléchargement impossible ici')+' : la copie est obligatoire.';upd();};
+  q('txt').oninput=upd;q('no').onclick=()=>{box.textContent='';};
+  go.onclick=()=>{if(go.disabled)return;go.disabled=true;run();};q('exp').focus();}
 function dataCard(){const n=Object.values(S.srs).filter(isSeen).length,rep=(S.reports||[]).length;
   let bk=null;try{bk=JSON.parse(localStorage.getItem('kotonoha.sauvegarde.avant-core')||'null');}catch(e){}const cn=HASCORE?Object.values(S.core.c).filter(x=>x&&x.s).length:0;
   return `<div class="card" style="margin-top:14px" id="dcard"><h2>Mes données</h2><p class="small muted">${validated().length} unités validées, ${n} cartes apprises${HASCORE?`, ${cn} mots de vocabulaire étudiés`:''}, ${S.g.xp} XP. Exportez régulièrement une copie : elle permet de tout restaurer, sur cet appareil ou un autre${HASCORE?' (vocabulaire compris)':''}.</p>
@@ -10557,9 +10568,7 @@ function wireData(){const msg=$('#dmsg');
     const n=Object.keys(st0.units).length;msg.innerHTML=`Sauvegarde du ${o.exported?new Date(o.exported).toLocaleDateString('fr-FR'):'?'} : ${n} unités ouvertes. Elle remplacera la progression actuelle. <button class="btn" id="dok">Remplacer</button> <button class="btn sec" id="dno">Annuler</button>`;
     $('#dno').onclick=()=>{msg.textContent='Import annulé.';};
     $('#dok').onclick=()=>{if(o&&o.plus&&window.KX)KX.importLocal(o.plus);const m=migrate(JSON.parse(JSON.stringify(st0)));S=Object.assign({v:6,units:{},srs:{},furi:'auto',err:{},reports:[],rate:0.92,updated:0},m);normState();save();applyFuri();renderBadge();msg.textContent='Progression restaurée.';setTimeout(route,600);};};
-  $('#drst').onclick=()=>{msg.innerHTML=`Effacer toute la progression de cet appareil et de votre espace ? Exportez d’abord une copie si besoin. <button class="btn" id="dyes">Effacer</button> <button class="btn sec" id="dno2">Annuler</button>`;
-    $('#dno2').onclick=()=>{msg.textContent='';};
-    $('#dyes').onclick=()=>{const keep={theme:S.theme,furi:S.furi};S={v:6,units:{},srs:{},furi:keep.furi||'auto',err:{},reports:[],rate:0.92,updated:0,theme:keep.theme};normState();save();renderBadge();msg.textContent='Progression effacée.';setTimeout(route,600);};};}
+  $('#drst').onclick=()=>{guardDestructive(msg,'Effacer toute la progression de cet appareil et de votre espace ?','Effacer','EFFACER',()=>{const keep={theme:S.theme,furi:S.furi};S={v:6,units:{},srs:{},furi:keep.furi||'auto',err:{},reports:[],rate:0.92,updated:0,theme:keep.theme};normState();save();renderBadge();msg.textContent='Progression effacée.';setTimeout(route,600);});};}
 
 /* ===================== Recherche (Ctrl+K) ===================== */
 function openPal(){let p=$('#pal');if(!p){p=document.createElement('div');p.id='pal';p.innerHTML=`<div class="palbox" role="dialog" aria-label="Rechercher"><input id="palq" class="search" placeholder="Mot, lecture, sens, point de grammaire, unité…" autocomplete="off"><div id="palr"></div><p class="small muted">Entrée pour ouvrir · Échap pour fermer</p></div>`;document.body.appendChild(p);
@@ -11348,8 +11357,7 @@ function wireAccount(){if(!SB||!$('#acct'))return;const msg=t=>{SBmsg=t;const m=
     if(wipe){S=blank(S);normState();lsSet();}route();};
   if($('#acout'))$('#acout').onclick=()=>out(false);
   if($('#acoutwipe'))$('#acoutwipe').onclick=()=>{msg('');$('#acmsg').innerHTML='Effacer la progression de cet appareil après la déconnexion ? Elle reste dans votre compte. <button class="btn" id="acwy">Confirmer</button>';$('#acwy').onclick=()=>out(true);};
-  if($('#acdel'))$('#acdel').onclick=()=>{$('#acmsg').innerHTML='Supprimer définitivement le compte et la progression en ligne ? Exportez d’abord une copie si besoin. La progression de cet appareil est conservée. <button class="btn" id="acdy">Supprimer le compte</button>';
-    $('#acdy').onclick=async()=>{try{await BK.remove();SBS=null;sbStore();remote='local';setSync('sur cet appareil');delete S.owner;lsSet();SBmsg='Compte supprimé.';route();}catch(x){msg(sbErr(x));}};};}
+  if($('#acdel'))$('#acdel').onclick=()=>{guardDestructive($('#acmsg'),'Supprimer définitivement le compte et la progression en ligne ? La progression de cet appareil est conservée.','Supprimer le compte','SUPPRIMER',async()=>{try{await BK.remove();SBS=null;sbStore();remote='local';setSync('sur cet appareil');delete S.owner;lsSet();SBmsg='Compte supprimé.';route();}catch(x){msg(sbErr(x));}});};}
 
 /* =====================================================================
    PREMIER ÉCRAN (session visée, niveau de départ, rythme) et APPLICATION
@@ -11530,9 +11538,9 @@ function coreImportCard(){if(!CONFIG.coreImport)return '';const lv=KJSRC?Object.
    <label class="btn" for="vankifile">Choisir des fichiers .apkg</label><input type="file" id="vankifile" accept=".apkg,.zip" multiple hidden>
    <div class="small" id="vankist" role="status" aria-live="polite"></div></div>`;}
 function wireCoreImport(){const f=$('#vankifile');if(f)f.onchange=()=>{const fs=[...f.files];if(fs.length)importAnkiFiles(fs,t=>{const s=$('#vankist');if(s)s.textContent=t;});};
-  const a=$('#vrmcore');if(a)a.onclick=()=>{a.outerHTML='<span class="small">Retirer le Core et ses enregistrements de cet appareil ? <button class="btn" id="vrmcy">Retirer</button></span>';$('#vrmcy').onclick=()=>removeImported('core');};
-  const b=$('#vrmkj');if(b)b.onclick=()=>{b.outerHTML='<span class="small">Retirer les paquets Kanjis de cet appareil ? <button class="btn" id="vrmky">Retirer</button></span>';$('#vrmky').onclick=()=>removeImported('kj');};
-  const r=$('#vcorerm');if(r)r.onclick=()=>{$('#vcorermc').innerHTML='Retirer le Core et ses enregistrements de cet appareil ? Votre progression est conservée. <button class="btn" id="vcoreyes">Retirer</button>';$('#vcoreyes').onclick=()=>removeImported('core');};}
+  const a=$('#vrmcore');if(a)a.onclick=()=>{a.outerHTML='<span id="vrmcorec"></span>';guardDestructive($('#vrmcorec'),'Retirer le Core et ses enregistrements de cet appareil ?','Retirer','RETIRER',()=>removeImported('core'));};
+  const b=$('#vrmkj');if(b)b.onclick=()=>{b.outerHTML='<span id="vrmkjc"></span>';guardDestructive($('#vrmkjc'),'Retirer les paquets Kanjis de cet appareil ?','Retirer','RETIRER',()=>removeImported('kj'));};
+  const r=$('#vcorerm');if(r)r.onclick=()=>{guardDestructive($('#vcorermc'),'Retirer le Core et ses enregistrements de cet appareil ? Votre progression est conservée.','Retirer','RETIRER',()=>removeImported('core'));};}
 
 /* =====================================================================
    CONCENTRATION : minuteur (50/10 par défaut), kitsune, ambiances sonores
