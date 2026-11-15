@@ -4,6 +4,8 @@ import { h, melange, brut } from './dom.js';
 import { bouton, note, ligne } from './composants-app.js';
 import { preparer, creerSession, MESSAGE_INDISPONIBLE } from '../../core/exercices.js';
 import { enregistrerReponse } from '../../app/reponses.js';
+import { melangerOptions } from '../../core/melange.js';
+import { graineSession } from './graine.js';
 
 const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié' };
 
@@ -17,8 +19,11 @@ export function sectionExercices(ctx, lecon, pool) {
     return { element: zone, indisponible: true };
   }
   const aff = (el) => zone.replaceChildren(...[].concat(el));
+  let serie = 0;
   const demarrer = () => {
-    const s = creerSession(prep.items);
+    // Options mélangées par la graine de session et le numéro de série : jamais la clé toujours au même rang.
+    const graine = `${graineSession()}|${serie++}`;
+    const s = creerSession(prep.items.map((it) => melangerOptions(it, graine)));
     const question = () => {
       const q = s.courant, n = `ex-${lecon.numero}-${s.index}`, debut = performance.now();
       const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' });
