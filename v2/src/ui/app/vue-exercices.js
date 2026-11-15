@@ -3,6 +3,7 @@
 import { h, melange, brut } from './dom.js';
 import { bouton, note, ligne } from './composants-app.js';
 import { preparer, creerSession, MESSAGE_INDISPONIBLE } from '../../core/exercices.js';
+import { enregistrerReponse } from '../../app/reponses.js';
 
 const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié' };
 
@@ -19,7 +20,7 @@ export function sectionExercices(ctx, lecon, pool) {
   const demarrer = () => {
     const s = creerSession(prep.items);
     const question = () => {
-      const q = s.courant, n = `ex-${lecon.numero}-${s.index}`;
+      const q = s.courant, n = `ex-${lecon.numero}-${s.index}`, debut = performance.now();
       const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' });
       const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { id: `${n}-q`, class: 'question' }, melange(q.question)));
       const radios = q.options.map((o, k) => {
@@ -28,19 +29,39 @@ export function sectionExercices(ctx, lecon, pool) {
         return input;
       });
       const entete = h('p', { class: 'ex-position', id: `${n}-pos` }, `Question ${s.index + 1} sur ${s.total}`);
-      const verifier = bouton('Vérifier', 'btn-principal', async () => {
-        const c = radios.find((r) => r.checked);
-        if (!c) { ligne(groupe, { type: 'avertissement', texte: 'Choisissez d’abord une réponse.' }); return; }
-        const r = s.repondre(Number(c.value));
+      // La réponse est enregistrée AVANT le retour visuel (04 §15.2). Si l'écriture échoue, rien n'est montré : le tampon du
+      // journal garde la réponse, la bannière ET-08 s'affiche et « Réessayer l'enregistrement » reste proposé.
+      let choix = null;
+      const montrer = () => {
+        const r = s.repondre(choix);
         radios.forEach((x) => { x.disabled = true; });
         ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', melange(q.options[r.bonne]), '.') });
         if (r.explication) retour.append(h('p', { class: 'ex-explication' }, h('strong', {}, 'Explication : '), melange(r.explication)));
-        verifier.hidden = true; suivante.hidden = false; suivante.focus();
+        verifier.hidden = true; reessayer.hidden = true; suivante.hidden = false; suivante.focus();
+      };
+      const reessayer = bouton('Réessayer l’enregistrement', 'btn-secondaire', async () => {
+        const ok = await ctx.journal.retry();
+        if (ok || ctx.journal.canStartActivity()) { ligne(groupe, { type: 'succes', texte: 'Réponse enregistrée.' }); montrer(); } else ctx.signaler('L’enregistrement a encore échoué. Exportez les actions en attente depuis le bandeau, puis continuez.');
+      });
+      reessayer.hidden = true;
+      const verifier = bouton('Vérifier', 'btn-principal', async () => {
+        const c = radios.find((r) => r.checked);
+        if (!c) { ligne(groupe, { type: 'avertissement', texte: 'Choisissez d’abord une réponse.' }); return; }
+        if (choix === null) choix = Number(c.value);
+        let res;
+        try { res = await enregistrerReponse(ctx.journal, q, { ok: choix === q.reponse, ms: Math.round(performance.now() - debut) }); } catch (e) { choix = null; ctx.echec(e); return; }
+        if (!res.saved) {
+          radios.forEach((x) => { x.disabled = true; });
+          ligne(groupe, { type: 'avertissement', texte: 'Votre réponse n’est pas encore enregistrée sur cet appareil. Elle est gardée en attente : réessayez ou exportez-la avant de continuer.' });
+          verifier.hidden = true; reessayer.hidden = false; reessayer.focus();
+          return;
+        }
+        montrer();
       });
       const suivante = bouton(s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé', 'btn-principal', async () => { s.suivante(); s.fini ? resume() : question(); });
       suivante.hidden = true;
       const origine = q.statut === 'verifie' ? null : h('p', { class: 'aide-courte' }, `Contenu d’entraînement, ${LIBELLE_STATUT[q.statut] ?? q.statut}.`);
-      aff([entete, groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, suivante)]);
+      aff([entete, groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, reessayer, suivante)]);
       radios[0].focus();
     };
     const resume = () => {
