@@ -6,7 +6,9 @@ import { sectionsDeLecon, sectionEtudiee, leconMarquee, etatLecon, SECTIONS } fr
 import { marquerEtude, reglerPref, lirePref } from '../../app/etude.js';
 import { label } from '../../core/statut-niveau.js';
 import { sansFurigana } from '../../core/catalogue.js';
-import { poolDeLecon } from '../../core/exercices.js';
+import { poolComplet, poolSpecial } from '../../core/exercices.js';
+import { selectionner } from '../../core/selection-evaluation.js';
+import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices } from './vue-exercices.js';
 import { voixJaponaise, surVoix, lire } from './voix.js';
 import { hashPour } from './routeur.js';
@@ -52,8 +54,10 @@ function sectionLecture(ctx, l) {
   const t = l.lecture;
   return [h('p', { class: 'sous-rubrique' }, jaFurigana(t.title)), meta(ctx, t.loc), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' }))];
 }
-function sectionEcoute(ctx, l) {
-  const e = l.ecoute, etat = h('p', { class: 'aide-courte', role: 'status' });
+function sectionEcoute(ctx, l) { return blocEcoute(ctx, l.ecoute, 'ecoute'); }
+/** Dialogue à écouter : lecture seulement sur action ; transcription repliable. `e` : {title, lines, loc?}. */
+function blocEcoute(ctx, e, id) {
+  const etat = h('p', { class: 'aide-courte', role: 'status' });
   const phrases = e.lines.map((x) => sansFurigana(x[1]));
   const LIB = 'Écouter le dialogue', STOP = 'Arrêter la lecture';
   let arret = null, bloque = false;
@@ -74,15 +78,44 @@ function sectionEcoute(ctx, l) {
     etat.textContent = !active ? 'La synthèse vocale est désactivée dans les réglages.' : !voix ? 'Synthèse vocale indisponible : aucune voix japonaise n’est installée sur cet appareil. Le texte reste lisible ci-dessous.' : 'Une voix japonaise est disponible. La lecture ne démarre que sur votre action.';
   };
   maj();
-  return { maj, noeuds: [h('p', { class: 'sous-rubrique' }, jaFurigana(e.title)), meta(ctx, e.loc), h('div', { class: 'barre-actions' }, btn), etat,
-    h('details', { class: 'transcription' }, h('summary', {}, 'Afficher la transcription'),
+  return { maj, noeuds: [h('p', { class: 'sous-rubrique' }, jaFurigana(e.title)), e.loc ? meta(ctx, e.loc) : null, h('div', { class: 'barre-actions' }, btn), etat,
+    h('details', { class: 'transcription', id: `${id}-transcription` }, h('summary', {}, 'Afficher la transcription'),
       h('ul', { class: 'dialogue' }, ...e.lines.map((x) => h('li', {}, h('span', { class: 'locuteur' }, `${x[0] === 'F' ? 'Femme' : x[0] === 'M' ? 'Homme' : x[0]}${NB}: `), jaFurigana(x[1])))))] };
 }
-function sectionSpeciale(ctx, l) {
-  const c = l.champs, out = [];
-  if (Array.isArray(c.tips)) out.push(h('ul', { class: 'conseils' }, ...c.tips.map((t) => h('li', {}, h('strong', {}, melange(t[0])), h('p', {}, melange(t[1]))))));
-  out.push(note({ type: 'info', texte: 'La partie interactive de cette unité (test, textes ou écoutes d’entraînement, examen chronométré) n’est pas encore reprise dans cette version.' }));
-  return out;
+/** Tous les items N4 (examen blanc) : sert seulement à rapporter, par `selectionner`, pourquoi aucun examen n'est proposé. */
+const poolDeTout = (ctx) => ctx.cat.lecons().filter((x) => x.niveau === 'N4').flatMap((x) => poolComplet(x));
+/** Unités de méthode et bilans (6, 12, 18, 24, 30, 36, 42, 51 ; 52 à 55) : ce que le catalogue contient, rien de plus. Une interaction absente est annoncée. */
+function sectionsMethode(ctx, l) {
+  const c = l.champs, out = [], majs = [];
+  const sec = (id, titre, ...noeuds) => out.push(h('section', { class: 'section', id: `s-${id}`, 'aria-labelledby': `t-${id}` }, h('h2', { id: `t-${id}` }, titre), ...noeuds));
+  const conseils = () => (Array.isArray(c.tips) ? [h('ul', { class: 'conseils' }, ...c.tips.map((t) => h('li', {}, h('strong', {}, melange(t[0])), h('p', {}, melange(t[1])))))] : []);
+  const exercices = (pool) => sec('quiz', 'Exercices', sectionExercices(ctx, l, ctx.itemsExercices ? ctx.itemsExercices(l) : pool).element);
+  if (c.bilan) {
+    const unites = (c.units ?? []).map((n) => ctx.cat.lecon(n)).filter(Boolean);
+    sec('bilan', `Bilan du module`, h('p', {}, 'Relisez la synthèse du module, puis passez le test : les questions manquées sont regroupées par unité pour cibler ce qu’il faut revoir.'),
+      h('ul', { class: 'bilan-unites' }, ...unites.map((u) => h('li', {}, lien(hashPour('lecon', u.numero), `Leçon ${u.numero} · ${u.titre}`),
+        u.grammaire.length ? h('ul', {}, ...u.grammaire.map((g) => h('li', {}, jaFurigana(g.motif)))) : null))));
+    exercices(unites.flatMap((u) => poolComplet(u)));
+  } else if (c.kind === 'lecture') {
+    sec('textes', 'Textes d’entraînement', ...conseils(), ...(c.texts ?? []).map((t, i) => h('article', { class: 'texte-entrainement', 'aria-labelledby': `txt-${i}` },
+      h('h3', { id: `txt-${i}` }, jaFurigana(t.title)), h('p', { class: 'aide-courte' }, jaFurigana(t.type), ` · environ ${t.min} min`), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' })))));
+    exercices(poolSpecial(l));
+  } else if (c.kind === 'ecoute') {
+    const blocs = (c.items ?? []).map((it, i) => { const b = blocEcoute(ctx, { title: it.type, lines: it.lines }, `ec-${i}`); majs.push(b.maj); return h('article', { class: 'texte-entrainement' }, ...b.noeuds); });
+    sec('ecoutes', 'Écoutes d’entraînement', ...conseils(), ...blocs);
+    exercices(poolSpecial(l));
+  } else if (c.kind === 'examen') {
+    const examen = selectionner(poolDeTout(ctx), { mode: 'examen', n: 30, graine: l.numero });
+    sec('examen', 'Examen blanc', h('p', {}, melange(c.intro)),
+      note({ type: 'info', texte: 'L’examen blanc chronométré n’est pas proposé dans cette version : un examen n’admet que des questions dont le niveau est vérifié par deux repères indépendants, et aucun item estimé n’est ajouté pour le compléter.' }),
+      h('p', { class: 'aide-courte' }, `Motif : ${examen.rapport.motif ?? 'aucun'}.`));
+  } else if (c.kind === 'diag') {
+    sec('diag', 'Bilan par compétence', h('p', {}, melange(c.intro)),
+      h('ul', { class: 'resultat-competences' }, ...Object.values(COMPETENCES).map((n) => h('li', {}, h('strong', {}, n), ' : non évaluée, aucune preuve enregistrée.'))),
+      note({ type: 'info', texte: 'Les résultats par compétence et par module, et les critères de passage au N3, ne sont pas calculés dans cette version : ils exigent des épreuves à niveau vérifié.' }),
+      h('p', {}, lien('#/positionnement', 'Faire le point sur mon niveau')));
+  }
+  return { sections: out, majs };
 }
 
 const CONTENU = { intro: sectionIntro, grammar: sectionGrammaire, vocab: sectionVocabulaire, kanji: sectionKanji, reading: sectionLecture };
@@ -103,7 +136,7 @@ export function vueLecon(ctx, { numero }) {
   const sw = interrupteur('lecon-furigana', 'Afficher les furigana', lirePref(ctx.journal, 'affichage.furigana', true), async (on) => {
     try { const r = await reglerPref(ctx.journal, 'affichage.furigana', on); ctx.confirmer(r, on ? 'Furigana affichés.' : 'Furigana masqués.'); } catch (e) { ctx.echec(e); sw.regler(!on); }
   });
-  const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolDeLecon(l);
+  const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolComplet(l);
   racine.append(
     h('p', { class: 'fil' }, lien(hashPour('parcours'), '← Parcours N4')),
     h('h1', { tabindex: '-1' }, `Leçon ${l.numero} · ${l.titre}`),
@@ -132,7 +165,7 @@ export function vueLecon(ctx, { numero }) {
     majs.push(() => { coche.input.checked = sectionEtudiee(prefs(), l.numero, cle); });
     racine.append(h('section', { class: 'section', id: `s-${cle}`, 'aria-labelledby': `t-${cle}` }, h('h2', { id: `t-${cle}` }, info.libelle), ...noeuds, h('div', { class: 'coche-section' }, coche.element)));
   }
-  if (l.champs.kind || l.champs.bilan) racine.append(h('section', { class: 'section', 'aria-labelledby': 't-spec' }, h('h2', { id: 't-spec' }, 'Contenu de cette unité'), ...sectionSpeciale(ctx, l)));
+  if (l.champs.kind || l.champs.bilan) { const m = sectionsMethode(ctx, l); racine.append(...m.sections); majs.push(...m.majs); }
   function maj() {
     const e = etatLecon(l, prefs());
     bar.maj(e.faites, Math.max(e.total, 1));

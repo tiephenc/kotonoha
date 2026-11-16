@@ -132,7 +132,7 @@ test('écoute : avec une voix japonaise, rien ne parle seul ; l’action lance l
 test('leçons sans exercices ni sections (bilan, méthode, examen) : contenu honnête, pas de lien mort', async ({ page }) => {
   await ouvrir(page, null, '#/lecon/6');
   await expect(page.getByRole('heading', { level: 1, name: 'Leçon 6 · Bilan : fondations' })).toBeVisible();
-  await expect(page.getByText('La partie interactive de cette unité')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Bilan du module' })).toBeVisible();
   await page.goto('/v2/index.html#/lecon/52');
   await expect(page.getByText('Lire la question avant le texte')).toBeVisible();
   expect(await axe(page)).toEqual([]);

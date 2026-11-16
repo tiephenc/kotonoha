@@ -4,7 +4,7 @@
 import { h } from './dom.js';
 import { bouton, note, lien } from './composants-app.js';
 import { preparerRevision, dateDuJour, MESSAGE_VIDE } from '../../core/revision.js';
-import { melangerOptions } from '../../core/melange.js';
+import { melangerItem } from '../../core/melange.js';
 import { jouerSerie } from './vue-exercices.js';
 import { graineSession } from './graine.js';
 import { hashPour } from './routeur.js';
@@ -55,7 +55,7 @@ export function vueRevision(ctx) {
   }
   function lancer(r) {
     const graine = `${graineSession()}|rev${serie++}`;
-    jouerSerie(ctx, zone, r.file.map((f) => melangerOptions(f.item, graine)), {
+    jouerSerie(ctx, zone, r.file.map((f) => melangerItem(f.item, graine)), {
       prefixe: 'rev', arreter: true,
       resume: (res, partiel, aff) => {
         const suite = calculer();
