@@ -16,6 +16,8 @@ import { vueAccueil, vueParcours } from './vue-parcours.js';
 import { vueLecon } from './vue-lecon.js';
 import { vueReglages } from './vue-reglages.js';
 import { vueRevision } from './vue-revision.js';
+import { vuePositionnement } from './vue-positionnement.js';
+import { vueCompte } from './vue-compte.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -33,15 +35,15 @@ async function chargerModules(f = globalThis.fetch) {
 
 /**
  * Démarre l'application.
- * @param {{remote?: any, account?: string|null, retryAuto?: boolean, itemsExercices?: ((lecon: any) => any[])|null, itemsRevision?: (() => any[])|null, maintenant?: (() => number)|null}} [o]
+ * @param {{remote?: any, account?: string|null, retryAuto?: boolean, itemsExercices?: ((lecon: any) => any[])|null, itemsRevision?: (() => any[])|null, itemsPositionnement?: (() => any[])|null, maintenant?: (() => number)|null}} [o]
  *   `remote` : port distant de synchronisation (aucun par défaut : « sur cet appareil uniquement »).
  *   `itemsExercices`, `itemsRevision`, `maintenant` : RÉSERVÉS AUX TESTS (jeu de démonstration, horloge) ; l'application réelle ne les fournit jamais.
  */
-export async function demarrer({ remote = null, account = null, retryAuto = true, itemsExercices = null, itemsRevision = null, maintenant = null } = {}) {
+export async function demarrer({ remote = null, account = null, retryAuto = true, itemsExercices = null, itemsRevision = null, itemsPositionnement = null, maintenant = null } = {}) {
   const html = document.documentElement, vue = $('vue');
   const KDS = window.KDS;
   if (!KDS?.sync) throw new Error('design system absent');
-  const ctx = { KDS, itemsExercices, itemsRevision, maintenant: maintenant ?? (() => Date.now()), cat: null, modules: null, journal: null, validation: { de: () => 'extrait sans contrôle de contenu' } };
+  const ctx = { KDS, itemsExercices, itemsRevision, itemsPositionnement, remote, maintenant: maintenant ?? (() => Date.now()), cat: null, modules: null, journal: null, validation: { de: () => 'extrait sans contrôle de contenu' } };
 
   // ——— Contexte sécurisé (comme diagnostic.html) ———
   if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
@@ -99,6 +101,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
 
   // ——— C-SYNC branché sur le module de synchronisation ———
   const sync = createSync({ journal, remote });
+  ctx.sync = sync;
   const exporterTout = async () => {
     try { const { text } = await backupJournal(journal, Date.now()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'kotonoha2-sauvegarde.json'; document.body.append(a); a.click(); a.remove(); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
   };
@@ -109,6 +112,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     const r = await sync.cycle();
     if (retryAuto && r?.retryIn) minuteur = setTimeout(cycle, r.retryIn);
   };
+  ctx.cycle = cycle;
   const indicateur = KDS.sync($('sync'), { panneau: $('sync-panneau'), region: $('sync-annonce'), etat: 'ET-20', actions: { exporter: exporterTout, reessayer: () => { cycle(); } } });
   async function majSync() {
     const etat = sync.state, code = codeSync(etat);
@@ -165,6 +169,8 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     if (r.vue === 'introuvable') v = introuvable();
     else if (r.vue === 'reglages') v = vueReglages(ctx);
     else if (r.vue === 'revision') v = vueRevision(ctx);
+    else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
+    else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (cat.statut === 'chargement') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);

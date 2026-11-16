@@ -37,6 +37,7 @@ export function vueAccueil(ctx) {
     h('p', { class: 'chapeau' }, 'Préparation gratuite à l’examen JLPT, en français. Cette version propose le niveau N4 : ', `${lecons.length || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute.`),
     h('p', {}, h('span', { class: 'etiquette' }, 'Niveau estimé N4')),
     zoneReprise, zoneBilan,
+    h('p', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
     h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
       h('ul', {}, h('li', {}, 'Les exercices : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant.'),
         h('li', {}, 'Les révisions : l’écran existe, mais il n’a rien à proposer tant qu’aucun exercice n’est disponible, donc rien n’y est encore planifié.'),
