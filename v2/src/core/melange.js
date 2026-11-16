@@ -40,6 +40,11 @@ export function melangerOptions(item, graine) {
   return { ...item, options: ordre.map((i) => item.options[i]), reponse: ordre.indexOf(item.reponse), ordre };
 }
 
+/** Mélange l'affichage d'un item d'exercice, quel que soit son type (QCM : options ; phrase à ordonner : segments). */
+export function melangerItem(item, graine) {
+  return item.type === 'ordonner' ? { ...item, ordre: melangerSegments(item.segments, `${graine}|${item.id}`) } : melangerOptions(item, graine);
+}
+
 /**
  * Mélange les segments d'une phrase à reconstituer ; le résultat n'est jamais l'ordre d'origine quand c'est possible.
  * @param {string[]} segments @param {string} graine @returns {number[]} ordre d'affichage (index d'origine)

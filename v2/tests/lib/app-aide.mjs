@@ -15,7 +15,7 @@ if (!INDEX.includes(AMORCE)) throw new Error('index.html : amorce introuvable');
 export const ITEMS_DEMO = `(l) => Array.from({ length: 8 }, (_, i) => ({ id: 'demo:' + l.numero + ':' + i, statut: 'verifie', source: 'demo', question: '[Démonstration] Question ' + (i + 1) + ' : quelle option est la bonne ?', element: 'demo.' + l.numero + '.' + (i % 4), facette: 'V-LEC', options: ['Option A', 'Option B', 'Option C'], reponse: i % 3, explication: '[Démonstration] La bonne option était ' + 'ABC'[i % 3] + '.' }))`;
 
 /**
- * Ouvre l'application. `essai` : { demo: bool, statutRevision: statut des items de la banque de révision, avance: jours d'avance de l'horloge, remote: bool, account, retryAuto } ; sans `essai`, c'est index.html tel quel.
+ * Ouvre l'application. `essai` : { verifie: 'quiz'|'lecture'|'ecoute'|'ordonner' : contenu V1 RÉEL, marqué `verifie` dans ce test seulement, demo: bool, statutRevision: statut des items de la banque de révision, avance: jours d'avance de l'horloge, remote: bool, account, retryAuto } ; sans `essai`, c'est index.html tel quel.
  * Les requêtes hors de l'origine locale sont refusées.
  */
 export async function ouvrir(page, essai = null, hash = '') {
@@ -23,8 +23,10 @@ export async function ouvrir(page, essai = null, hash = '') {
   if (essai) {
     const script = `<script type="module">
       import { demarrer } from './src/ui/app/coquille.js';
+      ${essai.verifie ? `import { poolComplet } from './src/core/exercices.js';` : ''}
       const o = { retryAuto: ${essai.retryAuto === true} };
       ${essai.account ? `o.account = ${JSON.stringify(essai.account)};` : ''}
+      ${essai.verifie ? `o.itemsExercices = (l) => poolComplet(l).filter((i) => i.source === ${JSON.stringify(essai.verifie)}).map((i) => ({ ...i, statut: 'verifie' }));` : ''}
       ${essai.demo ? `const demoItems = ${ITEMS_DEMO}; o.itemsExercices = demoItems; o.itemsPositionnement = () => ['grammaire', 'vocabulaire', 'lecture'].flatMap((c, k) => Array.from({ length: 3 }, (_, i) => ({ id: 'pos:' + c + ':' + i, competence: c, statut: 'verifie', source: 'demo', question: '[Démonstration] Question ' + (k * 3 + i + 1) + ' : quelle option est la bonne ?', options: ['Option A', 'Option B', 'Option C'], reponse: i % 3, explication: '[Démonstration]' })));
       o.itemsRevision = () => [1, 2, 3, 4, 5].flatMap((n) => demoItems({ numero: n }))${essai.statutRevision ? `.map((i) => ({ ...i, statut: ${JSON.stringify(essai.statutRevision)} }))` : ''};` : ''}
       ${essai.avance ? `o.maintenant = () => Date.now() + ${Number(essai.avance)} * 864e5;` : ''}
