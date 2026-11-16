@@ -20,6 +20,8 @@ import { familyOf, makeAlias, isKc } from './alias.js';
 import { derive } from './derive.js';
 import { consolidate, ORDER, facetSubject } from './consolidation.js';
 import { cmpOps } from './ops.js';
+import { planSm2, planFsrs, projeterEtat, dateValide, TS_MAX, ECHELLE, ECARTS, NMAX } from './migration-v1-etat.js';
+export { ECHELLE, ECARTS, NMAX };
 
 /** Version de la normalisation : elle entre dans l'identifiant des opérations (08 §19.10, C-7). */
 export const NORM = 'norm:v1';
@@ -27,8 +29,6 @@ export const NORM = 'norm:v1';
 export const VERSION_V1_MAX = 6;
 /** État maximal d'une conversion (D-66). */
 export const PLAFOND = 'M3';
-const DAY = 864e5;
-const TS_MAX = 4.2e12;                      // ~ année 2103 : au-delà, une date est hors bornes
 export const DEV_IMPORT_LIBELLE = 'kotonoha:v1-import:dev';
 
 /** Facette par défaut d'une carte V1 selon sa famille. PROVISOIRE : à remplacer par le catalogue (PH-3). */
@@ -118,7 +118,7 @@ function lisserNombres(src, bornes, champsSeen = []) {
     if (typeof o[k] !== 'number') { const v = +o[k]; o[k] = Number.isFinite(v) ? v : 0; notes.push(`${k}:type`); }
     if (k in bornes) {
       const [lo, hi] = bornes[k];
-      if (!Number.isFinite(o[k])) { o[k] = hi; notes.push(`${k}:non-fini`); }
+      if (!Number.isFinite(o[k])) { o[k] = lo; notes.push(`${k}:non-fini`); }   // hypothèse conservatrice : non fini → borne basse (moins de maîtrise)
       else if (o[k] < lo) { o[k] = lo; notes.push(`${k}:trop-petit`); }
       else if (o[k] > hi) { o[k] = hi; notes.push(`${k}:trop-grand`); }
     }
@@ -143,7 +143,10 @@ export const devImport = async () => `dev:${uuid7De(await sha256(DEV_IMPORT_LIBE
 async function construireOp({ famille, id, type, subject, payload, t, tu, seq, dev }) {
   const contenu = { subject, payload, t, tu };
   const h = await sha256(canonical({ n: NORM, f: famille, id, ty: type, c: contenu, q: seq }));
-  const o = { op: `op:${uuid7De(h)}`, type, s: SCHEMA, hlc: [0, parseInt(h.slice(32, 38), 16) * 64 + seq], t, dev, subject, payload, origin: 'v1-import' };
+  // HLC réservé [0, c] : `c` suit l'ORDRE CHRONOLOGIQUE (jour de l'opération, puis rang), pas une empreinte. Le moteur
+  // de consolidation rejoue les réponses d'une facette dans l'ordre HLC : l'état dérivé ne dépend alors pas du hasard
+  // des identifiants. `c` ne dépend que du contenu de l'opération (même opération, même HLC).
+  const o = { op: `op:${uuid7De(h)}`, type, s: SCHEMA, hlc: [0, Math.floor(t / 864e5) * 4096 + (seq % 4096)], t, dev, subject, payload, origin: 'v1-import' };
   if (tu) o.tu = true;
   const e = validate(o);
   if (e.length) throw Object.assign(new Error(`opération d’import invalide (${famille} ${id}) : ${e.join(' ; ')}`), { code: 'op-invalide' });
@@ -152,35 +155,9 @@ async function construireOp({ famille, id, type, subject, payload, t, tu, seq, d
 
 // ───────────────────────────── conversion des états ─────────────────────────────
 
-const dateValide = (x) => Number.isFinite(x) && x > 0 && x <= TS_MAX;
-
-/**
- * Réponses qui représentent l'état SM-2 d'une carte V1 (`{e, i, r, d, l, seen, hz, t}`, index.html l. 9924-9936).
- * La V1 ne garde pas la date de dernière révision : elle est estimée (échéance moins intervalle), donc `tu`.
- * Carte jamais vue (`isSeen`, l. 9906) : aucune réponse. `r` = 0 après une vue : dernière réponse ratée.
- * Carte solide (r ≥ 3 et i ≥ 7) : trois réponses réussies sur trois jours et deux formats ; sinon une seule.
- */
-export function reponsesSm2(s) {
-  const vue = !!(s.seen || s.r > 0 || s.i > 0);
-  if (!vue) return [];
-  const dernier = dateValide(s.d) ? s.d - (s.r > 0 ? s.i : 0) * DAY : null;
-  const ok = s.r > 0, solide = ok && s.r >= 3 && s.i >= 7;
-  const n = solide ? 3 : 1, fmts = ['v1-sm2-a', 'v1-sm2-b', 'v1-sm2-a'];
-  return Array.from({ length: n }, (_, k) => ({ ok, t: dernier === null ? 0 : Math.max(0, dernier - (n - 1 - k) * DAY), tu: true, fmt: fmts[k] }));
-}
-
-/**
- * Réponses qui représentent l'état FSRS d'un mot du Core V1 (`S.core.c[id]`, l. 10681-10690). `s` : 0 nouveau,
- * 1 apprentissage, 2 révision, 3 réapprentissage. Réapprentissage : dernière réponse ratée (la facette reste à
- * réenseigner). Révision solide (iv ≥ 7 et r ≥ 3) : trois réponses sur trois jours.
- */
-export function reponsesFsrs(c) {
-  if (![1, 2, 3].includes(c.s)) return [];
-  const t0 = dateValide(c.lr) ? c.lr : dateValide(c.la) ? c.la : null;
-  const ok = c.s !== 3, solide = c.s === 2 && c.iv >= 7 && c.r >= 3;
-  const n = solide ? 3 : 1, fmts = ['v1-fsrs-a', 'v1-fsrs-b', 'v1-fsrs-a'];
-  return Array.from({ length: n }, (_, k) => ({ ok, t: t0 === null ? 0 : Math.max(0, t0 - (n - 1 - k) * DAY), tu: t0 === null, fmt: fmts[k] }));
-}
+/** Plans de conversion d'état : voir core/migration-v1-etat.js (formule, hypothèses, limites). Ces deux fonctions renvoient les seules réponses. */
+export const reponsesSm2 = (s, o) => planSm2(s, o).reponses;
+export const reponsesFsrs = (c, o) => planFsrs(c, o).reponses;
 
 /**
  * Règle « par carte complète » appliquée à des états d'une même carte venus de plusieurs appareils (08 §12.4) :
@@ -294,7 +271,11 @@ export async function convertirV1(lu, { catalogue, appareil }) {
   }
 
   // ── cartes (S.srs), états SM-2
-  const traiterCarte = async (id, brut, { type, bornes, reponses, champsSeen }) => {
+  // Date de référence (export, à défaut `updated`) : une dernière révision estimée ne la dépasse pas. Aucune horloge.
+  const exporteMs = lu.exporte ? Date.parse(lu.exporte) : NaN;
+  const ref = dateValide(exporteMs) ? exporteMs : dateValide(S.updated) ? S.updated : null;
+  const candidats = [];
+  const traiterCarte = async (id, brut, { type, bornes, plan, champsSeen }) => {
     const idOrigine = (type === 'carte' ? C.origine[id] : null) ?? null;
     const extra = idOrigine ? { idOrigine } : {};
     const fam = familyOf(id);
@@ -315,24 +296,47 @@ export async function convertirV1(lu, { catalogue, appareil }) {
     const cleAlias = `v1:${fam}:${id}@${appareil}`;
     if (!aliasVus.has(cleAlias)) { aliasVus.add(cleAlias); aliasListe.push(makeAlias({ famille: fam, idLu: id, idOrigine, cible, appareil, source: 'v1-export', regle })); }
     if (!cible) { ajouter(type, id, 'non-rattache', { raison: 'sans-correspondance', famille: fam, ...extra }); return; }
-    const rep = reponses(o);
+    const pl = plan(o, { ref, corriges: notes });
     const subject = cible.startsWith('kc:') ? facetSubject(cible, facette) : cible;
-    for (let q = 0; q < rep.length; q++) {
-      const r = rep[q];
-      ops.push(await construireOp({ famille: `${type}:${fam}`, id, type: 'answer', subject, payload: { ok: r.ok, ctx: 'pratique', prv: 2, fmt: r.fmt }, t: r.t, tu: r.tu, seq: q, dev }));
-    }
-    ajouter(type, id, rep.length ? 'converti' : 'sans-etat', { cible, famille: fam, ops: rep.length, ...extra });
+    const projete = pl.reponses.length ? projeterEtat(pl.reponses) : null;
+    const derniere = pl.reponses.length ? Math.max(...pl.reponses.map((r) => r.t)) : 0;
+    candidats.push({ id, type, fam, cible, subject, extra, pl, projete, source: type === 'carte' ? 'sm2' : 'fsrs-v1', etatSource: Object.fromEntries(Object.keys(o).filter((k) => (type === 'carte' ? CHAMPS_SRS : CHAMPS_CORE).includes(k)).sort().map((k) => [k, o[k]])), derniere: derniere > 0 ? derniere : null, rang: projete?.s ?? 0 });
   };
-  for (const id of Object.keys(C.sortie).sort()) await traiterCarte(id, C.sortie[id], { type: 'carte', bornes: BORNES_SRS, reponses: reponsesSm2, champsSeen: ['seen'] });
+  for (const id of Object.keys(C.sortie).sort()) await traiterCarte(id, C.sortie[id], { type: 'carte', bornes: BORNES_SRS, plan: planSm2, champsSeen: ['seen'] });
 
   // ── vocabulaire FSRS du Core (S.core.c) : clé = nid Anki ; alias `@<nid>` (le préfixe est ajouté par la migration)
   if (S.core !== undefined && !objet(S.core)) { ajouter('section', 'core', 'archive-seule', { raison: 'forme-invalide' }); }
   else if (S.core) {
     if (S.core.c !== undefined && !objet(S.core.c)) ajouter('section', 'core.c', 'archive-seule', { raison: 'forme-invalide' });
     const cc = objet(S.core.c) ? S.core.c : {};
-    for (const nid of Object.keys(cc).sort()) await traiterCarte(`@${nid}`, cc[nid], { type: 'carte-core', bornes: BORNES_CORE, reponses: reponsesFsrs, champsSeen: ['s'] });
+    for (const nid of Object.keys(cc).sort()) await traiterCarte(`@${nid}`, cc[nid], { type: 'carte-core', bornes: BORNES_CORE, plan: planFsrs, champsSeen: ['s'] });
     for (const k of Object.keys(S.core).sort()) if (k !== 'c') ajouter('section', `core.${k}`, 'archive-seule', { raison: 'sans-equivalent-v2' });
   }
+
+  // ── règle « par carte complète » (08 §12.4) : une carte de V2 = une seule source. Même cible atteinte par plusieurs
+  //    états V1 (même carte dans `srs` et `core.c`, ou deux identifiants que le catalogue rattache à la même cible) :
+  //    le plus récent, sinon le plus prudent ; les autres restent inventoriés et dans l'archive brute, non convertis.
+  const groupes = new Map();
+  for (const c of candidats) { const g = groupes.get(c.cible) || groupes.set(c.cible, []).get(c.cible); g.push(c); }
+  const conversions = [];
+  for (const cible of [...groupes.keys()].sort()) {
+    const g = groupes.get(cible).sort((a, b) => cmp(`${a.type}:${a.id}`, `${b.type}:${b.id}`));
+    let retenu = g[0];
+    if (g.length > 1) {
+      const d = choisirEtatCarte(g.map((c) => ({ source: `${c.type}:${c.id}`, derniere: c.derniere, rang: c.rang })));
+      retenu = g.find((c) => `${c.type}:${c.id}` === d.retenu.source);
+      avert('doublon-carte', `${cible} : ${g.length} etats V1 (${g.map((c) => `${c.type}:${c.id}`).join(', ')}), retenu ${d.retenu.source}${d.signaux.length ? ` [${d.signaux.join(', ')}]` : ''}`);
+      for (const c of g) if (c !== retenu) ajouter(c.type, c.id, 'archive-seule', { raison: 'doublon-ecarte', cible, famille: c.fam, retenu: d.retenu.source, ...c.extra });
+    }
+    const c = retenu, rep = c.pl.reponses;
+    for (let q = 0; q < rep.length; q++) {
+      const r = rep[q];
+      ops.push(await construireOp({ famille: `${c.type}:${c.fam}`, id: c.id, type: 'answer', subject: c.subject, payload: { ok: r.ok, ctx: 'pratique', prv: 2, fmt: r.fmt }, t: r.t, tu: r.tu, seq: q, dev }));
+    }
+    ajouter(c.type, c.id, rep.length ? 'converti' : 'sans-etat', { cible, famille: c.fam, ops: rep.length, ...c.extra });
+    conversions.push({ id: c.id, type: c.type, source: c.source, cible, sujet: c.subject, regle: c.pl.regle, etatSource: c.etatSource, hypotheses: c.pl.hypotheses, reponses: rep.length, ecartes: g.length - 1, etatProduit: c.projete, relisibleParMoteur: c.subject.startsWith('kf:') });
+  }
+  conversions.sort((a, b) => cmp(`${a.type}:${a.id}`, `${b.type}:${b.id}`));
 
   // ── « Mes mots » (S.mots) : le texte reste dans l'archive (objets déterministes à définir) ; l'état est celui de `m:<mot>` ci-dessus
   if (S.mots !== undefined) {
@@ -396,7 +400,7 @@ export async function convertirV1(lu, { catalogue, appareil }) {
   aliasListe.sort((a, b) => cmp(a.k, b.k));
   const plafond = verifierPlafondM3(ops);
   if (!plafond.ok) throw Object.assign(new Error(`plafond ${PLAFOND} dépassé : ${canonical(plafond.violations)}`), { code: 'plafond-m3', plafond });
-  return { ops, alias: aliasListe, inventaire, avertissements, plafond, normalise: S, dev };
+  return { ops, alias: aliasListe, inventaire, avertissements, plafond, normalise: S, dev, conversions };
 }
 
 // ───────────────────────────── rapport ─────────────────────────────
@@ -437,6 +441,8 @@ export async function construireRapport(lu, conv, { mode, appareil, ecritures })
     nonRattaches: inv.filter((e) => e.statut === 'non-rattache').map((e) => ({ type: e.type, id: e.id, raison: e.raison, ...(e.idOrigine ? { idOrigine: e.idOrigine } : {}) })),
     archiveSeule: compter(inv.filter((e) => e.statut === 'archive-seule'), (e) => `${e.type}/${e.raison}`),
     avertissements: [...conv.avertissements].sort((a, b) => cmp(canonical(a), canonical(b))),
+    conversionCartes: conv.conversions,
+    conversionParRegle: compter(conv.conversions, (c) => c.regle),
     plafondM3: { ok: conv.plafond.ok, repartition: Object.fromEntries(Object.entries(conv.plafond.repartition).sort(([a], [b]) => cmp(a, b))), anomalies: conv.plafond.anomalies },
     empreintes: { operations: await hashOf(conv.ops), alias: await hashOf(conv.alias), inventaire: await hashOf(inv) },
     ecritures: ecritures ?? { operations: 0, alias: 0, archive: 0, inventaire: 0 },

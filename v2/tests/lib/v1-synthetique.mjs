@@ -136,6 +136,42 @@ export const CAS = {
   versionFuture: () => { const e = genererExportV1({ graine: 7 }); e.state.v = 7; return e; },
   /** Fichier qui n'est pas une sauvegarde Kotonoha. */
   nonKotonoha: () => ({ app: 'autre', state: { x: 1 } }),
+  /** Même carte Anki dans `srs` (SM-2, « @nid ») ET dans `core.c` (FSRS V1, « nid ») : une seule source doit être convertie. Trois paires : FSRS plus récent, SM-2 plus récent, sans dates (prudence). */
+  doublonCoreSrs: () => {
+    const e = genererExportV1({ graine: 9, unites: 3, cartes: 3, core: 0, anki: 0, kanjis: 0, mots: 0, journal: 0, erreurs: 0 });
+    const A = '1342700001', B = '1342700002', C = '1342700003';
+    e.state.srs['@' + A] = { e: 2.5, i: 30, r: 5, d: BASE - 10 * DAY + 30 * DAY, seen: 1 };                 // dernière révision estimée : BASE - 10 j
+    e.state.core.c[A] = { s: 2, due: BASE + 5 * DAY, st: 12, df: 5, iv: 12, r: 4, l: 0, lr: BASE - 2 * DAY, ok: 4, ko: 0, h: '1111', la: BASE - 2 * DAY };   // plus récent : BASE - 2 j
+    e.state.srs['@' + B] = { e: 2.5, i: 8, r: 3, d: BASE - 1 * DAY + 8 * DAY, seen: 1 };                    // BASE - 1 j
+    e.state.core.c[B] = { s: 2, due: BASE, st: 40, df: 3, iv: 40, r: 9, l: 0, lr: BASE - 20 * DAY, ok: 9, ko: 0, h: '1', la: BASE - 20 * DAY };
+    e.state.srs['@' + C] = { e: 2.5, i: 20, r: 4, d: 0, seen: 1 };                                           // sans date
+    e.state.core.c[C] = { s: 2, st: 9, df: 4, iv: 9, r: 3, l: 0, ok: 3, ko: 0, h: '1' };                    // sans date
+    // D : dates à moins d'une heure d'écart, états différents : le plus prudent (stabilité produite la plus basse) doit être retenu (ici `core.c`)
+    const D = '1342700004';
+    e.state.srs['@' + D] = { e: 2.5, i: 20, r: 4, d: BASE + 20 * DAY, seen: 1 };
+    e.state.core.c[D] = { s: 2, due: BASE + 7 * DAY, st: 7, df: 4, iv: 7, r: 2, l: 0, lr: BASE + 1800e3, ok: 2, ko: 0, h: '1', la: BASE + 1800e3 };
+    return e;
+  },
+  /** Dates futures ou nulles, intervalles négatifs ou infinis, répétitions démesurées, cartes jamais vues, champs inconnus sur carte. Les sentinelles `"__INF__"` sont à remplacer par `1e999` dans le texte (JSON.parse → Infinity). */
+  etatsLimites: () => {
+    const e = genererExportV1({ graine: 10, unites: 3, cartes: 0, core: 0, anki: 0, kanjis: 0, mots: 0, journal: 0, erreurs: 0 });
+    const S = e.state; S.srs = {}; S.core.c = {};
+    S.srs['v1-1'] = { e: 2.5, i: 20, r: 4, d: BASE + 3000 * DAY, seen: 1 };                // échéance dans 3 000 jours : dernière révision estimée dans le futur
+    S.srs['v1-2'] = { e: 2.5, i: 20, r: 4, d: 0, seen: 1 };                                 // échéance nulle
+    S.srs['v1-3'] = { e: 2.5, i: -5, r: 4, d: BASE + DAY, seen: 1 };                        // intervalle négatif
+    S.srs['v1-4'] = { e: 2.5, i: '__INF__', r: 4, d: BASE + DAY, seen: 1 };                 // intervalle infini
+    S.srs['v1-5'] = { e: 2.5, i: 20, r: 1e9, d: BASE + 20 * DAY, seen: 1 };                 // répétitions démesurées
+    S.srs['v1-6'] = { e: 2.5, i: 0, r: 0, d: BASE };                                        // jamais vue
+    S.srs['v1-7'] = { e: 2.5, i: 20, r: 4, d: 'NaN', seen: 1, zzz: 'inconnu', hz: 2 };      // échéance illisible, champ inconnu
+    S.srs['v1-8'] = { e: 2.5, i: 1, r: 0, d: BASE + 900 * DAY, seen: 1 };                   // échec, échéance future
+    S.core.c['1500000001'] = { s: 2, due: BASE + 9e3 * DAY, st: 30, df: 4, iv: 30, r: 6, l: 0, lr: BASE + 4000 * DAY, ok: 6, ko: 0, h: '1' };     // lr futur
+    S.core.c['1500000002'] = { s: 2, st: '__INF__', df: 4, iv: 30, r: 6, lr: BASE - DAY };  // stabilité infinie
+    S.core.c['1500000003'] = { s: 2, st: -7, df: 4, iv: -1, r: 6, lr: BASE - DAY };         // stabilité et intervalle négatifs
+    S.core.c['1500000004'] = { s: 1, st: 2, df: 4, iv: 1, r: 1, lr: 0, la: 0 };             // apprentissage sans date
+    S.core.c['1500000005'] = { s: 0 };                                                      // jamais vue
+    S.core.c['1500000006'] = { s: 2, st: 25, df: 4, iv: 25, r: 8, lr: BASE - 3 * DAY, extra: { a: 1 }, nouveau: 'x' };   // champs inconnus
+    return e;
+  },
   /** Export sans enveloppe : l'état nu, que l'import V1 accepte aussi (l. 10553). */
   etatNu: () => genererExportV1({ graine: 8, unites: 5, cartes: 6, core: 3, anki: 1, kanjis: 1, mots: 1, journal: 4 }).state,
 };

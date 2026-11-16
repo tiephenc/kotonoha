@@ -351,11 +351,11 @@ test('conversion des états : SM-2 et FSRS, cas particuliers', () => {
   const faible = reponsesSm2({ e: 2.5, i: 6, r: 2, d: D + 6 * DAY, seen: 1 });
   assert.equal(faible.length, 1); assert.equal(faible[0].t, D, 'dernière révision estimée : échéance moins intervalle'); assert.equal(faible[0].tu, true);
   const fort = reponsesSm2({ e: 2.5, i: 30, r: 5, d: D + 30 * DAY, seen: 1 });
-  assert.deepEqual(fort.map((x) => x.t), [D - 2 * DAY, D - DAY, D]); assert.deepEqual(fort.map((x) => x.fmt), ['v1-sm2-a', 'v1-sm2-b', 'v1-sm2-a']);
+  assert.deepEqual(fort.map((x) => x.t), [D - 7 * DAY, D - 6 * DAY, D - 4 * DAY, D], 'échelle à 4 réponses (S* = 30 j ≥ 22,7 j, r = 5 ≥ 4), écarts 1, 2, 4 jours'); assert.deepEqual(fort.map((x) => x.fmt), ['v1-a', 'v1-b', 'v1-a', 'v1-b']);
   assert.deepEqual(reponsesSm2({ i: 5, r: 3, seen: 1 }).map((x) => x.t), [0], 'échéance inconnue : une seule réponse, date inconnue');
   assert.deepEqual(reponsesFsrs({ s: 0 }), []);
   assert.deepEqual(reponsesFsrs({ s: 3, lr: D }).map((x) => x.ok), [false], 'réapprentissage : dernière réponse ratée');
-  assert.equal(reponsesFsrs({ s: 2, iv: 30, r: 5, lr: D }).length, 3); assert.equal(reponsesFsrs({ s: 2, iv: 3, r: 5, lr: D }).length, 1);
+  assert.equal(reponsesFsrs({ s: 2, iv: 30, st: 30, r: 5, lr: D }).length, 4); assert.equal(reponsesFsrs({ s: 2, iv: 3, st: 3, r: 5, lr: D }).length, 1);
   assert.equal(reponsesFsrs({ s: 1, lr: D })[0].tu, false); assert.equal(reponsesFsrs({ s: 1 })[0].tu, true);
 });
 
