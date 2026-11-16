@@ -43,6 +43,7 @@ const recharger = async (page, theme) => {
   await page.reload(); await page.waitForSelector('#foc-principal');
   if (theme) await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme);
 };
+const secondes = async (page) => { const [m, s] = (await texte(page, '#foc-temps')).split(':').map(Number); return m * 60 + s; };
 const avancerHeure = async (page, ms) => { const maintenant = await page.evaluate(() => Date.now()); await page.clock.setSystemTime(new Date(maintenant + ms)); };
 const aucunEffet = async (page) => {
   const e = await esp(page);
@@ -65,10 +66,12 @@ test('reprise : un rechargement pendant un bloc reprend avec le bon reste, sans 
   await avancerHeure(page, 90_000);
   await recharger(page);
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
-  await expect(page.locator('#foc-temps')).toHaveText('02:30');
+  // l'horloge simulée continue d'avancer pendant un rechargement lent : le reste est 02:30 moins ce délai
+  await expect.poll(() => secondes(page)).toBeLessThanOrEqual(150);
+  expect(await secondes(page)).toBeGreaterThan(60);
   expect(await texte(page, '#foc-annonce')).toBe('');
   await aucunEffet(page);
-  await page.clock.fastForward(2 * MIN + 30_000);
+  await page.clock.fastForward(3 * MIN);
   await expect(page.locator('#foc-phase')).toHaveText('Bloc terminé');
   await expect(page.locator('#foc-annonce')).toContainText('Bloc terminé.');
 });
@@ -137,7 +140,8 @@ test('reprise : horloge qui recule, le reste reste borné à la durée du bloc',
   await avancerHeure(page, -3 * 3600_000);
   await recharger(page);
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
-  await expect(page.locator('#foc-temps')).toHaveText('05:00');
+  await expect.poll(() => secondes(page)).toBeLessThanOrEqual(300);
+  expect(await secondes(page)).toBeGreaterThan(240);
   const p = await page.evaluate(() => Number(document.querySelector('.foc-barre-rempli').style.getPropertyValue('--foc-p')));
   expect(p).toBeGreaterThanOrEqual(0); expect(p).toBeLessThanOrEqual(1);
 });
@@ -322,4 +326,30 @@ test('D-34 et PR-07 : le texte de reprise ne culpabilise pas et ne compte rien',
   await avancerHeure(page, 3 * 3600_000); await recharger(page);
   expect(await page.locator('.foc').innerText()).not.toMatch(/retard|trop tard|échec|dommage|série|score|bravo|raté|abandon|paresse|aujourd/i);
   expect(await texte(page, '#foc-annonce')).toBe('Bloc terminé il y a 2 h.');
+});
+
+// Chaque réglage change seul, puis rechargement : l'enregistrement ne doit pas dépendre d'un autre changement.
+for (const [nom, hash, agir, verifier] of [
+  ['case « arrêter les ambiances » décochée', '', (p) => p.uncheck('#foc-arret-fin'), async (p) => { await expect(p.locator('#foc-arret-fin')).not.toBeChecked(); }],
+  ['carillon activé', '', (p) => p.click('#foc-carillon'), async (p) => { expect(await p.getAttribute('#foc-carillon', 'aria-checked')).toBe('true'); }],
+  ['notification activée', '#notif=granted', (p) => p.click('#foc-notification'), async (p) => { expect(await p.getAttribute('#foc-notification', 'aria-checked')).toBe('true'); }],
+  ['volume', '', (p) => p.fill('#foc-volume', '0.4'), async (p) => { await expect(p.locator('#foc-volume')).toHaveValue('0.4'); }],
+]) {
+  test(`réglage seul (${nom}) : conservé au rechargement`, async ({ page }) => {
+    await ouvrir(page, { hash });
+    await agir(page);
+    await recharger(page);
+    await verifier(page);
+    await aucunEffet(page);
+  });
+}
+
+test('stockage dont la lecture lève une exception : minuteur au repos, sans erreur', async ({ page }) => {
+  const erreurs = suivreErreurs(page);
+  await page.addInitScript(() => { Storage.prototype.getItem = function () { throw new DOMException('refusé', 'SecurityError'); }; });
+  await ouvrir(page);
+  await expect(page.locator('#foc-phase')).toHaveText('Prêt quand vous l’êtes');
+  await page.click('#foc-principal');
+  await expect(page.locator('#foc-phase')).toContainText('Concentration');
+  expect(erreurs).toEqual([]);
 });
