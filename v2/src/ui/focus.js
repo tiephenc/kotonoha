@@ -6,7 +6,11 @@
 //    notifications sont désactivés par défaut et ne s'activent que sur un appui ;
 //  - D-34 et PR-07 : ni compteur de blocs, ni série, ni score, ni message qui culpabilise ;
 //  - D-85 et T-A11Y-06 : aucune animation en boucle ; la barre de progression change par paliers, sans transition ;
-//  - l'heure vient de `opts.maintenant` ; l'affichage se recalcule sur l'heure de fin, pas sur des ticks.
+//  - l'heure vient de `opts.maintenant` ; l'affichage se recalcule sur l'heure de fin, pas sur des ticks ;
+//  - persistance (clé « kotonoha2.focus.v1 ») : l'état du minuteur et les réglages survivent au rechargement. Au
+//    chargement, rien ne sonne et aucune permission n'est demandée : les ambiances ne sont pas restaurées, le carillon
+//    et les notifications ne le sont que comme réglages (la permission, elle, n'est jamais redemandée).
+//  - cycle de vie : `monterFocus` rend `detruire()`, à appeler au démontage de la vue (voir LISEZMOI-V2, § 11).
 import * as F from '../core/focus.js';
 
 /** Ambiances de la V1 (dossier sons/), crédits et licences repris tels quels. */
@@ -23,6 +27,10 @@ export const AMBIANCES = Object.freeze([
 ].map(Object.freeze));
 
 const NBSP = ' '; // U+00A0, espace insécable
+
+/** Vue Focus pour la coquille de l'application : route et titre (le h1 de la vue appartient à la coquille). */
+export const VUE_FOCUS = Object.freeze({ route: '#/focus', titre: 'Focus' });
+export const CLE_STOCKAGE = 'kotonoha2.focus.v1';
 
 /** Libellés par phase : ton sobre, jamais de reproche. */
 export const TEXTES = Object.freeze({
@@ -44,6 +52,15 @@ export const TEXTES = Object.freeze({
     finTravail: 'Bloc terminé. Une pause vous attend quand vous voulez.',
     finPause: 'Pause terminée. Reprenez quand vous voulez.',
   },
+  // Reprise après rechargement ou veille : constat unique, ton neutre, aucune mention de reproche.
+  reprise: {
+    illisible: `Les réglages enregistrés étaient illisibles${NBSP}: le minuteur repart de zéro.`,
+    fin: (phase, ms) => {
+      const m = Math.floor(Math.max(0, ms) / 60_000);
+      const quand = m < 1 ? 'à l’instant' : m < 120 ? `il y a ${m}${NBSP}min` : `il y a ${Math.floor(m / 60)}${NBSP}h`;
+      return `${phase === 'work' ? 'Bloc terminé' : 'Pause terminée'} ${quand}.`;
+    },
+  },
 });
 
 const h = (tag, attrs = {}, ...enfants) => {
@@ -63,7 +80,10 @@ const h = (tag, attrs = {}, ...enfants) => {
  * @param {typeof Notification} [opts.Notification]
  * @param {() => boolean} [opts.masque] Vrai si l'onglet est en arrière-plan (défaut : document.hidden).
  * @param {string} [opts.prefixe] Préfixe des identifiants (défaut : foc).
- * @param {import('../core/focus.js').EtatFocus} [opts.etat] État initial.
+ * @param {import('../core/focus.js').EtatFocus} [opts.etat] État initial (prioritaire sur l'état enregistré ; les réglages enregistrés restent appliqués).
+ * @param {{getItem: Function, setItem: Function, removeItem: Function}|null} [opts.stockage] Stockage clé/valeur (défaut : localStorage ; null : aucune persistance).
+ * @param {string} [opts.cleStockage] Clé d'enregistrement (défaut : kotonoha2.focus.v1).
+ * @returns {{etat: Function, synchroniser: Function, detruire: Function, sonsActifs: Function, reprise: Function}}
  */
 export function monterFocus(racine, opts = {}) {
   const maintenant = opts.maintenant || (() => Date.now());
@@ -74,6 +94,10 @@ export function monterFocus(racine, opts = {}) {
   const masque = opts.masque || (() => document.hidden);
   const p = opts.prefixe || 'foc';
   const id = (s) => `${p}-${s}`;
+
+  const cle = opts.cleStockage || CLE_STOCKAGE;
+  const stockage = (() => { if ('stockage' in opts) return opts.stockage; try { return globalThis.localStorage ?? null; } catch (e) { return null; } })();
+  let dernierEnreg = null; // dernier texte enregistré : une écriture seulement quand quelque chose change
 
   let etat = opts.etat || F.creer();
   let minuteur = null, detruit = false;
@@ -147,6 +171,8 @@ export function monterFocus(racine, opts = {}) {
   // ------------------------------------------------------------------ rendu
   const dire = (txt) => { annonce.replaceChildren(h('span', {}, txt)); };
   const informer = (txt) => { message.replaceChildren(h('span', {}, txt)); };
+  // resume() et close() renvoient des promesses : un rejet (contexte fermé pendant une reprise, Firefox) n'est pas une erreur
+  const sansRejet = (p) => { if (p && typeof p.catch === 'function') p.catch(() => {}); };
   const maj = (el, txt) => { if (el.textContent !== txt) el.textContent = txt; };
 
   function libelles() {
@@ -180,6 +206,15 @@ export function monterFocus(racine, opts = {}) {
     if (a0 && a0 !== document.body && racine.contains(a0) && (a0.hidden || a0.disabled || document.activeElement === document.body || document.activeElement === null)) principal.focus();
     volSortie.textContent = `${Math.round(volume * 100)}${NBSP}%`;
     vol.setAttribute('aria-valuetext', `${Math.round(volume * 100)}${NBSP}%`);
+    sauver();
+  }
+
+  // ------------------------------------------------------------------ persistance
+  function sauver() {
+    if (detruit || !stockage) return;
+    const texte = F.serialiser(etat, { arretFin, carillon: carillonOn, notification: notifOn, volume });
+    if (texte === dernierEnreg) return;
+    try { stockage.setItem(cle, texte); dernierEnreg = texte; } catch (e) { /* stockage plein ou refusé : le minuteur continue sans mémoire */ }
   }
 
   // ------------------------------------------------------------------ temps
@@ -258,19 +293,20 @@ export function monterFocus(racine, opts = {}) {
     jouerAmbiance(a);
   }));
   vol.addEventListener('input', () => { volume = Number(vol.value); for (const au of sons.values()) au.volume = volume; rendre(); });
-  chkFin.addEventListener('change', () => { arretFin = chkFin.checked; });
+  chkFin.addEventListener('change', () => { arretFin = chkFin.checked; sauver(); });
 
   function regCarillon(on) {
     if (on) {
-      try { contexte = contexte || creerContexte(); if (contexte && contexte.state === 'suspended') contexte.resume(); } catch (e) { contexte = null; }
+      try { contexte = contexte || creerContexte(); if (contexte && contexte.state === 'suspended') sansRejet(contexte.resume()); } catch (e) { contexte = null; }
       if (!contexte) { informer('Le carillon n’est pas disponible dans ce navigateur.'); return; }
     }
-    carillonOn = on; swCarillon.set(on);
+    carillonOn = on; swCarillon.set(on); sauver();
   }
   function jouerCarillon() {
     try {
+      contexte = contexte || creerContexte(); // après un rechargement, le contexte n'est créé qu'à la première fin de bloc
       if (!contexte) return;
-      if (contexte.state === 'suspended') contexte.resume();
+      if (contexte.state === 'suspended') sansRejet(contexte.resume());
       const t = contexte.currentTime;
       for (const [f, v] of [[660, 0.25], [990, 0.12], [1320, 0.06]]) {
         const o = contexte.createOscillator(), g = contexte.createGain();
@@ -282,12 +318,12 @@ export function monterFocus(racine, opts = {}) {
   }
 
   async function regNotif(on) {
-    if (!on) { notifOn = false; swNotif.set(false); return; }
+    if (!on) { notifOn = false; swNotif.set(false); sauver(); return; }
     if (!Notif) { informer('Les notifications ne sont pas disponibles dans ce navigateur.'); return; }
     let perm = Notif.permission;
     if (perm === 'default') { try { perm = await Notif.requestPermission(); } catch (e) { perm = 'denied'; } }
     if (detruit) return;
-    if (perm === 'granted') { notifOn = true; swNotif.set(true); informer('Notification activée pour ce minuteur.'); }
+    if (perm === 'granted') { notifOn = true; swNotif.set(true); informer('Notification activée pour ce minuteur.'); sauver(); }
     else { notifOn = false; swNotif.set(false); informer('Les notifications sont bloquées : elles se règlent dans les paramètres du navigateur.'); }
   }
   function notifier(corps) {
@@ -296,14 +332,40 @@ export function monterFocus(racine, opts = {}) {
 
   // ------------------------------------------------------------------ cycle de vie
   function detruire() {
+    if (detruit) return;
     detruit = true; clearTimeout(minuteur); minuteur = null;
     document.removeEventListener('visibilitychange', surVisible);
     globalThis.removeEventListener('pageshow', avancer); globalThis.removeEventListener('focus', avancer);
     arreterSons();
-    if (contexte) { try { contexte.close(); } catch (e) { /* déjà fermé */ } contexte = null; }
+    if (contexte) { try { sansRejet(contexte.close()); } catch (e) { /* déjà fermé */ } contexte = null; }
     carillonOn = false; notifOn = false;
+    if (section.parentNode === racine) racine.replaceChildren();
+  }
+
+  // ------------------------------------------------------------------ reprise (rechargement, veille)
+  // Lecture stricte de l'enregistrement. Rien ne sonne : une fin constatée ici n'appelle ni carillon, ni notification,
+  // ni arrêt d'ambiance (il n'y en a pas) ; elle est seulement annoncée, une fois. L'état terminé est enregistré
+  // aussitôt par rendre() : un rechargement suivant ne la constate plus.
+  let reprise = null;
+  if (stockage) {
+    let brut = null; try { brut = stockage.getItem(cle); } catch (e) { /* stockage inaccessible */ }
+    const lu = F.lire(brut, maintenant());
+    if (lu.statut === 'invalide') {
+      try { stockage.removeItem(cle); } catch (e) { /* sans effet */ }
+      informer(TEXTES.reprise.illisible);
+    } else if (lu.statut === 'ok') {
+      arretFin = lu.reglages.arretFin; chkFin.checked = arretFin;
+      volume = lu.reglages.volume; vol.value = String(volume);
+      if (lu.reglages.carillon) { carillonOn = true; swCarillon.set(true); }
+      if (lu.reglages.notification && Notif && Notif.permission === 'granted') { notifOn = true; swNotif.set(true); }
+      if (!opts.etat) {
+        etat = lu.etat;
+        const ev = lu.evenements[0];
+        if (ev) { reprise = Object.freeze({ phase: ev.phase, retardMs: ev.retardMs }); dire(TEXTES.reprise.fin(ev.phase, ev.retardMs)); }
+      }
+    }
   }
 
   rendre(); planifier();
-  return Object.freeze({ etat: () => etat, synchroniser: avancer, detruire, sonsActifs: () => [...sons.keys()] });
+  return Object.freeze({ etat: () => etat, synchroniser: avancer, detruire, sonsActifs: () => [...sons.keys()], reprise: () => reprise });
 }

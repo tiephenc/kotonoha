@@ -151,3 +151,71 @@ export function formater(ms) {
   const s = Math.ceil(Math.max(0, ms) / 1000);
   return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Persistance (PH-7, lot 2) : sérialisation et lecture stricte de l'état et des réglages. Domaine pur : le stockage
+// lui-même (clé, lecture, écriture) appartient à l'interface. Une donnée illisible, incohérente ou hors bornes n'est
+// jamais corrigée au jugé : la lecture rend l'état de repos et le dit (`statut: 'invalide'`), sans exception.
+
+export const VERSION_STOCKAGE = 1;
+export const TAILLE_MAX_STOCKAGE = 2000;
+/** Réglages hors durées : arrêt des ambiances en fin de bloc, carillon, notification, volume (0 à 1). */
+export const REGLAGES_DEFAUT = Object.freeze({ arretFin: true, carillon: false, notification: false, volume: 0.6 });
+const PHASES = ['idle', 'work', 'wdone', 'brk', 'bdone'];
+const entier = (v, min, max) => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+const fini = (v) => typeof v === 'number' && Number.isFinite(v);
+const objet = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** Texte JSON à stocker. Ne contient que l'état de la machine et les réglages : aucun historique (D-34). */
+export function serialiser(etat, reglages = REGLAGES_DEFAUT) {
+  const { phase, travailMin, pauseMin, totalMs, finMs, resteMs } = etat;
+  const { arretFin, carillon, notification, volume } = { ...REGLAGES_DEFAUT, ...reglages };
+  return JSON.stringify({ v: VERSION_STOCKAGE, etat: { phase, travailMin, pauseMin, totalMs, finMs, resteMs }, reglages: { arretFin, carillon, notification, volume } });
+}
+
+/** @returns {string|null} la raison du refus, ou null si l'enregistrement est cohérent. */
+function incoherence(o) {
+  if (!objet(o) || o.v !== VERSION_STOCKAGE || !objet(o.etat) || !objet(o.reglages)) return 'forme ou version';
+  const e = o.etat, r = o.reglages;
+  if (!PHASES.includes(e.phase)) return 'phase';
+  if (!entier(e.travailMin, BORNES.travail.min, BORNES.travail.max) || !entier(e.pauseMin, BORNES.pause.min, BORNES.pause.max)) return 'durées hors bornes';
+  if (typeof r.arretFin !== 'boolean' || typeof r.carillon !== 'boolean' || typeof r.notification !== 'boolean') return 'réglage';
+  if (!fini(r.volume) || r.volume < 0 || r.volume > 1) return 'volume';
+  if (e.phase !== 'work' && e.phase !== 'brk') {
+    return e.totalMs === 0 && e.finMs === null && e.resteMs === null ? null : 'champs de bloc hors bloc';
+  }
+  if (e.totalMs !== (e.phase === 'work' ? e.travailMin : e.pauseMin) * MIN) return 'durée du bloc';
+  if ((e.finMs === null) === (e.resteMs === null)) return 'ni en cours ni suspendu';
+  if (e.finMs !== null && !fini(e.finMs)) return 'heure de fin';
+  if (e.resteMs !== null && !(fini(e.resteMs) && e.resteMs >= 0 && e.resteMs <= e.totalMs)) return 'reste';
+  return null;
+}
+
+/**
+ * Lit un enregistrement et le ramène à l'heure `maintenant`.
+ * - `vide` : rien de stocké ; `invalide` : illisible ou incohérent (état de repos, réglages par défaut, `raison`) ;
+ *   `ok` : état et réglages restaurés.
+ * - Un bloc dont l'heure de fin est passée est terminé ici, une seule fois : `evenements` porte la fin et son retard.
+ *   L'appelant enregistre aussitôt l'état rendu : la fin ne sera donc plus jamais constatée au rechargement suivant.
+ * - Horloge reculée : une heure de fin plus lointaine que la durée du bloc est ramenée à `maintenant + totalMs`
+ *   (`horlogeReculee`), le reste affiché ne dépasse donc jamais la durée du bloc.
+ * @returns {{statut: 'vide'|'invalide'|'ok', raison: string|null, etat: EtatFocus, reglages: typeof REGLAGES_DEFAUT, evenements: EvenementFocus[], horlogeReculee: boolean}}
+ */
+export function lire(brut, maintenant) {
+  heure(maintenant);
+  const repos = (statut, raison) => ({ statut, raison, etat: creer(), reglages: REGLAGES_DEFAUT, evenements: [], horlogeReculee: false });
+  if (brut === null || brut === undefined) return repos('vide', null);
+  if (typeof brut !== 'string') return repos('invalide', 'type');
+  if (brut.length > TAILLE_MAX_STOCKAGE) return repos('invalide', 'taille');
+  let o;
+  try { o = JSON.parse(brut); } catch { return repos('invalide', 'JSON'); }
+  const raison = incoherence(o);
+  if (raison) return repos('invalide', raison);
+  const { phase, travailMin, pauseMin, totalMs, finMs, resteMs } = o.etat;
+  const { arretFin, carillon, notification, volume } = o.reglages;
+  let etat = fige({ phase, travailMin, pauseMin, totalMs, finMs, resteMs });
+  let horlogeReculee = false;
+  if (etat.finMs !== null && etat.finMs > maintenant + etat.totalMs) { etat = fige({ ...etat, finMs: maintenant + etat.totalMs }); horlogeReculee = true; }
+  const r = synchroniser(etat, maintenant);
+  return { statut: 'ok', raison: null, etat: r.etat, reglages: fige({ arretFin, carillon, notification, volume }), evenements: r.evenements, horlogeReculee };
+}
