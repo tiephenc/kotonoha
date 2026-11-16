@@ -27,8 +27,8 @@ test('réponses : chaque réponse est une opération du journal, conservée au r
   await repondre(sec, page, 2);
   const avant = await reponses(page);
   expect(avant.ops).toHaveLength(2);
-  for (const o of avant.ops) { expect(o.s).toMatch(/^kc:demo:1:\d$/); expect(o).toMatchObject({ fmt: 'qcm', prv: 2, ctx: 'pratique' }); expect(typeof o.ok).toBe('boolean'); }
-  expect(Object.keys(avant.learn)).toHaveLength(2);
+  for (const o of avant.ops) { expect(o.s).toMatch(/^kf:demo\.1\.\d#V-LEC$/); expect(o).toMatchObject({ fmt: 'qcm', prv: 2, ctx: 'pratique' }); expect(typeof o.ok).toBe('boolean'); }
+  expect(Object.keys(avant.learn).sort()).toEqual([...new Set(avant.ops.map((o) => o.s))].sort());
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   const apres = await reponses(page);

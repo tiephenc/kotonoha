@@ -11,11 +11,11 @@ const INDEX = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
 const AMORCE = '<script type="module" src="src/ui/app/amorce.js"></script>';
 if (!INDEX.includes(AMORCE)) throw new Error('index.html : amorce introuvable');
 
-/** Jeu de démonstration : 8 items `verifie`, contenu fictif sans japonais (jamais du contenu pédagogique réel). */
-export const ITEMS_DEMO = `(l) => Array.from({ length: 8 }, (_, i) => ({ id: 'demo:' + l.numero + ':' + i, statut: 'verifie', source: 'demo', question: '[Démonstration] Question ' + (i + 1) + ' : quelle option est la bonne ?', options: ['Option A', 'Option B', 'Option C'], reponse: i % 3, explication: '[Démonstration] La bonne option était ' + 'ABC'[i % 3] + '.' }))`;
+/** Jeu de démonstration : 8 items `verifie` par leçon, contenu fictif sans japonais (jamais du contenu pédagogique réel). Chaque item déclare un élément et la facette V-LEC : ses réponses alimentent la consolidation. */
+export const ITEMS_DEMO = `(l) => Array.from({ length: 8 }, (_, i) => ({ id: 'demo:' + l.numero + ':' + i, statut: 'verifie', source: 'demo', question: '[Démonstration] Question ' + (i + 1) + ' : quelle option est la bonne ?', element: 'demo.' + l.numero + '.' + (i % 4), facette: 'V-LEC', options: ['Option A', 'Option B', 'Option C'], reponse: i % 3, explication: '[Démonstration] La bonne option était ' + 'ABC'[i % 3] + '.' }))`;
 
 /**
- * Ouvre l'application. `essai` : { demo: bool, remote: bool, account, retryAuto } ; sans `essai`, c'est index.html tel quel.
+ * Ouvre l'application. `essai` : { demo: bool, statutRevision: statut des items de la banque de révision, avance: jours d'avance de l'horloge, remote: bool, account, retryAuto } ; sans `essai`, c'est index.html tel quel.
  * Les requêtes hors de l'origine locale sont refusées.
  */
 export async function ouvrir(page, essai = null, hash = '') {
@@ -25,7 +25,8 @@ export async function ouvrir(page, essai = null, hash = '') {
       import { demarrer } from './src/ui/app/coquille.js';
       const o = { retryAuto: ${essai.retryAuto === true} };
       ${essai.account ? `o.account = ${JSON.stringify(essai.account)};` : ''}
-      ${essai.demo ? `o.itemsExercices = ${ITEMS_DEMO};` : ''}
+      ${essai.demo ? `const demoItems = ${ITEMS_DEMO}; o.itemsExercices = demoItems; o.itemsRevision = () => [1, 2, 3, 4, 5].flatMap((n) => demoItems({ numero: n }))${essai.statutRevision ? `.map((i) => ({ ...i, statut: ${JSON.stringify(essai.statutRevision)} }))` : ''};` : ''}
+      ${essai.avance ? `o.maintenant = () => Date.now() + ${Number(essai.avance)} * 864e5;` : ''}
       ${essai.remote ? `const appel = (m) => async (...a) => { const r = await window.kxRemote(m, a); if (r.e) throw Object.assign(new Error(r.e.message), { code: r.e.code }); return r.v; };
       o.remote = Object.fromEntries(['createLot', 'getLot', 'listLots', 'listLotIds', 'createObj', 'getObj'].map((m) => [m, appel(m)]));` : ''}
       window.kxApp = demarrer(o);
@@ -58,3 +59,22 @@ export function surveillerConsole(page) {
 }
 
 export const sansDefilementHorizontal = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+
+/** Répond à `n` questions de la série en cours (première option, puis « Question suivante »). */
+export async function repondre(page, zone, n, total = 5) {
+  for (let i = 1; i <= n; i++) {
+    await expect(zone.getByText(`Question ${i} sur ${total}`)).toBeVisible();
+    await cocherBonne(zone);
+    await zone.getByRole('button', { name: 'Vérifier' }).click();
+    await zone.getByRole('button', { name: i < total ? 'Question suivante' : 'Voir le résumé' }).click();
+  }
+}
+/** Nombre d'opérations `answer` du journal et leurs sujets. */
+export const reponsesJournal = (page) => page.evaluate(async () => { const { journal } = await window.kxApp; return journal.ops.filter((o) => o.type === 'answer').map((o) => o.subject); });
+
+/** Coche la bonne option du jeu de démonstration (la question « Question N » a pour bonne réponse l'option de rang (N - 1) mod 3). */
+export async function cocherBonne(zone) {
+  const q = await zone.locator('legend.question').textContent();
+  const n = Number(/Question (\d+)/.exec(q)[1]);
+  await zone.getByRole('radio', { name: 'Option ' + 'ABC'[(n - 1) % 3] }).check();
+}
