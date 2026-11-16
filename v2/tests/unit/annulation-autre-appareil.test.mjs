@@ -162,3 +162,13 @@ test('la révocation n’est pas neutralisée par une coupure et ne touche pas u
   assert.deepEqual(A.j.view.erase, { [o2]: e2.subject });
   assert.equal(derive(A.j.ops).acc.eras.find((e) => e.id === e1.subject).revokedBy, A.j.dev);
 });
+
+test('une coupure qui LISTE l’opération erase.revoke ne la neutralise pas (undo-restore)', async () => {
+  const { A, obj } = await trio();
+  const { op: era } = await A.j.erase([obj]);
+  const { op: rev } = await A.j.record('erase.revoke', era.subject, {});
+  assert.deepEqual(A.j.view.erase, {});
+  await A.j.undoRestore([rev.op, era.op]);
+  assert.deepEqual(A.j.view.erase, {}, 'la révocation (et l’effacement) restent appliqués : jamais levés par effet de bord');
+  assert.equal(derive(A.j.ops).acc.eras.find((e) => e.id === era.subject).cancelled, true);
+});

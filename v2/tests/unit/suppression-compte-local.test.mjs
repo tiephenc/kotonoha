@@ -237,3 +237,13 @@ test('terminer : un registre des effacements non vide reste en dernier ; la proc
   const r = await terminer({ remote: A.remote, account: 'a', indexedDB: idb, storage: fakeStorage() });
   assert.equal(r.done, true); assert.equal(server.admin.eraseLots(uid).size, 0);
 });
+
+test('terminer : des lots ou objets qui réapparaissent (écriture concurrente) arrêtent la procédure avant le compte d’authentification', async () => {
+  const { server, uid, A } = await compte();
+  server.advance(D_MS + M_MS + 60_000);
+  const remote = { ...A.remote, listDocIds: async (c) => (c === 'lots' ? ['lot:reste'] : A.remote.listDocIds(c)) };
+  const idb = fakeIdb([dbName('x')]);
+  const r = await terminer({ remote, account: 'x', indexedDB: idb, storage: fakeStorage() });
+  assert.equal(r.done, false); assert.equal(r.etape, 'serveur');
+  assert.equal(server.admin.authDeleted(uid), false); assert.deepEqual(idb.asked, []);
+});
