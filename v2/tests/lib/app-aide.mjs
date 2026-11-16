@@ -25,7 +25,8 @@ export async function ouvrir(page, essai = null, hash = '') {
       import { demarrer } from './src/ui/app/coquille.js';
       const o = { retryAuto: ${essai.retryAuto === true} };
       ${essai.account ? `o.account = ${JSON.stringify(essai.account)};` : ''}
-      ${essai.demo ? `const demoItems = ${ITEMS_DEMO}; o.itemsExercices = demoItems; o.itemsRevision = () => [1, 2, 3, 4, 5].flatMap((n) => demoItems({ numero: n }))${essai.statutRevision ? `.map((i) => ({ ...i, statut: ${JSON.stringify(essai.statutRevision)} }))` : ''};` : ''}
+      ${essai.demo ? `const demoItems = ${ITEMS_DEMO}; o.itemsExercices = demoItems; o.itemsPositionnement = () => ['grammaire', 'vocabulaire', 'lecture'].flatMap((c, k) => Array.from({ length: 3 }, (_, i) => ({ id: 'pos:' + c + ':' + i, competence: c, statut: 'verifie', source: 'demo', question: '[Démonstration] Question ' + (k * 3 + i + 1) + ' : quelle option est la bonne ?', options: ['Option A', 'Option B', 'Option C'], reponse: i % 3, explication: '[Démonstration]' })));
+      o.itemsRevision = () => [1, 2, 3, 4, 5].flatMap((n) => demoItems({ numero: n }))${essai.statutRevision ? `.map((i) => ({ ...i, statut: ${JSON.stringify(essai.statutRevision)} }))` : ''};` : ''}
       ${essai.avance ? `o.maintenant = () => Date.now() + ${Number(essai.avance)} * 864e5;` : ''}
       ${essai.remote ? `const appel = (m) => async (...a) => { const r = await window.kxRemote(m, a); if (r.e) throw Object.assign(new Error(r.e.message), { code: r.e.code }); return r.v; };
       o.remote = Object.fromEntries(['createLot', 'getLot', 'listLots', 'listLotIds', 'createObj', 'getObj'].map((m) => [m, appel(m)]));` : ''}
