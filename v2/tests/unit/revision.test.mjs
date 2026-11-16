@@ -32,6 +32,7 @@ test('un élément répondu aujourd’hui n’est pas dû : état vide avec sa p
   assert.equal(tard.etat, 'a-reviser'); assert.equal(tard.file.length, 1);
   assert.equal(tard.file[0].facette, 'V-LEC');
   assert.equal(tard.file[0].item.id, 'd:2');            // jamais le même item deux fois de suite (banque de deux items)
+  for (let g = 0; g < 30; g++) assert.equal(preparerRevision({ derived: j.derived, banque, maintenant: T0 + 60 * JOUR, graine: g }).file[0].item.id, 'd:2', `graine ${g}`);   // quel que soit l'ordre de la banque
   assert.equal(tard.minutes, 1);
 });
 
