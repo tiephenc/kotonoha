@@ -21,7 +21,8 @@ export const ITEMS_DEMO = `(l) => Array.from({ length: 8 }, (_, i) => ({ id: 'de
 export async function ouvrir(page, essai = null, hash = '') {
   await page.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => r.abort());
   if (essai) {
-    const script = `<script type="module">
+    // Le point d'entrée de test est un FICHIER (pas de script inline) : la politique de sécurité du contenu de index.html reste celle de la production.
+    const corps = `
       import { demarrer } from './src/ui/app/coquille.js';
       ${essai.verifie ? `import { poolComplet } from './src/core/exercices.js';` : ''}
       const o = { retryAuto: ${essai.retryAuto === true} };
@@ -34,8 +35,9 @@ export async function ouvrir(page, essai = null, hash = '') {
       o.remote = Object.fromEntries(['createLot', 'getLot', 'listLots', 'listLotIds', 'createObj', 'getObj'].map((m) => [m, appel(m)]));` : ''}
       window.kxApp = demarrer(o);
       window.kxApp.catch((e) => { document.documentElement.dataset.pret = 'erreur'; console.error(e); });
-    </script>`;
-    await page.route(ORIGINE + '/v2/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: INDEX.replace(AMORCE, script) }));
+    `;
+    await page.route(ORIGINE + '/v2/essai-amorce.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: corps }));
+    await page.route(ORIGINE + '/v2/index.html', (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: INDEX.replace(AMORCE, '<script type="module" src="essai-amorce.js"></script>') }));
   }
   await page.goto('/v2/index.html' + hash);
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
