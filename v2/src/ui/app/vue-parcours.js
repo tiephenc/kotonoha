@@ -39,7 +39,8 @@ export function vueAccueil(ctx) {
     zoneReprise, zoneBilan,
     h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
       h('ul', {}, h('li', {}, 'Les exercices : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant.'),
-        h('li', {}, 'Les niveaux N3 et N2, les révisions espacées et les examens blancs.'),
+        h('li', {}, 'Les révisions : l’écran existe, mais il n’a rien à proposer tant qu’aucun exercice n’est disponible, donc rien n’y est encore planifié.'),
+        h('li', {}, 'Les niveaux N3 et N2 et les examens blancs.'),
         h('li', {}, 'La connexion à un compte : votre travail reste sur cet appareil.'))));
   return { titre: 'Accueil', element: racine, maj: rendre };
 }

@@ -42,6 +42,11 @@ export function creerSession(items) {
       return { juste: choix === q.reponse, bonne: q.reponse, explication: q.explication };
     },
     suivante() { if (reponses.length <= i) throw new Error('répondez avant de continuer'); i++; },
+    /** Résumé des seules questions répondues (arrêt volontaire d'une série). */
+    resumePartiel() {
+      const detail = items.slice(0, reponses.length).map((q, k) => ({ id: q.id, juste: reponses[k] === q.reponse, choix: reponses[k] }));
+      return { total: detail.length, justes: detail.filter((d) => d.juste).length, detail };
+    },
     resume() {
       const detail = items.map((q, k) => ({ id: q.id, juste: reponses[k] === q.reponse, choix: reponses[k] ?? null }));
       return { total: items.length, justes: detail.filter((d) => d.juste).length, detail };

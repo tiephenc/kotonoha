@@ -1,16 +1,17 @@
 // KOTONOHA 2.0 · routage par `location.hash` (PH-4, PREM-1). Domaine pur : aucune lecture du DOM.
-// Vues : accueil, parcours, leçon (N4 seulement), réglages. Tout le reste est « introuvable » : pas de lien mort.
+// Vues : accueil, parcours, leçon (N4 seulement), révisions, réglages. Tout le reste est « introuvable » : pas de lien mort.
 
 export const NIVEAU_PREM1 = 'N4';
 export const NB_LECONS_PREM1 = 55;
 
-/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'reglages'|'introuvable', numero?: number}} */
+/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'reglages'|'introuvable', numero?: number}} */
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
   const p = h.split('/');
   if (p.length === 1 && p[0] === 'parcours') return { vue: 'parcours' };
   if (p.length === 1 && p[0] === 'reglages') return { vue: 'reglages' };
+  if (p.length === 1 && p[0] === 'revision') return { vue: p[0] };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
     if (numero <= NB_LECONS_PREM1) return { vue: 'lecon', numero };
@@ -24,6 +25,7 @@ export function hashPour(vue, numero) {
     case 'accueil': return '#/';
     case 'parcours': return '#/parcours';
     case 'reglages': return '#/reglages';
+    case 'revision': return '#/revision';
     case 'lecon': return `#/lecon/${numero}`;
     default: throw new RangeError(`vue inconnue : ${vue}`);
   }
@@ -31,3 +33,5 @@ export function hashPour(vue, numero) {
 
 /** Entrée de navigation principale à marquer comme courante. */
 export const entreeCourante = (r) => (r.vue === 'lecon' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue);
+/** Vues qui ne dépendent pas du catalogue des leçons : elles s'affichent même s'il charge ou échoue. */
+export const SANS_CATALOGUE = Object.freeze(['reglages', 'revision', 'introuvable']);

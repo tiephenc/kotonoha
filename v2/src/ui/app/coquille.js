@@ -6,7 +6,7 @@ import { createSync } from '../../infra/sync.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { backupJournal } from '../../infra/backup.js';
 import { MANIFESTE } from '../../core/catalogue.js';
-import { analyser, entreeCourante } from './routeur.js';
+import { analyser, entreeCourante, SANS_CATALOGUE } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
 import { lirePref } from '../../app/etude.js';
 import { h, fr } from './dom.js';
@@ -15,6 +15,7 @@ import { chargerValidation } from './validation.js';
 import { vueAccueil, vueParcours } from './vue-parcours.js';
 import { vueLecon } from './vue-lecon.js';
 import { vueReglages } from './vue-reglages.js';
+import { vueRevision } from './vue-revision.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -32,15 +33,15 @@ async function chargerModules(f = globalThis.fetch) {
 
 /**
  * Démarre l'application.
- * @param {{remote?: any, account?: string|null, retryAuto?: boolean, itemsExercices?: ((lecon: any) => any[])|null}} [o]
+ * @param {{remote?: any, account?: string|null, retryAuto?: boolean, itemsExercices?: ((lecon: any) => any[])|null, itemsRevision?: (() => any[])|null, maintenant?: (() => number)|null}} [o]
  *   `remote` : port distant de synchronisation (aucun par défaut : « sur cet appareil uniquement »).
- *   `itemsExercices` : RÉSERVÉ AUX TESTS (jeu de démonstration) ; l'application réelle ne le fournit jamais.
+ *   `itemsExercices`, `itemsRevision`, `maintenant` : RÉSERVÉS AUX TESTS (jeu de démonstration, horloge) ; l'application réelle ne les fournit jamais.
  */
-export async function demarrer({ remote = null, account = null, retryAuto = true, itemsExercices = null } = {}) {
+export async function demarrer({ remote = null, account = null, retryAuto = true, itemsExercices = null, itemsRevision = null, maintenant = null } = {}) {
   const html = document.documentElement, vue = $('vue');
   const KDS = window.KDS;
   if (!KDS?.sync) throw new Error('design system absent');
-  const ctx = { KDS, itemsExercices, cat: null, modules: null, journal: null, validation: { de: () => 'extrait sans contrôle de contenu' } };
+  const ctx = { KDS, itemsExercices, itemsRevision, maintenant: maintenant ?? (() => Date.now()), cat: null, modules: null, journal: null, validation: { de: () => 'extrait sans contrôle de contenu' } };
 
   // ——— Contexte sécurisé (comme diagnostic.html) ———
   if (!globalThis.isSecureContext || !globalThis.crypto?.subtle) {
@@ -61,7 +62,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
 
   // ——— Journal ———
   let journal;
-  try { journal = await openLocal({ account }); } catch (e) {
+  try { journal = await openLocal({ account, now: ctx.maintenant }); } catch (e) {
     vue.replaceChildren(h('h1', { tabindex: '-1' }, 'Ouverture impossible'),
       note({ type: 'erreur', texte: `Le stockage local du navigateur n’a pas pu être ouvert${NB}: ${e.message}. Rien n’a été modifié.` }),
       h('p', {}, h('button', { type: 'button', class: 'btn btn-principal', on: { click: () => location.reload() } }, 'Réessayer')));
@@ -163,12 +164,13 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     let v;
     if (r.vue === 'introuvable') v = introuvable();
     else if (r.vue === 'reglages') v = vueReglages(ctx);
+    else if (r.vue === 'revision') v = vueRevision(ctx);
     else if (cat.statut === 'chargement') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
-    vue.setAttribute('aria-busy', String(cat.statut === 'chargement' && r.vue !== 'reglages' && r.vue !== 'introuvable'));
+    vue.setAttribute('aria-busy', String(cat.statut === 'chargement' && !SANS_CATALOGUE.includes(r.vue)));
     document.title = `${v.titre} · KOTONOHA`;
     const cur = entreeCourante(r);
     for (const a of nav) { if (a.dataset.vue === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
