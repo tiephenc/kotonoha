@@ -131,7 +131,7 @@ test('R5 instantané : l’état dérivé depuis un instantané égale le recalc
   assert.ok(inc, 'instantané utilisable');
   assert.equal(await viewHash(inc.view), await viewHash(full.view));
   assert.deepEqual(inc.view.erase, {});
-  assert.equal(RULES, 2);
+  assert.equal(RULES, 3);
   const { id, hash, ...body } = snap;
   const { hashOf } = await import('../../src/core/canon.js');
   const oldBody = { ...body, rules: 1 };
@@ -139,12 +139,14 @@ test('R5 instantané : l’état dérivé depuis un instantané égale le recalc
   assert.equal(await deriveFrom(old, a.j.ops), null, 'règles 1 : recalcul complet');
 });
 
-test('R5 un second effacement forgé sous le même identifiant n’étend pas l’ensemble et ne survit pas à l’annulation', async () => {
+test('R5 un second effacement sous le même identifiant s’ajoute au premier (union, ANO-016) et ne survit pas à l’annulation', async () => {
   const a = await withDoc();
   const other = (await a.j.revise(a.j.newDocId(), 'autre texte')).obj.id;
   const { op: era } = await a.j.erase([a.obj]);
   await a.j.record('erase', era.subject, { objs: [a.obj, other] }); // même identifiant, liste plus longue
-  assert.equal(a.j.view.erase[other], undefined, 'l’ensemble est fixé par le premier');
+  assert.equal(a.j.view.erase[other], era.subject, 'union : une opération concurrente ne fait disparaître aucun objet du premier effacement ; l’objet ajouté est masqué (sens sûr)');
+  assert.equal(a.j.view.erase[a.obj], era.subject);
+  assert.deepEqual(a.j.pendingErases().map((p) => p.objs), [[a.obj, other].sort()], 'écrite ici (journal.write local) : la marque d’origine locale porte l’union de ce que CET appareil a écrit');
   await a.j.cancelErase(era.subject);
   assert.deepEqual(a.j.view.erase, {});
 });

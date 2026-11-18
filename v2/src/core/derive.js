@@ -6,8 +6,9 @@ import { canonical, clone, hashOf, hashRounded } from './canon.js';
 import { newId } from './ids.js';
 
 /** Version des règles de dérivation (08 §11) : tout changement impose un recalcul complet.
- * 2 : annulation locale d'un effacement en préparation (`erase.cancel`, 08 §19.16, R5). */
-export const RULES = 2;
+ * 2 : annulation locale d'un effacement en préparation (`erase.cancel`, 08 §19.16, R5).
+ * 3 : deux `erase` de même sujet s'ajoutent (union des objets, ANO-016) au lieu de se remplacer ; `eras[].devs`. */
+export const RULES = 3;
 
 /** Accumulateur vide. Les états d'apprentissage (`learn`) sont provisoires : FSRS relève de PH-3.
  * `eras` : effacements dans l'ordre total, avec leur auteur et leur annulation éventuelle. */
@@ -95,15 +96,24 @@ function fold(acc, o) {
     case 'doc.rev': doc(acc, o.subject).revs[p.obj.id] = { parent: p.parent, h: p.obj.h, op: o.op, t: o.t }; break;
     case 'trash': doc(acc, o.subject).trash.push(o.op); break;
     case 'untrash': doc(acc, o.subject).untrash.push(...p.trash); break;
-    case 'erase': // un seul effacement par objet : celui qui le désigne en premier
-      if (acc.eras.some((e) => e.id === o.subject)) break; // même identifiant d'effacement déjà vu : sans effet
-      acc.eras.push({ id: o.subject, dev: o.dev, objs: [...p.objs], cancelled: false });
+    case 'erase': { // un seul effacement par objet : celui qui le désigne en premier
+      // Même sujet déjà vu : UNION (ANO-016). L'ordre total ne doit pas laisser une opération forgée, d'un HLC antérieur,
+      // faire disparaître les objets d'une autre : les objets s'ajoutent, quel que soit l'ordre, et les auteurs aussi.
+      const same = acc.eras.find((e) => e.id === o.subject);
+      if (same) {
+        if (same.cancelled) break; // annulé : un ajout tardif ne ressuscite rien
+        if (!same.devs.includes(o.dev)) same.devs = [...same.devs, o.dev].sort();
+        for (const id of p.objs) if (!same.objs.includes(id)) { same.objs.push(id); if (!acc.erase[id]) acc.erase[id] = o.subject; }
+        break;
+      }
+      acc.eras.push({ id: o.subject, dev: o.dev, devs: [o.dev], objs: [...p.objs], cancelled: false });
       for (const id of p.objs) if (!acc.erase[id]) acc.erase[id] = o.subject;
       break;
+    }
     case 'erase.cancel': // E2 → E0 (08 §19.16) : seul l'appareil auteur annule ; sinon sans effet
     case 'erase.revoke': { // E3 → E0 constaté par un autre appareil (après `unerase/`) : tout appareil du compte
       const e = acc.eras.find((x) => x.id === o.subject);
-      if (!e || e.cancelled || (o.type === 'erase.cancel' && e.dev !== o.dev)) break;
+      if (!e || e.cancelled || (o.type === 'erase.cancel' && !e.devs.includes(o.dev))) break;
       e.cancelled = true;
       if (o.type === 'erase.revoke') e.revokedBy = o.dev; // constaté ailleurs : le serveur le confirme avant que les textes ne repartent
       for (const id of e.objs) {

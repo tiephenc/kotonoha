@@ -7,7 +7,8 @@ import { makeOp, readOp, categoryOf, MAX_CUT_OPS } from '../core/ops.js';
 import { derive, deriveFrom, makeSnapshot, viewHash } from '../core/derive.js';
 import { makeObject, objectValid } from '../core/objects.js';
 import { exclusif } from '../infra/verrou.js';
-import { effKey, refusAnnulationLocale } from '../infra/effacement-etat.js';
+import { canonical } from '../core/canon.js';
+import { effKey, refusAnnulationLocale, EFF, LOC, locKey, REJ, rejKey } from '../infra/effacement-etat.js';
 export { makeObject, objectValid } from '../core/objects.js';
 
 const SNAPS_KEPT = 5;
@@ -22,6 +23,9 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   const listeners = new Set();
   const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [] };
   let ops = [], d = null, hash = '';
+  /** Marques d'origine locale (`eff:l:`) et rejets (`eff:rej:`), relus du magasin à chaque chargement (ANO-016, correctif n° 2). */
+  let locals = new Map(), rejs = new Map();
+  const isClaim = (o) => o.type === 'erase.cancel' || o.type === 'erase.revoke';
 
   const emit = (type, detail) => { for (const f of listeners) f({ type, detail }); };
 
@@ -42,11 +46,72 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     const snaps = (await store.listSnaps()).sort((a, b) => b.t - a.t);
     let r = null;
     for (const s of snaps) { r = await deriveFrom(s, ops); if (r) break; }
+    await loadLocal();
     d = derive(ops);
     hash = await viewHash(d.view);
     return { fromSnapshot: !!r, snapshotAgrees: r ? (await viewHash(r.view)) === hash : null };
   }
+  /**
+   * Marques d'origine locale et rejets. Rattrapage d'une base antérieure à la marque : toute `erase` portant le `dev` de cet
+   * appareil et sans marque en reçoit une ; elle n'est annulée que si l'état LOCAL le prouve (enregistrement `annule` /
+   * `annule-local`, ou annulation du même `dev` présente dans la file d'envoi ou dans un lot envoyé par cet appareil, donc
+   * écrite ici). En cas de doute : masquée.
+   */
+  async function loadLocal() {
+    locals = new Map((await store.listMeta(LOC)).map((l) => [l.id, l]));
+    const mine = ops.filter((o) => o.type === 'erase' && o.dev === dev && !locals.has(o.subject));
+    if (mine.length) {
+      const recs = new Map((await store.listMeta(EFF)).map((r) => [r.id, r]));
+      const sent = new Set([...(await store.pendingIds()), ...(await store.listMeta('lot:')).flatMap((r) => r?.ops || [])]);
+      for (const o of mine) {
+        if (locals.has(o.subject)) continue;
+        const objs = [...new Set(ops.filter((x) => x.type === 'erase' && x.dev === dev && x.subject === o.subject).flatMap((x) => x.payload.objs))].sort();
+        const lifted = ['annule', 'annule-local'].includes(recs.get(o.subject)?.status) || ops.some((c) => c.type === 'erase.cancel' && c.subject === o.subject && c.dev === dev && sent.has(c.op));
+        const m = { id: o.subject, objs, cancelled: lifted };
+        try { await store.setMeta(locKey(o.subject), m); } catch { /* lecture seule : la marque reste en mémoire, rattrapée au prochain chargement */ }
+        locals.set(o.subject, m);
+      }
+    }
+    rejs = new Map((await store.listMeta(REJ)).map((r) => [r.op, r]));
+    status.usurped = [...rejs.values()].sort((a, b) => a.at - b.at || (a.op < b.op ? -1 : 1)).map((r) => ({ op: r.op, type: r.type, subject: r.subject, at: r.at }));
+  }
   const started = await load();
+
+  /** Marque d'origine locale écrite AVANT l'opération `erase` de cet appareil (dans `write`, jamais dans `receive`). */
+  async function noteLocalErases(batch) {
+    for (const o of batch) {
+      if (o.type !== 'erase' || o.dev !== dev) continue;
+      const cur = locals.get(o.subject) || await store.getMeta(locKey(o.subject));
+      const objs = [...new Set([...(cur?.objs || []), ...o.payload.objs])].sort();
+      if (cur && canonical(cur.objs) === canonical(objs)) { locals.set(o.subject, cur); continue; }
+      const m = { id: o.subject, objs, cancelled: !!cur?.cancelled };
+      await store.setMeta(locKey(o.subject), m); locals.set(o.subject, m);
+    }
+  }
+
+  /**
+   * Écarte les annulations (`erase.cancel`, `erase.revoke`) qui prétendent venir de CET appareil sans être, À L'IDENTIQUE, dans
+   * son journal local : le `dev` d'une opération reçue ou restaurée n'est qu'une déclaration. Retour : `{kept, rejected}`.
+   * @param {any[]} list opérations déjà validées (`readOp`)
+   */
+  async function screenClaims(list) {
+    if (!list.some((o) => isClaim(o) && o.dev === dev)) return { kept: list, rejected: [] };
+    const have = new Map((await store.allOps()).map((r) => [r?.op, canonical(r)]));
+    const rejected = list.filter((o) => isClaim(o) && o.dev === dev && have.get(o.op) !== canonical(o));
+    if (!rejected.length) return { kept: list, rejected };
+    const drop = new Set(rejected.map((o) => o.op));
+    return { kept: list.filter((o) => !drop.has(o.op)), rejected };
+  }
+  /** Trace durable des rejets (méta du magasin) ; la liste `status.usurped` est relue de là. */
+  async function noteRejected(rejected) {
+    for (const o of rejected) {
+      if (rejs.has(o.op)) continue;
+      const r = { id: o.op, op: o.op, type: o.type, subject: o.subject, at: now(), resumed: false };
+      await store.setMeta(rejKey(o.op), r); rejs.set(o.op, r);
+    }
+    status.usurped = [...rejs.values()].sort((a, b) => a.at - b.at || (a.op < b.op ? -1 : 1)).map((r) => ({ op: r.op, type: r.type, subject: r.subject, at: r.at }));
+    emit('operation-usurpee', { ops: rejected.map((o) => o.op) });
+  }
 
   async function refresh() { d = derive(ops); hash = await viewHash(d.view); emit('change', { n: ops.length }); }
 
@@ -63,6 +128,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     objs = await refuseDetruits(objs);
     const batch = [...status.buffer, ...newOps], batchObjs = [...status.bufferObjs, ...objs];
     try {
+      await noteLocalErases(batch);
       await store.appendOps(batch, batchObjs);
     } catch (e) {
       status.buffer = batch; status.bufferObjs = batchObjs; status.exported = false; status.lastError = { code: e.code || e.name || 'erreur', message: String(e.message || e) };
@@ -134,28 +200,18 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     /**
      * Opérations reçues d'un autre appareil (PH-2) ou d'un échange de test : validées, jamais mises en file.
      * ANO-016 : une annulation d'effacement (`erase.cancel`, `erase.revoke`) qui prétend venir de CET appareil (`dev` = le nôtre)
-     * sans être déjà dans notre journal n'a pas pu être écrite ici : l'identifiant d'appareil d'une opération reçue n'est qu'une
-     * déclaration (les règles du serveur n'inspectent ni `dev` ni le corps d'un lot). Elle est REJETÉE, signalée (`status.usurped`,
-     * événement `operation-usurpee`) et jamais stockée : seul le journal local, ou une confirmation du serveur (`unerase/`), peut
-     * lever un masquage de l'auteur. Retour : `{rejected}`, les identifiants rejetés.
+     * sans être déjà dans notre journal, À L'IDENTIQUE (identifiant ET contenu canonique), n'a pas pu être écrite ici : le `dev` d'une
+     * opération reçue n'est qu'une déclaration (les règles du serveur n'inspectent ni `dev` ni le corps d'un lot). Elle est REJETÉE,
+     * tracée durablement (`eff:rej:`, `status.usurped`, événement `operation-usurpee`) et jamais stockée. Défense en profondeur : la
+     * décision d'envoi d'un texte effacé ne repose PAS sur ce rejet mais sur la marque d'origine locale (`eff:l:`). Retour : `{rejected}`.
      */
     async receive(list, objs = []) {
-      let valid = list.map(readOp);
-      const claims = valid.filter((o) => (o.type === 'erase.cancel' || o.type === 'erase.revoke') && o.dev === dev);
-      const rejected = [];
-      if (claims.length) {
-        const have = new Set((await store.allOps()).map((r) => r?.op));
-        for (const o of claims) if (!have.has(o.op)) rejected.push(o);
-        if (rejected.length) {
-          const drop = new Set(rejected.map((o) => o.op));
-          valid = valid.filter((o) => !drop.has(o.op));
-          status.usurped = [...status.usurped, ...rejected.map((o) => ({ op: o.op, type: o.type, subject: o.subject, at: now() }))];
-          emit('operation-usurpee', { ops: rejected.map((o) => o.op) });
-        }
-      }
-      objs = await refuseDetruits(objs); await store.appendOps(valid, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' });
+      const { kept, rejected } = await screenClaims(list.map(readOp));
+      if (rejected.length) await noteRejected(rejected);
+      objs = await refuseDetruits(objs); await store.appendOps(kept, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' });
       return { rejected: rejected.map((o) => o.op) };
     },
+    screenClaims, noteRejected,
     /** Aucune nouvelle activité tant que le tampon n'est ni enregistré ni exporté (08 §10.7). */
     canStartActivity: () => !status.readOnly && (status.buffer.length === 0 || status.exported),
     async retry() { return status.buffer.length ? write([]) : true; },
@@ -176,7 +232,25 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     /** Effacement définitif demandé : état E2 en local (masqué, rien n'est détruit). E3 et E4 relèvent de PH-2. */
     async erase(objIds) { if (status.readOnly) { const e = new Error('lecture seule : rechargez la page'); e.code = 'read-only'; throw e; } await beforeRisky?.('avant-effacement', { excludeObjs: objIds }); return record('erase', newId('ku', 'era', now()), { objs: objIds }); },
     /** Effacements en préparation (E2) créés sur cet appareil, annulables localement. */
-    pendingErases: () => d.acc.eras.filter((e) => !e.cancelled && e.dev === dev).map((e) => ({ id: e.id, objs: [...e.objs] })),
+    pendingErases: () => [...locals.values()].filter((l) => !l.cancelled && d.acc.eras.some((e) => e.id === l.id)).map((l) => ({ id: l.id, objs: [...l.objs] })),
+    /**
+     * Effacements de cet appareil SUSPENDUS : une annulation prétendant venir d'ici a été rejetée (usurpation, ou annulation légitime
+     * absente d'une base restaurée plus ancienne) ; le lot n'est ni figé ni envoyé tant que l'apprenant n'a pas tranché
+     * (`cancelErase` ou `resumeErase`). Les textes restent masqués.
+     */
+    async suspendedErases() {
+      const recs = new Set((await store.listMeta(EFF)).map((r) => r.id));
+      return [...locals.values()].filter((l) => !l.cancelled && !recs.has(l.id) && [...rejs.values()].some((r) => r.subject === l.id && !r.resumed)).map((l) => l.id).sort();
+    },
+    /** L'apprenant reprend un effacement suspendu : les rejets qui le concernent ne le suspendent plus (rien n'est levé du masquage). */
+    async resumeErase(eraseId) {
+      for (const r of [...rejs.values()].filter((x) => x.subject === eraseId && !x.resumed)) { const m = { ...r, resumed: true }; await store.setMeta(rejKey(r.op), m); rejs.set(r.op, m); }
+    },
+    /** Le serveur a confirmé `unerase/` (effacement.js) : la marque d'origine locale cesse de masquer. */
+    async confirmCancelled(eraseId) {
+      const l = locals.get(eraseId);
+      if (l && !l.cancelled) { const m = { ...l, cancelled: true }; await store.setMeta(locKey(eraseId), m); locals.set(eraseId, m); }
+    },
     /**
      * Annulation locale d'un effacement en préparation (E2 → E0, 08 §19.16 ; R5). Rien n'est supprimé :
      * l'annulation s'ajoute au journal, l'effacement y reste, et la copie « avant-effacement » est gardée.
@@ -192,13 +266,15 @@ export async function openJournal({ store, account = null, now = () => Date.now(
       return exclusif(store, async () => {
         await load(); // autre onglet : annulation ou lot figé entre-temps
         const e = d.acc.eras.find((x) => x.id === eraseId); // lecture seule : refusée par op(), comme toute écriture
+        const loc = locals.get(eraseId); // marque d'origine locale : seule preuve que CET appareil est l'auteur
         if (!e) fail('unknown-erase', `effacement inconnu : ${eraseId}`);
-        if (e.cancelled) fail('already-cancelled', 'cet effacement est déjà annulé');
-        if (e.dev !== dev) fail('not-author', 'seul l’appareil qui a demandé l’effacement peut l’annuler ici');
+        if (loc ? loc.cancelled : e.cancelled) fail('already-cancelled', 'cet effacement est déjà annulé');
+        if (!loc) fail('not-author', 'seul l’appareil qui a demandé l’effacement peut l’annuler ici');
         const rec = await store.getMeta(effKey(eraseId));
         const refus = refusAnnulationLocale(rec);
         if (refus) fail(refus.code, refus.message);
         const o = op('erase.cancel', eraseId, {}); // refusée en lecture seule, avant toute écriture
+        const lifted = { ...loc, cancelled: true }; await store.setMeta(locKey(eraseId), lifted); locals.set(eraseId, lifted); // annulation LOCALE : la seule qui lève le masquage (avec `unerase/`)
         if (rec && rec.status === 'fige') await store.setMeta(effKey(eraseId), { ...rec, status: 'annule-local' }); // lot figé jamais envoyé : abandonné
         return { op: o, saved: await write([o]) };
       });

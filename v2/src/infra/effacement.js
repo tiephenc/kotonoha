@@ -22,7 +22,7 @@
 //    une annulation faite par un autre appareil que l'auteur n'est pas une opération du journal ;
 //  - lecture complète (et non incrémentale) des lots, annulations et marqueurs à chaque cycle.
 import { exclusif } from './verrou.js';
-import { D_MS, M_MS, EFF, effKey, ACTIFS, dateTerme, maskedFromStore } from './effacement-etat.js';
+import { D_MS, M_MS, EFF, effKey, ACTIFS, dateTerme, maskedFromStore, maskedByLocal, LOC } from './effacement-etat.js';
 import { purgeErasedBackups } from './backup.js';
 
 const MISSING = 'sync:objets-manquants'; // même clé que MOD-11 : objets à récupérer à la prochaine réception
@@ -47,14 +47,16 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   /** Un lot par effacement en préparation, identifiant et liste enregistrés AVANT tout envoi. Sous verrou. */
   async function freeze() {
     await journal.reload(); // une annulation faite par un autre onglet entre-temps est vue ici
-    const masked = await maskedFromStore(store);
+    const masked = await maskedFromStore(store, undefined, { local: false }); // la marque d'origine locale de CET effacement ne doit pas le refuser lui-même
+    const suspended = new Set(await journal.suspendedErases());
     let n = 0;
-    // Effacements de cet appareil encore en préparation, ET ceux que le journal dit révoqués par un autre appareil sans que le
-    // serveur l'ait confirmé : sans enregistrement local, ils sont figés puis envoyés. Une révocation forgée n'annule donc rien ;
-    // une révocation légitime se heurte à `unerase/` (lot refusé, annulation constatée par sendLot).
-    const mine = journal.derived.acc.eras.filter((e) => e.dev === journal.dev && e.cancelled && e.revokedBy).map((e) => ({ id: e.id, objs: [...e.objs] }));
-    for (const p of [...journal.pendingErases(), ...mine]) {
+    // Effacements de cet appareil encore en préparation d'après la MARQUE D'ORIGINE LOCALE (`pendingErases`), jamais d'après les
+    // annulations reçues : une annulation ou une révocation forgée n'annule rien ; une révocation légitime se heurte à `unerase/`
+    // (lot refusé, annulation constatée par sendLot). Un effacement SUSPENDU (une annulation prétendant venir de cet appareil a été
+    // rejetée : usurpation, ou annulation légitime absente d'une base plus ancienne) n'est pas figé : l'apprenant tranche.
+    for (const p of journal.pendingErases()) {
       if (await getRec(p.id)) continue;
+      if (suspended.has(p.id)) continue;
       // Un objet déjà masqué par un autre effacement actif n'entre pas dans un nouveau lot (08 §19.16).
       const objs = p.objs.filter((id) => !masked.has(id)).sort();
       if (!objs.length) { await putRec({ id: p.id, objs: [...p.objs].sort(), status: 'refuse', why: 'deja-efface', dev: journal.dev }); continue; }
@@ -122,6 +124,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
    * l'effacement n'est pas (ou plus) actif au journal ; reprenable : rejouée à chaque cycle pour les enregistrements `annule`.
    */
   async function publierAnnulation(rec) {
+    await journal.confirmCancelled(rec.id); // `unerase/` constaté : la marque d'origine locale cesse de masquer
     const era = journal.derived.acc.eras.find((x) => x.id === rec.id && !x.cancelled);
     if (era) await journal.record(era.dev === journal.dev ? 'erase.cancel' : 'erase.revoke', rec.id, {});
   }
@@ -295,6 +298,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     const recs = new Map((await allRecs()).map((r) => [r.id, r])), out = new Set(await store.erasedIds?.() || []);
     for (const e of journal.derived.acc.eras) if (!e.cancelled && recs.get(e.id)?.status !== 'annule') for (const id of e.objs) out.add(id);
     for (const r of recs.values()) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+    for (const id of await maskedByLocal(store, { recs: [...recs.values()] })) out.add(id); // marque d'origine locale : indépendante du journal
     return out;
   }
 
@@ -307,6 +311,11 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     if (best.phase === 'E0' && journal.derived.acc.eras.some((e) => !e.cancelled && e.objs.includes(objId))) {
       const e = journal.derived.acc.eras.find((x) => !x.cancelled && x.objs.includes(objId));
       if ((await getRec(e.id))?.status !== 'annule') best = { phase: 'E2', sub: 'prepare', eraseId: e.id };
+    }
+    if (best.phase === 'E0') { // marque d'origine locale : un journal trompé ne rend pas l'objet visible
+      const lifted = new Set((await allRecs()).filter((r) => r.status === 'annule' || r.status === 'annule-local').map((r) => r.id));
+      const l = (await store.listMeta(LOC)).find((x) => !x.cancelled && !lifted.has(x.id) && x.objs.includes(objId));
+      if (l) best = { phase: 'E2', sub: 'prepare', eraseId: l.id };
     }
     return best;
   }
