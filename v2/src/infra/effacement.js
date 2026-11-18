@@ -58,7 +58,9 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       if (await getRec(p.id)) continue;
       if (suspended.has(p.id)) continue;
       // Un objet déjà masqué par un autre effacement actif n'entre pas dans un nouveau lot (08 §19.16).
-      const objs = p.objs.filter((id) => !masked.has(id)).sort();
+      // Objets d'une marque d'avant le n° 4 dont aucune `erase` de cet appareil n'est prouvée locale (`unproven`) : jamais figés ni envoyés.
+      const objs = p.objs.filter((id) => !masked.has(id) && !(p.unproven || []).includes(id)).sort();
+      if (!objs.length && p.unproven?.length) continue; // rien de prouvé : les objets restent masqués par la marque
       if (!objs.length) { await putRec({ id: p.id, objs: [...p.objs].sort(), status: 'refuse', why: 'deja-efface', dev: journal.dev }); continue; }
       await putRec({ id: p.id, objs, status: 'fige', tentative: false, dev: journal.dev });
       n++;
@@ -115,9 +117,13 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     // ANO-016 correctif n° 3 : un `unerase/` que CET appareil auteur n'a pas demandé (`requested`, écrit par `annuler`) peut venir d'un
     // tiers du compte : l'état devient `annule` + `distant`, SANS lever la marque locale, publier d'annulation ni redemander les
     // objets. Seule la confirmation de l'apprenant (`confirmerAnnulationDistante`) ou sa propre demande les libère.
-    const loc = await store.getMeta(locKey(rec.id));
-    if (loc && !loc.cancelled && !rec.requested) {
-      return putRec({ ...rec, status: 'annule', wantUnerase: false, distant: true, confirmed: false });
+    // N° 4 : de même un effacement au `dev` de CET appareil SANS marque (transfert, lot ou sauvegarde forgés) : à confirmer, jamais publié
+    // ni renvoyé seul. La liste enregistrée vient de la marque locale (ou, à défaut, de l'opération `erase`), jamais de `rec.objs`.
+    // Une demande d'avant le n° 3 (`wantUnerase` sans `requested`) est une demande de cet appareil.
+    const loc = await store.getMeta(locKey(rec.id)), voulue = rec.requested || rec.wantUnerase;
+    const propre = !loc && journal.derived.acc.eras.find((x) => x.id === rec.id && x.dev === journal.dev);
+    if (!voulue && ((loc && !loc.cancelled) || propre)) {
+      return putRec({ ...rec, status: 'annule', wantUnerase: false, distant: true, confirmed: false, objs: [...(loc ? loc.objs : propre.objs)].sort() });
     }
     rec = await putRec({ ...rec, status: 'annule', wantUnerase: false });
     await publierAnnulation(rec);
@@ -177,8 +183,8 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     for (const era of journal.derived.acc.eras) {
       if (era.cancelled || have.has(era.id) || !unerased.has(era.id)) continue;
       const loc = await store.getMeta(locKey(era.id)); // effacement écrit ICI, `unerase/` non demandé ici : à confirmer (n° 3)
-      const distant = !!loc && !loc.cancelled;
-      have.set(era.id, await putRec({ id: era.id, objs: [...(distant ? loc.objs : era.objs)].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev, ...(distant ? { distant: true, confirmed: false } : {}) }));
+      const distant = (!!loc && !loc.cancelled) || (!loc && era.dev === journal.dev); // sans marque, un effacement à notre `dev` n'est pas prouvé nôtre (n° 4)
+      have.set(era.id, await putRec({ id: era.id, objs: [...(loc && distant ? loc.objs : era.objs)].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev, ...(distant ? { distant: true, confirmed: false } : {}) }));
     }
     for (const r of have.values()) if (r.status === 'annule') await publierAnnulation(r); // `publierAnnulation` ignore une annulation à distance non confirmée
   }
@@ -243,6 +249,10 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     for (const lot of lots) {
       let rec = byId.get(lot.id);
       if (!rec) { // lot inconnu du journal (autre appareil, ou jeton volé) : il fait autorité (08 §19.16)
+        // N° 4 : sauf si cet appareil détient une marque d'origine locale pour cet identifiant et que le lot n'en porte pas EXACTEMENT les
+        // objets (hors objets non prouvés) : lot forgé, non adopté (ni marqueurs ni destruction), signalé.
+        const loc = await store.getMeta(locKey(lot.id));
+        if (loc && !sameSet(lot.objIds, loc.objs.filter((id) => !(loc.unproven || []).includes(id)))) { anomaly('lot-different', { lot: lot.id }); continue; }
         rec = await putRec({ id: lot.id, objs: [...lot.objIds].sort(), status: 'lot', createdAt: lot.createdAt, foreign: true });
         byId.set(lot.id, rec);
       } else if (rec.status === 'fige' || rec.status === 'refuse') {
