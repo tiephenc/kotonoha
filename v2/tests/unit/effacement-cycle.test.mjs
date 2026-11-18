@@ -166,7 +166,9 @@ test('E3 : annulation par unerase/ avant T ; l’auteur publie ensuite son annul
   assert.equal((await B.er.masque()).has(obj), false);
   assert.equal(B.j.ops.filter((o) => o.type === 'erase.cancel').length, 0, 'B n’est pas l’auteur : pas d’annulation d’auteur');
   assert.equal(B.j.ops.filter((o) => o.type === 'erase.revoke').length, 1, 'B publie une révocation (annulation-autre-appareil.test.mjs)');
-  await A.cycle(); // A lit unerase/ : sa propre annulation entre au journal, après l'acceptation
+  await A.cycle(); // A lit unerase/ : annulation à distance, À CONFIRMER sur A (ANO-016 n° 3)
+  assert.equal((await A.er.decrire(era.subject)).sub, 'annule-a-distance');
+  await A.er.confirmerAnnulationDistante(era.subject); // confirmée : sa propre annulation entre au journal, après l'acceptation
   assert.equal((await A.er.decrire(era.subject)).phase, 'E0');
   assert.equal(A.j.ops.filter((o) => o.type === 'erase.cancel').length, 1);
   await A.cycle(); await B.cycle(); await A.cycle();
@@ -283,6 +285,7 @@ test('concurrence, deux appareils : unerase/ posé avant le lot, puis lot avant 
     await A.sync.cycle(); await B.sync.cycle(); // l'opération erase atteint B ; le lot n'existe pas
     await B.remote.createUnerase(era.subject); // client de B (modifié) : permis par les règles, lot absent
     await A.er.cycle();
+    assert.equal((await A.er.decrire(era.subject)).sub, 'annule-a-distance'); await A.er.confirmerAnnulationDistante(era.subject); // ANO-016 n° 3
     assert.equal(server.admin.eraseLots(uid).size, 0, 'le lot refusé par les règles n’existe pas');
     assert.equal((await A.er.decrire(era.subject)).phase, 'E0');
     assert.equal(A.j.ops.filter((o) => o.type === 'erase.cancel').length, 1);

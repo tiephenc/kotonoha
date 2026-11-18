@@ -146,7 +146,7 @@ test('révocation légitime et révocation forgée du même effacement : la seul
   await B.sync.cycle(); await A.sync.cycle();
   assert.ok((await maskedFromStore(A.store, A.j)).has(obj));
   await B.remote.createUnerase(era.subject); // le serveur tranche
-  await A.er.cycle();
+  await A.er.cycle(); await A.er.confirmerAnnulationDistante(era.subject); // ANO-016 n° 3 : l'auteur confirme sur son appareil
   assert.equal((await maskedFromStore(A.store, A.j)).has(obj), false);
   assert.equal((await A.er.decrire(era.subject)).phase, 'E0');
   assert.ok(server.admin.unerase(uid).has(era.subject));
@@ -175,7 +175,7 @@ test('rejeu d’un lot ancien contenant erase après l’annulation : l’efface
   const { server, uid, A, B, obj, doc: d } = await pair();
   const { op: era } = await A.j.erase([obj]); await A.cycle(); await B.cycle();
   const anciens = [...server.admin.lots(uid).values()];
-  await B.er.annuler(era.subject); await B.cycle(); await A.cycle();
+  await B.er.annuler(era.subject); await B.cycle(); await A.cycle(); await A.er.confirmerAnnulationDistante(era.subject);
   assert.deepEqual(A.j.view.docs[d].heads, [obj]);
   assert.ok(anciens.length >= 1);
   const s2 = createSync({ journal: A.j, remote: A.remote }); await s2.pull({ full: true }); // relecture complète : les anciens lots reviennent

@@ -52,7 +52,7 @@ test('E3 : B annule, B publie erase.revoke ; A (auteur) et C convergent sans éc
   assert.deepEqual(kinds(B.j), ['erase.revoke'], 'B publie une révocation, pas une annulation d’auteur');
   assert.deepEqual(heads(B.j, d), [obj], 'vue de B : visible');
   await B.cycle();
-  await A.cycle(); await C.cycle(); await A.cycle(); await B.cycle();
+  await A.cycle(); await C.cycle(); await A.cycle(); await B.cycle(); await A.er.confirmerAnnulationDistante(era.subject); // ANO-016 n° 3 : l'auteur confirme
   for (const x of [A, B, C]) { assert.deepEqual(kinds(x.j), ['erase.revoke'], 'une seule annulation au journal'); assert.deepEqual(heads(x.j, d), [obj]); assert.equal((await x.er.decrire(era.subject)).phase, 'E0'); }
   assert.equal(A.j.hash, B.j.hash); assert.equal(B.j.hash, C.j.hash);
   assert.deepEqual(A.j.pendingErases(), []);
@@ -147,7 +147,7 @@ test('unerase/ posé avant que le lot existe : B inscrit l’annulation et publi
   assert.equal(server.admin.eraseLots(uid).size, 0);
   assert.equal((await B.store.getMeta(effKey(era.subject))).status, 'annule');
   assert.deepEqual(kinds(B.j), ['erase.revoke']);
-  await A.cycle();
+  await A.cycle(); await A.er.confirmerAnnulationDistante(era.subject); // ANO-016 n° 3
   assert.equal((await A.er.decrire(era.subject)).phase, 'E0');
   assert.equal(server.admin.eraseLots(uid).size, 0, 'le lot refusé par les règles n’existe toujours pas');
 });
