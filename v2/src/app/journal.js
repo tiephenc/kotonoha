@@ -21,11 +21,14 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   if (!dev) { dev = newId('dev', undefined, now()); await store.setMeta('dev', dev); }
   const clock = new Clock([0, 0], now);
   const listeners = new Set();
-  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [] };
+  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [], foreignErases: [] };
   let ops = [], d = null, hash = '';
   /** Marques d'origine locale (`eff:l:`) et rejets (`eff:rej:`), relus du magasin à chaque chargement (ANO-016, correctif n° 2). */
   let locals = new Map(), rejs = new Map();
   const isClaim = (o) => o.type === 'erase.cancel' || o.type === 'erase.revoke';
+  /** Opérations créées ICI par `op()` (donc par `record`) : seules celles-là peuvent poser une marque d'origine locale (ni réception, ni restauration, ni transfert entre onglets). */
+  const created = new WeakSet();
+  const MIGRE = 'eff:l-migre'; // drapeau durable : le rattrapage d'une base antérieure à la marque ne s'exécute qu'UNE fois
 
   const emit = (type, detail) => { for (const f of listeners) f({ type, detail }); };
 
@@ -52,26 +55,31 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     return { fromSnapshot: !!r, snapshotAgrees: r ? (await viewHash(r.view)) === hash : null };
   }
   /**
-   * Marques d'origine locale et rejets. Rattrapage d'une base antérieure à la marque : toute `erase` portant le `dev` de cet
-   * appareil et sans marque en reçoit une ; elle n'est annulée que si l'état LOCAL le prouve (enregistrement `annule` /
-   * `annule-local`, ou annulation du même `dev` présente dans la file d'envoi ou dans un lot envoyé par cet appareil, donc
-   * écrite ici). En cas de doute : masquée.
+   * Marques d'origine locale et rejets. Rattrapage d'une base antérieure à la marque, UNE SEULE FOIS (drapeau durable `eff:l-migre`) :
+   * une `erase` portant le `dev` de cet appareil et sans marque en reçoit une SEULEMENT si elle est prouvée locale (présente dans
+   * la file d'envoi ou dans un lot envoyé par cet appareil, `lot:`.ops) ; elle n'est annulée que si l'état LOCAL le prouve
+   * (enregistrement `annule` / `annule-local`, ou annulation du même `dev` présente dans la file ou un lot envoyé). Toute autre
+   * `erase` au `dev` de cet appareil sans marque (reçue, restaurée) est ÉTRANGÈRE : jamais adoptée, signalée (`status.foreignErases`).
    */
   async function loadLocal() {
     locals = new Map((await store.listMeta(LOC)).map((l) => [l.id, l]));
     const mine = ops.filter((o) => o.type === 'erase' && o.dev === dev && !locals.has(o.subject));
-    if (mine.length) {
+    if (!(await store.getMeta(MIGRE))) {
+      if (mine.length) {
       const recs = new Map((await store.listMeta(EFF)).map((r) => [r.id, r]));
       const sent = new Set([...(await store.pendingIds()), ...(await store.listMeta('lot:')).flatMap((r) => r?.ops || [])]);
       for (const o of mine) {
-        if (locals.has(o.subject)) continue;
-        const objs = [...new Set(ops.filter((x) => x.type === 'erase' && x.dev === dev && x.subject === o.subject).flatMap((x) => x.payload.objs))].sort();
+        if (locals.has(o.subject) || !sent.has(o.op)) continue; // non prouvée locale : étrangère
+        const objs = [...new Set(ops.filter((x) => x.type === 'erase' && x.dev === dev && x.subject === o.subject && sent.has(x.op)).flatMap((x) => x.payload.objs))].sort();
         const lifted = ['annule', 'annule-local'].includes(recs.get(o.subject)?.status) || ops.some((c) => c.type === 'erase.cancel' && c.subject === o.subject && c.dev === dev && sent.has(c.op));
         const m = { id: o.subject, objs, cancelled: lifted };
         try { await store.setMeta(locKey(o.subject), m); } catch { /* lecture seule : la marque reste en mémoire, rattrapée au prochain chargement */ }
         locals.set(o.subject, m);
       }
+      }
+      try { await store.setMeta(MIGRE, true); } catch { /* lecture seule : refait au prochain chargement */ }
     }
+    status.foreignErases = ops.filter((o) => o.type === 'erase' && o.dev === dev && (!locals.has(o.subject) || o.payload.objs.some((id) => !locals.get(o.subject).objs.includes(id)))).map((o) => ({ op: o.op, subject: o.subject }));
     rejs = new Map((await store.listMeta(REJ)).map((r) => [r.op, r]));
     status.usurped = [...rejs.values()].sort((a, b) => a.at - b.at || (a.op < b.op ? -1 : 1)).map((r) => ({ op: r.op, type: r.type, subject: r.subject, at: r.at }));
   }
@@ -80,11 +88,11 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   /** Marque d'origine locale écrite AVANT l'opération `erase` de cet appareil (dans `write`, jamais dans `receive`). */
   async function noteLocalErases(batch) {
     for (const o of batch) {
-      if (o.type !== 'erase' || o.dev !== dev) continue;
+      if (o.type !== 'erase' || o.dev !== dev || !created.has(o)) continue; // ni restauration ni transfert : seule une opération créée ici par op()
       const cur = locals.get(o.subject) || await store.getMeta(locKey(o.subject));
       const objs = [...new Set([...(cur?.objs || []), ...o.payload.objs])].sort();
       if (cur && canonical(cur.objs) === canonical(objs)) { locals.set(o.subject, cur); continue; }
-      const m = { id: o.subject, objs, cancelled: !!cur?.cancelled };
+      const m = { id: o.subject, objs, cancelled: !!cur?.cancelled, ...(cur?.resumed ? { resumed: true } : {}) };
       await store.setMeta(locKey(o.subject), m); locals.set(o.subject, m);
     }
   }
@@ -98,6 +106,18 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     if (!list.some((o) => isClaim(o) && o.dev === dev)) return { kept: list, rejected: [] };
     const have = new Map((await store.allOps()).map((r) => [r?.op, canonical(r)]));
     const rejected = list.filter((o) => isClaim(o) && o.dev === dev && have.get(o.op) !== canonical(o));
+    if (!rejected.length) return { kept: list, rejected };
+    const drop = new Set(rejected.map((o) => o.op));
+    return { kept: list.filter((o) => !drop.has(o.op)), rejected };
+  }
+  /**
+   * Écarte les `erase` qui portent le `dev` de CET appareil sans être, À L'IDENTIQUE, dans son journal (restauration) : une opération
+   * ne peut être écrite ici que par `op()` ; le `dev` d'une sauvegarde n'est qu'une déclaration. Retour : `{kept, rejected}`.
+   */
+  async function screenOwnErases(list) {
+    if (!list.some((o) => o.type === 'erase' && o.dev === dev)) return { kept: list, rejected: [] };
+    const have = new Map((await store.allOps()).map((r) => [r?.op, canonical(r)]));
+    const rejected = list.filter((o) => o.type === 'erase' && o.dev === dev && have.get(o.op) !== canonical(o));
     if (!rejected.length) return { kept: list, rejected };
     const drop = new Set(rejected.map((o) => o.op));
     return { kept: list.filter((o) => !drop.has(o.op)), rejected };
@@ -146,7 +166,8 @@ export async function openJournal({ store, account = null, now = () => Date.now(
 
   function op(type, subject, payload, origin = 'v2') {
     if (status.readOnly) { const e = new Error('lecture seule : rechargez la page'); e.code = 'read-only'; throw e; }
-    return makeOp({ type, subject, payload, dev, hlc: clock.tick(), t: now(), origin, tu: clock.frozen || undefined });
+    const o = makeOp({ type, subject, payload, dev, hlc: clock.tick(), t: now(), origin, tu: clock.frozen || undefined });
+    created.add(o); return o;
   }
 
   /** Commande générique : une action = une opération, écrite dans une transaction. */
@@ -211,7 +232,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
       objs = await refuseDetruits(objs); await store.appendOps(kept, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' });
       return { rejected: rejected.map((o) => o.op) };
     },
-    screenClaims, noteRejected,
+    screenClaims, screenOwnErases, noteRejected,
     /** Aucune nouvelle activité tant que le tampon n'est ni enregistré ni exporté (08 §10.7). */
     canStartActivity: () => !status.readOnly && (status.buffer.length === 0 || status.exported),
     async retry() { return status.buffer.length ? write([]) : true; },
@@ -240,10 +261,12 @@ export async function openJournal({ store, account = null, now = () => Date.now(
      */
     async suspendedErases() {
       const recs = new Set((await store.listMeta(EFF)).map((r) => r.id));
-      return [...locals.values()].filter((l) => !l.cancelled && !recs.has(l.id) && [...rejs.values()].some((r) => r.subject === l.id && !r.resumed)).map((l) => l.id).sort();
+      return [...locals.values()].filter((l) => !l.cancelled && !recs.has(l.id) && !l.resumed && [...rejs.values()].some((r) => r.subject === l.id && !r.resumed && (r.type === 'erase.cancel' || r.type === 'erase.revoke'))).map((l) => l.id).sort();
     },
     /** L'apprenant reprend un effacement suspendu : les rejets qui le concernent ne le suspendent plus (rien n'est levé du masquage). */
     async resumeErase(eraseId) {
+      const l = locals.get(eraseId); // mémorisé dans la marque : aucun rejet ultérieur sur ce sujet ne suspend plus (D4)
+      if (l && !l.resumed) { const m = { ...l, resumed: true }; await store.setMeta(locKey(eraseId), m); locals.set(eraseId, m); }
       for (const r of [...rejs.values()].filter((x) => x.subject === eraseId && !x.resumed)) { const m = { ...r, resumed: true }; await store.setMeta(rejKey(r.op), m); rejs.set(r.op, m); }
     },
     /** Le serveur a confirmé `unerase/` (effacement.js) : la marque d'origine locale cesse de masquer. */
