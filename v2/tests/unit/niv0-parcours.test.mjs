@@ -8,6 +8,7 @@ import { chargerBloques } from '../../src/core/bloques.js';
 import { controlerKana, controlerMots, mesurerBanqueMots, kanaVersHepburn, graphiesEquivalentes, kanaEquivalents } from '../../tools/niv0/controle.mjs';
 import { banqueKana, banqueMots, ciblesMots, motsDesPaires } from '../../src/core/niv0-items.js';
 import { controlerBanque } from '../../src/core/banque-items.js';
+import { genererBanque } from '../../src/core/banque-items.js';
 import { selectionner } from '../../src/core/selection-evaluation.js';
 
 const lire = (p) => readFileSync(new URL(`../../donnees/${p}`, import.meta.url), 'utf8');
@@ -15,6 +16,8 @@ const DOC = JSON.parse(lire('niv0/kana.json')), MOTS = JSON.parse(lire('niv0/mot
 const BLOQUES = await chargerBloques(lire('identifiants-bloques-1890.tsv'));
 const cp = (o) => structuredClone(o);
 const echecsK = (d) => Object.entries(controlerKana(d, BLOQUES).controles).filter(([, c]) => !c.ok).map(([n]) => n);
+const ecartsK = (d, nom = 'parcours-ordre-groupes') => controlerKana(d, BLOQUES).controles[nom].ecarts.join(' | ');
+const ecartsM = (m, nom) => controlerMots(m, DOC, BLOQUES).controles[nom].ecarts.join(' | ');
 const echecsM = (m, d = DOC) => Object.entries(controlerMots(m, d, BLOQUES).controles).filter(([, c]) => !c.ok).map(([n]) => n);
 const ent = (d, c) => d.entrees.find((e) => e.caractere === c);
 
@@ -69,24 +72,24 @@ test('identifiants : AUCUN identifiant niv0: existant n’a changé (235 identif
 
 // ——— Mutants des gardes de l'ordre et des groupes ———
 test('mutant : séquence de plus de 5 signes → parcours-ordre-groupes', () => {
-  const d = cp(DOC); const g0 = d.parcours.groupes[2]; for (const e of d.entrees.filter((x) => x.groupe === d.parcours.groupes[3].id)) e.groupe = g0.id;
-  assert.ok(echecsK(d).includes('parcours-ordre-groupes'));
+  const d = cp(DOC); const g0 = d.parcours.groupes[2]; for (const e of d.entrees.filter((x) => x.groupe === d.parcours.groupes[4].id)) e.groupe = g0.id;   // か き く + さ し す
+  assert.match(ecartsK(d), /6 signes/);
 });
 test('mutant : deux confondables (シ, ツ) dans la même séquence → parcours-ordre-groupes', () => {
-  const d = cp(DOC); const shi = ent(d, 'シ'), tsu = ent(d, 'ツ'); tsu.groupe = shi.groupe; assert.ok(echecsK(d).includes('parcours-ordre-groupes'));
+  const d = cp(DOC); const shi = ent(d, 'シ'), tsu = ent(d, 'ツ'); tsu.groupe = shi.groupe; assert.match(ecartsK(d), /signes confondables ensemble/);
 });
 test('mutant : ordre dupliqué, ou trou dans l’ordre → parcours-ordre-groupes', () => {
   const d = cp(DOC); ent(d, 'い').ordre = ent(d, 'あ').ordre; assert.ok(echecsK(d).includes('parcours-ordre-groupes'));
   const e = cp(DOC); e.entrees.find((x) => x.ordre === 227).ordre = 300; assert.ok(echecsK(e).includes('parcours-ordre-groupes'));
 });
 test('mutant : katakana avant sa paire hiragana, dakuten avant son signe de base → parcours-ordre-groupes', () => {
-  const d = cp(DOC); const a = ent(d, 'あ'), A = ent(d, 'ア'); [a.ordre, A.ordre] = [A.ordre, a.ordre]; assert.ok(echecsK(d).includes('parcours-ordre-groupes'));
-  const e = cp(DOC); const ka = ent(e, 'か'), ga = ent(e, 'が'); [ka.ordre, ga.ordre] = [ga.ordre, ka.ordre]; assert.ok(echecsK(e).includes('parcours-ordre-groupes'));
+  const d = cp(DOC); const a = ent(d, 'あ'), A = ent(d, 'ア'); [a.ordre, A.ordre] = [A.ordre, a.ordre]; assert.match(ecartsK(d), /katakana présenté avant ou sans sa paire hiragana/);
+  const e = cp(DOC); const ka = ent(e, 'か'), ga = ent(e, 'が'); [ka.ordre, ga.ordre] = [ga.ordre, ka.ordre]; assert.match(ecartsK(e), /dakuten ou handakuten avant son signe de base/);
 });
 test('mutant : ordre proposé rompu (yōon avant dakuten, っ avant les yōon), parcours non marqué [Hyp] → parcours-ordre-groupes', () => {
-  const d = cp(DOC); const kya = ent(d, 'きゃ'), ga = ent(d, 'が'); [kya.ordre, ga.ordre] = [ga.ordre, kya.ordre]; assert.ok(echecsK(d).includes('parcours-ordre-groupes'));
-  const e = cp(DOC); e.parcours.note = 'ordre'; assert.ok(echecsK(e).includes('parcours-ordre-groupes'));
-  const f = cp(DOC); ent(f, 'ぢゃ').parcours = true; assert.ok(echecsK(f).includes('parcours-ordre-groupes'));
+  const d = cp(DOC); const kya = ent(d, 'きゃ'), ga = ent(d, 'が'); [kya.ordre, ga.ordre] = [ga.ordre, kya.ordre]; assert.match(ecartsK(d), /« petit ya yu yo » doit précéder « yōon »/);
+  const e = cp(DOC); e.parcours.note = 'ordre'; assert.match(ecartsK(e), /non marqué/);
+  const f = cp(DOC); ent(f, 'ぢゃ').parcours = true; assert.match(ecartsK(f), /hors parcours/);
 });
 test('mutant : type allongement non déclaré, lectures d’AC-2 non résolues, di donné pour du Kunrei → types-schema, incertains-ac2, variantes-systemes', () => {
   const d = cp(DOC); delete d.types.allongement; assert.ok(echecsK(d).includes('types-schema'));
@@ -116,7 +119,8 @@ test('paires minimales : 15 paires (30 mots), nouveau, hors-niveau, chacune « �
 });
 
 test('mutant : paire non minimale, romanisation sans macron, graphies équivalentes oubliées → paires-minimales, romanisation-hepburn', () => {
-  const m = cp(MOTS); m.paires[0].mots[1].romanisation = 'kitto'; assert.ok(echecsM(m).includes('paires-minimales'));
+  const m = cp(MOTS); m.paires[0].mots[1].romanisation = 'kitto'; assert.match(ecartsM(m, 'paires-minimales'), /ne diffère pas seulement/);
+  const k = cp(MOTS); k.paires[0].mots[0].romanisation = 'kote'; k.paires[0].mots[1].romanisation = 'kotte'; assert.deepEqual(echecsM(k), ['romanisation-hepburn']); assert.match(ecartsM(k, 'romanisation-hepburn'), /se romanise/);   // paire encore minimale, romanisation fausse
   const n = cp(MOTS); n.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].romanisation = 'toori'; assert.ok(echecsM(n).includes('romanisation-hepburn'));
   const o = cp(MOTS); o.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].equivalentes = ['toori']; assert.ok(echecsM(o).includes('romanisation-hepburn'));
   const q = cp(MOTS); q.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].kanaEquivalents = []; assert.ok(echecsM(q).includes('romanisation-hepburn'));
@@ -162,9 +166,26 @@ test('mutant items : une autre graphie correcte glissée parmi les distracteurs 
   const l = banqueMots(m, 'lecture', { graine: 'm' }).find((i) => i.extra.cible === toori.id), k = banqueMots(m, 'kana', { graine: 'm' }).find((i) => i.extra.cible === toori.id);
   assert.ok(!l.options.includes('toori') && !l.options.includes('touri')); assert.equal(l.options.filter((o) => o === 'tōri').length, 1);
   assert.ok(!k.options.includes('とうり')); assert.equal(k.options.filter((o) => o === 'とおり').length, 1);
+  for (let g = 0; g < 40; g++) {
+    const a = banqueMots(m, 'lecture', { graine: `g${g}` }).find((i) => i.extra.cible === toori.id), b = banqueMots(m, 'kana', { graine: `g${g}` }).find((i) => i.extra.cible === toori.id);
+    assert.ok(!a.options.includes('toori') && !a.options.includes('touri') && !b.options.includes('とうり'), `graine g${g}`);
+    assert.equal(a.options.filter((o) => o === 'tōri').length, 1); assert.equal(b.options.filter((o) => o === 'とおり').length, 1);
+  }
   assert.equal(mesurerBanqueMots(m).lecture.ok, true);
   // les cibles ne portent jamais l'autre graphie dans leurs candidats
   for (const c of ciblesMots(m, 'lecture').filter((x) => x.extra.cible === toori.id)) for (const pal of c.candidats) assert.ok(!pal.valeurs.includes('toori'));
+});
+test('mutant items : la paire minimale reste toujours une option, même absente des listes de voisins', () => {
+  const m = cp(MOTS);
+  for (const p of m.paires) p.mots.forEach((w, i) => { const q = p.mots[1 - i]; w.distracteursLecture = w.distracteursLecture.filter((x) => x !== q.romanisation); w.distracteursKana = w.distracteursKana.filter((x) => x !== q.kana); });
+  for (const g of ['a', 'b', 'c']) for (const sens of ['lecture', 'kana']) for (const it of banqueMots(m, sens, { graine: g })) {
+    const w = motsDesPaires(m).find((x) => x.id === it.extra.cible);
+    assert.ok(it.options.includes(sens === 'lecture' ? w.partenaire.romanisation : w.partenaire.kana), it.id);
+  }
+});
+test('banque générique : une valeur égale à la clé n’est jamais une seconde option', () => {
+  const b = genererBanque({ cibles: [{ id: 'x', enonce: 'e', reponse: 'a', candidats: [{ raison: 'r', valeurs: ['a', 'a', 'b', 'c', 'd'] }] }], graine: 3 });
+  assert.equal(b[0].options.filter((o) => o === 'a').length, 1); assert.equal(b[0].options.length, 4);
 });
 test('items mots : hors-niveau, donc refusés en examen et admis en entraînement hors plafond', () => {
   const items = [...banqueMots(MOTS, 'lecture', { graine: 'x' }), ...banqueMots(MOTS, 'kana', { graine: 'x' })];
