@@ -20,7 +20,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   if (!dev) { dev = newId('dev', undefined, now()); await store.setMeta('dev', dev); }
   const clock = new Clock([0, 0], now);
   const listeners = new Set();
-  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null };
+  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [] };
   let ops = [], d = null, hash = '';
 
   const emit = (type, detail) => { for (const f of listeners) f({ type, detail }); };
@@ -131,8 +131,31 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     record,
     write,
-    /** Opérations reçues d'un autre appareil (PH-2) ou d'un échange de test : validées, jamais mises en file. */
-    async receive(list, objs = []) { const valid = list.map(readOp); objs = await refuseDetruits(objs); await store.appendOps(valid, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' }); },
+    /**
+     * Opérations reçues d'un autre appareil (PH-2) ou d'un échange de test : validées, jamais mises en file.
+     * ANO-016 : une annulation d'effacement (`erase.cancel`, `erase.revoke`) qui prétend venir de CET appareil (`dev` = le nôtre)
+     * sans être déjà dans notre journal n'a pas pu être écrite ici : l'identifiant d'appareil d'une opération reçue n'est qu'une
+     * déclaration (les règles du serveur n'inspectent ni `dev` ni le corps d'un lot). Elle est REJETÉE, signalée (`status.usurped`,
+     * événement `operation-usurpee`) et jamais stockée : seul le journal local, ou une confirmation du serveur (`unerase/`), peut
+     * lever un masquage de l'auteur. Retour : `{rejected}`, les identifiants rejetés.
+     */
+    async receive(list, objs = []) {
+      let valid = list.map(readOp);
+      const claims = valid.filter((o) => (o.type === 'erase.cancel' || o.type === 'erase.revoke') && o.dev === dev);
+      const rejected = [];
+      if (claims.length) {
+        const have = new Set((await store.allOps()).map((r) => r?.op));
+        for (const o of claims) if (!have.has(o.op)) rejected.push(o);
+        if (rejected.length) {
+          const drop = new Set(rejected.map((o) => o.op));
+          valid = valid.filter((o) => !drop.has(o.op));
+          status.usurped = [...status.usurped, ...rejected.map((o) => ({ op: o.op, type: o.type, subject: o.subject, at: now() }))];
+          emit('operation-usurpee', { ops: rejected.map((o) => o.op) });
+        }
+      }
+      objs = await refuseDetruits(objs); await store.appendOps(valid, objs, { queue: false }); await load(); emit('change', { n: ops.length, from: 'reception' });
+      return { rejected: rejected.map((o) => o.op) };
+    },
     /** Aucune nouvelle activité tant que le tampon n'est ni enregistré ni exporté (08 §10.7). */
     canStartActivity: () => !status.readOnly && (status.buffer.length === 0 || status.exported),
     async retry() { return status.buffer.length ? write([]) : true; },

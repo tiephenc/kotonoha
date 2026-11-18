@@ -188,3 +188,28 @@ test('suppression différée du compte dans le navigateur : demande, rechargemen
   for (const m of [server.admin.lots(uid), server.admin.objs(uid), server.admin.eraseLots(uid), server.admin.erased(uid)]) expect(m.size).toBe(0);
   expect(server.admin.deletion(uid)).not.toBeNull();
 });
+
+test('ANO-016 : erase.cancel portant le dev de l’auteur, injecté avant le premier cycle d’effacement (E2) : le texte ne part pas, y compris après un vrai rechargement', async ({ page, baseURL }) => {
+  const { makeOp, SCHEMA } = await import('../../src/core/ops.js'), { lotBody } = await import('../../src/infra/sync.js'), { newId } = await import('../../src/core/ids.js');
+  const server = fakeServer(), uid = `u${uniq()}`, dbA = `kotonoha2-u-eff-${uid}-a`;
+  await bridge(page, server, uid);
+  await ready(page, baseURL); await openDevice(page, dbA);
+  await page.evaluate(() => window.__c()); // première réception faite
+  const { obj, era, dev, hlc, t } = await page.evaluate(async () => {
+    const { obj } = await window.__j.revise(window.__j.newDocId(), 'texte effacé, jamais synchronisé : 秘密');
+    const { op } = await window.__j.erase([obj.id]);
+    return { obj: obj.id, era: op.subject, dev: window.__j.dev, hlc: op.hlc, t: op.t };
+  });
+  expect(server.admin.objs(uid).size).toBe(0);
+  const forged = makeOp({ type: 'erase.cancel', subject: era, payload: {}, dev, hlc: [hlc[0] + 10_000, 0], t: t + 10_000 });
+  const { body, sha256 } = await lotBody([forged]);
+  await server.login(uid).remote.createLot({ id: newId('lot'), dev: 'dev:intrus', schema: SCHEMA, n: 1, sha256, body });
+  await page.evaluate(() => window.__s.cycle()); // réception puis envoi, avant tout cycle d'effacement
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  expect(await page.evaluate(() => window.__j.status.usurped.length)).toBe(1);
+  await reload(page, dbA);
+  await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  expect(server.admin.eraseLots(uid).size).toBe(1);
+  expect(await page.evaluate(async (o) => (await window.__e.masque()).has(o), obj)).toBe(true);
+});
