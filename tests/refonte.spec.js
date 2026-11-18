@@ -88,6 +88,10 @@ test('voyage : points réels, destination débloquée, trajet animé, souvenir, 
   await page.reload();
   await expect(page.locator('.xplace[data-p="kamakura"]')).toHaveClass(/s-seen/);
   expect(await page.evaluate(() => S.x.voyage.poi['kamakura:0'])).toBeTruthy();
+  // ANO-011 : l'ouverture de la carte (.xmapwrap.unfold, animation xunfold de 1 s, rotation 3D en perspective) agrandit
+  // sa boîte affichée pendant l'animation, d'où un dépassement transitoire. On mesure la mise en page une fois
+  // l'animation terminée, après avoir vérifié qu'elle se termine bien (le rognage ne doit pas être durable).
+  await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.animationName === 'xunfold').length), { timeout: 5000 }).toBe(0);
   await noHorizontalOverflow(page);
   expect(errors).toEqual([]);
 });
