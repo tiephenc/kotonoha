@@ -7,11 +7,14 @@
 //     forment un seul compteur, au plus 10 % des items retenus, arrondi vers le bas ; chaque item estimé est
 //     identifié dans le rapport. `verifie` n'est pas compté ; `non-disponible` n'est jamais retenu.
 // 10. `non-disponible` n'est jamais retenu, dans aucun mode.
+// 12. `hors-niveau` (décision D2, 2026-11-18) : TOUJOURS refusé en examen noté ou simulation JLPT ; admis en entraînement,
+//     où il n'est PAS compté comme estimé (le plafond de 10 % et les statuts plafonnés sont inchangés) ; un item
+//     `hors-niveau` qui porte un niveau ou une mention certifiée est écarté dans tous les modes.
 //  6. Le statut est lu dans `item.statut`, jamais déduit du niveau ; un statut inconnu ou fusionné est écarté.
 //
 // Décision du 2026-11-15 (registre 11 §9.5) : `estime-v1` entre dans le plafond. Le plafond et les statuts plafonnés
 // sont fixes : aucune option ne permet d'en retirer un statut ni d'élever la part.
-import { STATUSES, ESTIMATED } from './statut-niveau.js';
+import { STATUSES, ESTIMATED, HORS_NIVEAU } from './statut-niveau.js';
 
 /** Statuts qui alimentent le plafond unique : tous les statuts estimés. */
 export const PLAFONNES = ESTIMATED;
@@ -22,7 +25,9 @@ export const RAISONS = Object.freeze({
   'statut-inconnu': 'statut absent, inconnu ou fusionné avec un niveau : écarté par prudence',
   'non-disponible': 'niveau non établi : jamais introduit dans une évaluation',
   'examen-niveau-estime': 'examen noté : seuls les niveaux vérifiés sont admis',
-  'plafond-atteint': 'entraînement : plafond des contenus estimés atteint',
+  'examen-hors-niveau': 'examen noté ou simulation JLPT : un item hors-niveau est toujours refusé',
+  'hors-niveau-incoherent': 'item hors-niveau portant un niveau JLPT ou une mention certifiée : écarté dans tous les modes',
+  'plafond-atteint':'entraînement : plafond des contenus estimés atteint',
   'non-tire': 'admissible, non tiré (nombre demandé atteint)',
 });
 
@@ -67,6 +72,8 @@ export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
     vus.add(it.id);
     if (!STATUSES.includes(it.statut)) exclure(it, 'statut-inconnu');
     else if (it.statut === 'non-disponible') exclure(it, 'non-disponible');
+    else if (it.statut === HORS_NIVEAU && (it.niveau != null || it.niveauAffiche != null || it.certifie === true)) exclure(it, 'hors-niveau-incoherent');
+    else if (it.statut === HORS_NIVEAU && mode === 'examen') exclure(it, 'examen-hors-niveau');
     else if (mode === 'examen' && it.statut !== 'verifie') exclure(it, 'examen-niveau-estime');
     else admissibles.push(it);
   }
