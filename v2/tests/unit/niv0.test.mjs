@@ -8,6 +8,7 @@ import { chargerBloques } from '../../src/core/bloques.js';
 import { controlerKana, mesurerBanque, EFFECTIFS } from '../../tools/niv0/controle.mjs';
 import { banqueKana, ciblesKana, entreesLisibles } from '../../src/core/niv0-items.js';
 import { controlerBanque } from '../../src/core/banque-items.js';
+import { STATUSES } from '../../src/core/statut-niveau.js';
 
 const lire = (p) => readFileSync(new URL(`../../donnees/${p}`, import.meta.url), 'utf8');
 const DOC = JSON.parse(lire('niv0/kana.json'));
@@ -28,8 +29,8 @@ test('46 + 46 kana de base, dakuten (20), handakuten (5), yōon (36), petits (10
   for (const e of ['hiragana', 'katakana']) { assert.equal(n(e, 'gojuon'), 46); assert.equal(n(e, 'dakuten'), 20); assert.equal(n(e, 'handakuten'), 5); assert.equal(n(e, 'yoon'), 36); assert.equal(n(e, 'petit'), 10); }
   assert.equal(n('katakana', 'allongement'), 1);
 });
-test('hors échelle : aucun niveau N5-N1 attribué, statut hors-niveau proposé, jamais enregistré', () => {
-  assert.equal(DOC.niveau, null); assert.equal(DOC.statutNiveau.registre, false);
+test('hors échelle : aucun niveau N5-N1 attribué, statut hors-niveau adopté (D2) et inscrit au registre', () => {
+  assert.equal(DOC.niveau, null); assert.equal(DOC.statutNiveau.registre, true); assert.ok(STATUSES.includes('hors-niveau'));
   for (const e of DOC.entrees) { assert.equal(e.niveau, null); assert.equal(e.statutNiveau, 'hors-niveau'); assert.equal(e.origine, 'nouveau'); }
   assert.ok(!/N[1-5]/.test(JSON.stringify(DOC.entrees)));
 });
@@ -37,7 +38,7 @@ test('romanisations : points discutables documentés, valeurs Hepburn modifiée,
   const p = (c) => DOC.entrees.find((e) => e.caractere === c);
   assert.deepEqual(['し', 'ち', 'つ', 'ふ', 'を', 'ん'].map((c) => p(c).romanisation), ['shi', 'chi', 'tsu', 'fu', 'o', 'n']);
   assert.deepEqual(p('し').variantes, ['si']); assert.deepEqual(p('を').variantes, ['wo']);
-  assert.equal(p('ぢ').romanisation, 'ji'); assert.equal(p('づ').romanisation, 'zu'); assert.deepEqual(p('ぢ').variantes, ['di']);
+  assert.equal(p('ぢ').romanisation, 'ji'); assert.equal(p('づ').romanisation, 'zu'); assert.deepEqual(p('ぢ').variantes, ['di', 'zi']);
   assert.ok(p('を').secondaire && p('ぢ').secondaire && !p('じ').secondaire && !p('お').secondaire);
   assert.equal(p('っ').romanisation, null); assert.equal(p('ー').romanisation, null);
   const idsPoints = DOC.points.map((x) => x.id); assert.equal(new Set(idsPoints).size, idsPoints.length);
@@ -99,7 +100,7 @@ test('items : aucune cible ambiguë (ぢ, づ, を exclus des clés lecture → 
 });
 test('items : kana sans lecture propre (petits, ー) exclus ; effectifs', () => {
   assert.equal(entreesLisibles(DOC).length, 235 - 21);   // 235 − 10 petits hiragana − 10 petits katakana − ー
-  assert.equal(banqueKana(DOC, 'lecture', { graine: 1 }).length, 214); assert.equal(banqueKana(DOC, 'kana', { graine: 1 }).length, 202);
+  assert.equal(banqueKana(DOC, 'lecture', { graine: 1 }).length, 214 - 6);   // moins ぢゃ, ぢゅ, ぢょ et leurs katakana : hors parcours assert.equal(banqueKana(DOC, 'kana', { graine: 1 }).length, 202);
 });
 test('items : déterministes pour une graine, contrôle §5.7 conforme sur la banque réelle', () => {
   assert.deepEqual(banqueKana(DOC, 'lecture', { graine: 'd' }), banqueKana(DOC, 'lecture', { graine: 'd' }));
