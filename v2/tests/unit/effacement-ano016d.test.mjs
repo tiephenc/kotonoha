@@ -267,8 +267,10 @@ test('Migration : la marque qui s’étend par une nouvelle erase garde ses obje
   const { j2, o2, obj, era } = await marqueNonProuvee(server, uid);
   const r3 = await j2.revise(j2.newDocId(), 'autre'); 
   await j2.record('erase', era.subject, { objs: [r3.obj.id] });
-  assert.deepEqual(j2.status.unprovenMarks, [{ id: era.subject, objs: [o2] }], 'objets non prouvés conservés');
-  assert.ok(obj);
+  const m = await j2.store.getMeta('eff:l:' + era.subject);
+  assert.deepEqual(m.unproven, [o2], 'objets non prouvés conservés dans la marque');
+  assert.ok(m.objs.includes(obj) && m.objs.includes(r3.obj.id));
+  assert.deepEqual(j2.pendingErases().map((p) => p.unproven), [[o2]], 'toujours exclus du figement');
 });
 
 test('Migration : une erase au dev de l’appareil REÇUE (ni file ni lot envoyé) ne prouve pas ses objets', async () => {
