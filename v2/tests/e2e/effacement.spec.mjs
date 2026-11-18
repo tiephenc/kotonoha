@@ -248,3 +248,28 @@ test('ANO-016 (correctif n° 2) : erase concurrente forgée sur le même sujet (
   expect(lots.length).toBe(1);
   expect(lots[0].objIds).toEqual([obj]);
 });
+
+test('ANO-016 (correctif n° 3) : unerase/ posé par un tiers du compte avant le lot : le texte ne part pas, y compris après un vrai rechargement ; seule la confirmation sur l’appareil auteur le renvoie', async ({ page, baseURL }) => {
+  const server = fakeServer(), uid = `u${uniq()}`, dbA = `kotonoha2-u-eff-${uid}-n3`;
+  await bridge(page, server, uid);
+  await ready(page, baseURL); await openDevice(page, dbA);
+  await page.evaluate(() => window.__c());
+  const { obj, era } = await page.evaluate(async () => {
+    const { obj } = await window.__j.revise(window.__j.newDocId(), 'texte effacé, jamais synchronisé : 秘密');
+    const { op } = await window.__j.erase([obj.id]);
+    return { obj: obj.id, era: op.subject };
+  });
+  await page.evaluate(() => window.__s.cycle()); // l'erase est publiée, l'objet retenu
+  await server.login(uid).remote.createUnerase(era); // tiers : jeton volé ou client modifié
+  await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  await reload(page, dbA);
+  await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  expect(await page.evaluate(async () => (await window.__e.annulationsDistantes()).length)).toBe(1);
+  expect(await page.evaluate((e) => window.__e.decrire(e).then((d) => d.sub), era)).toBe('annule-a-distance');
+  expect(await page.evaluate((o) => window.__j.store.allObjs().then((x) => x.some((y) => y.id === o)), obj)).toBe(true);
+  await page.evaluate((e) => window.__e.confirmerAnnulationDistante(e), era);
+  await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
+  expect(server.admin.objs(uid).has(obj)).toBe(true);
+});

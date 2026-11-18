@@ -157,7 +157,7 @@ test('défaut 5 : annulation légitime de l’auteur rejetée (base restaurée p
   await A.cycle();
   assert.equal(server.admin.objs(uid).has(obj), true, 'annulée : le texte est envoyé');
   // Base restaurée d’une copie plus ancienne : mêmes dev, avant l’annulation.
-  const old = memoryStore(); await old.setMeta('dev', A.j.dev); await old.appendOps(oldOps, oldObjs, { queue: false });
+  const old = memoryStore(); await old.setMeta('dev', A.j.dev); await old.appendOps(oldOps, oldObjs, { queue: true }); // base antérieure : ses opérations sont encore dans la file d'envoi (preuve locale, ANO-016 n° 3)
   const A2 = await device(server, uid, 3000, old);
   await A2.cycle(); await A2.cycle();
   assert.equal(server.admin.eraseLots(uid).size, 0, 'EFFACEMENT FIGÉ ET ENVOYÉ EN SILENCE alors que l’auteur l’avait annulé');
@@ -233,7 +233,7 @@ test('migration bis : annulation forgée déjà stockée dans une base antérieu
   const forged = forgedCancel(e1, A.j.dev); // reçue avant le correctif : stockée, jamais écrite ici
   const legit = forgedCancel(e2, A.j.dev);  // écrite ici, dans la file d'envoi
   const vieux = memoryStore(); await vieux.setMeta('dev', A.j.dev);
-  await vieux.appendOps(A.j.ops, await A.j.objects(), { queue: false });
+  await vieux.appendOps(A.j.ops, await A.j.objects(), { queue: true }); // base antérieure : opérations propres encore dans la file (preuve locale, ANO-016 n° 3)
   await vieux.appendOps([legit], [], { queue: true });
   await vieux.appendOps([forged], [], { queue: false });
   const A2 = await device(server, uid, 2000, vieux);
@@ -249,12 +249,13 @@ test('non-régression : cancelErase local légitime et erase.revoke légitime (a
   await A.sync.cycle();
   await C.cycle();
   await C.er.annuler(era.subject); // unerase/ par C
-  await C.cycle(); await A.cycle(); await C.cycle(); await A.cycle();
+  await C.cycle(); await A.cycle(); await C.cycle(); await A.cycle(); await A.er.confirmerAnnulationDistante(era.subject); // ANO-016 n° 3 : confirmation sur l'auteur
   assert.ok(C.j.ops.some((o) => o.type === 'erase.revoke'));
   assert.deepEqual(A.j.pendingErases(), [], 'plus en préparation : le serveur a confirmé unerase/');
   assert.ok(A.j.ops.some((o) => o.type === 'erase.revoke'), 'une révocation d’un AUTRE appareil (dev différent) est reçue, jamais rejetée comme usurpée');
   assert.equal(A.j.status.usurped.length, 0);
   assert.equal((await maskedFromStore(A.store, A.j)).has(obj), false, 'unerase/ confirmé : libéré');
+  await A.cycle();
   assert.equal(server.admin.objs(uid).has(obj), true);
 });
 
