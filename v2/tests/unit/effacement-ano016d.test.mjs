@@ -226,3 +226,65 @@ for (const devKind of ['A', 'autre']) test(`R-1 (non-régression) : sauvegarde f
   assert.equal((await A.j.objects()).some((x) => x.id === o2), true, 'O2 gardé sur A');
   assert.equal(server.admin.objs(uid).has(o2), true, 'O2 gardé sur le serveur');
 });
+
+/** Marque du n° 2 étendue par `o2` (non prouvé) ; la base est rouverte avec le rattrapage unique à refaire. */
+async function marqueNonProuvee(server, uid, { seul = false } = {}) {
+  const A = await device(server, uid);
+  const r2 = await A.j.revise(A.j.newDocId(), 'légitime O2'); const o2 = r2.obj.id;
+  await A.cycle();
+  const r = await A.j.revise(A.j.newDocId(), 'secret'); const obj = r.obj.id;
+  const { op: era } = await A.j.erase([obj]);
+  await A.sync.cycle();
+  const lk = 'eff:l:' + era.subject, m0 = await A.store.getMeta(lk);
+  await A.store.setMeta(lk, { ...m0, objs: seul ? [o2] : [obj, o2].sort() });
+  await A.store.setMeta('eff:l-migre', false);
+  const j2 = await openJournal({ store: A.store, now: () => T0 + 9e6 });
+  return { A, j2, o2, obj, era, lk, er2: createErasure({ journal: j2, remote: A.remote }), sync2: createSync({ journal: j2, remote: A.remote }) };
+}
+
+test('Migration : marque dont TOUS les objets sont non prouvés : jamais figée, aucun lot, objets masqués', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const { A, j2, o2, era, er2, sync2 } = await marqueNonProuvee(server, uid, { seul: true });
+  assert.deepEqual(j2.status.unprovenMarks, [{ id: era.subject, objs: [o2] }]);
+  await sync2.cycle(); await er2.cycle();
+  assert.equal(await rec(A, era.subject), undefined, 'aucun enregistrement : jamais figé');
+  assert.equal(server.admin.eraseLots(uid).has(era.subject), false, 'aucun lot');
+  assert.equal((await er2.masque()).has(o2), true, 'o2 reste masqué');
+});
+
+test('Migration : un lot du serveur sans enregistrement local est comparé aux seuls objets prouvés de la marque', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const { A, o2, obj, era, er2 } = await marqueNonProuvee(server, uid);
+  await server.login(uid).remote.createEraseLot({ id: era.subject, objIds: [obj] });
+  await er2.steps.refresh();
+  const r = await rec(A, era.subject);
+  assert.ok(r && r.status === 'lot', 'lot adopté : mêmes objets prouvés');
+  assert.deepEqual(r.objs, [obj]); assert.ok(!r.objs.includes(o2));
+});
+
+test('Migration : la marque qui s’étend par une nouvelle erase garde ses objets non prouvés', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const { j2, o2, obj, era } = await marqueNonProuvee(server, uid);
+  const r3 = await j2.revise(j2.newDocId(), 'autre'); 
+  await j2.record('erase', era.subject, { objs: [r3.obj.id] });
+  assert.deepEqual(j2.status.unprovenMarks, [{ id: era.subject, objs: [o2] }], 'objets non prouvés conservés');
+  assert.ok(obj);
+});
+
+test('Migration : une erase au dev de l’appareil REÇUE (ni file ni lot envoyé) ne prouve pas ses objets', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const A = await device(server, uid);
+  const r3 = await A.j.revise(A.j.newDocId(), 'tiers O3'); const o3 = r3.obj.id;
+  await A.cycle();
+  const r = await A.j.revise(A.j.newDocId(), 'secret'); const obj = r.obj.id;
+  const { op: era } = await A.j.erase([obj]);
+  await A.sync.cycle();
+  const forged = makeOp({ type: 'erase', subject: era.subject, payload: { objs: [o3] }, dev: A.j.dev, hlc: [era.hlc[0] + 10, 0], t: era.t + 10 });
+  await posterLot(server.login(uid).remote, [forged], A.j.dev);
+  await A.sync.cycle();
+  const lk = 'eff:l:' + era.subject, m0 = await A.store.getMeta(lk);
+  await A.store.setMeta(lk, { ...m0, objs: [obj, o3].sort() }); // marque du n° 2 étendue par l'erase reçue
+  await A.store.setMeta('eff:l-migre', false);
+  const j2 = await openJournal({ store: A.store, now: () => T0 + 9e6 });
+  assert.deepEqual(j2.status.unprovenMarks, [{ id: era.subject, objs: [o3] }]);
+});
