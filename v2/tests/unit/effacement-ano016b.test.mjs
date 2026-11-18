@@ -284,3 +284,14 @@ test('N11 : un effacement d’un AUTRE appareil révoqué par un tiers, sans une
   await A.sync.cycle();
   assert.equal(server.admin.objs(uid).has(obj), false, 'tant que ce poste n’a pas constaté unerase/, le texte reste retenu');
 });
+
+test('U3 : dans un même lot, l’annulation usurpée (dev de l’auteur) est écartée et la révocation d’un autre appareil est reçue', async () => {
+  const { A, C, obj, era, server, uid } = await scenario();
+  const usurpee = forgedCancel(era, A.j.dev), revoc = forgedCancel(era, C.j.dev, 'erase.revoke');
+  const out = await A.j.receive([usurpee, revoc]);
+  assert.deepEqual(out.rejected, [usurpee.op]);
+  assert.ok(A.j.ops.some((o) => o.op === revoc.op), 'la révocation d’un autre appareil est stockée');
+  assert.equal(A.j.ops.some((o) => o.op === usurpee.op), false);
+  await A.sync.cycle(); await A.cycle();
+  assert.equal(server.admin.objs(uid).has(obj), false, 'la révocation non confirmée ne libère pas le texte de l’auteur');
+});
