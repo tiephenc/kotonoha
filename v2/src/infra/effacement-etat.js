@@ -60,13 +60,22 @@ export function refusAnnulationLocale(rec) {
 const LEVEES = Object.freeze(['annule', 'annule-local']);
 
 /**
+ * Annulation constatée sur le serveur mais NON demandée par cet appareil auteur (`distant`, ANO-016 correctif n° 3) : tant que
+ * l'apprenant ne l'a pas confirmée sur cet appareil (`confirmed`), elle ne lève rien : un `unerase/` écrit par un tiers du compte
+ * ne fait jamais partir un texte effacé ici.
+ */
+export const enAttenteDeConfirmation = (r) => r.status === 'annule' && !!r.distant && !r.confirmed;
+/** Ce statut d'enregistrement lève-t-il la marque d'origine locale ? */
+export const leveLaMarque = (r) => LEVEES.includes(r.status) && !enAttenteDeConfirmation(r);
+
+/**
  * Objets masqués par la seule marque d'origine locale : ceux des effacements écrits ici, non annulés localement, sans
  * `unerase/` constaté. Ne lit AUCUNE opération du journal. @param {any} store @param {{recs?: any[]}} [o]
  * @returns {Promise<Set<string>>}
  */
 export async function maskedByLocal(store, { recs } = {}) {
   recs = recs || await store.listMeta(EFF);
-  const lifted = new Set(recs.filter((r) => LEVEES.includes(r.status)).map((r) => r.id)), out = new Set();
+  const lifted = new Set(recs.filter(leveLaMarque).map((r) => r.id)), out = new Set();
   for (const l of await store.listMeta(LOC)) if (!l.cancelled && !lifted.has(l.id)) for (const id of l.objs) out.add(id);
   return out;
 }
@@ -83,7 +92,7 @@ export async function maskedFromStore(store, journal, { local = true } = {}) {
   for (const r of recs) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
   if (local) for (const id of await maskedByLocal(store, { recs })) out.add(id);
   if (journal) {
-    const confirmed = new Set(recs.filter((r) => r.status === 'annule').map((r) => r.id));
+    const confirmed = new Set(recs.filter((r) => r.status === 'annule' && !enAttenteDeConfirmation(r)).map((r) => r.id));
     for (const e of journal.derived.acc.eras) if (e.revokedBy && !confirmed.has(e.id)) for (const id of e.objs) out.add(id);
   }
   return out;

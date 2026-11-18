@@ -22,7 +22,7 @@
 //    une annulation faite par un autre appareil que l'auteur n'est pas une opération du journal ;
 //  - lecture complète (et non incrémentale) des lots, annulations et marqueurs à chaque cycle.
 import { exclusif } from './verrou.js';
-import { D_MS, M_MS, EFF, effKey, ACTIFS, dateTerme, maskedFromStore, maskedByLocal, LOC } from './effacement-etat.js';
+import { D_MS, M_MS, EFF, effKey, ACTIFS, dateTerme, maskedFromStore, maskedByLocal, LOC, locKey, enAttenteDeConfirmation, leveLaMarque } from './effacement-etat.js';
 import { purgeErasedBackups } from './backup.js';
 
 const MISSING = 'sync:objets-manquants'; // même clé que MOD-11 : objets à récupérer à la prochaine réception
@@ -112,10 +112,47 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
 
   /** Effacement annulé côté serveur : retour en E0 ; l'auteur publie son annulation au journal ; les objets sont redemandés. */
   async function annulerChezSoi(rec) {
+    // ANO-016 correctif n° 3 : un `unerase/` que CET appareil auteur n'a pas demandé (`requested`, écrit par `annuler`) peut venir d'un
+    // tiers du compte : l'état devient `annule` + `distant`, SANS lever la marque locale, publier d'annulation ni redemander les
+    // objets. Seule la confirmation de l'apprenant (`confirmerAnnulationDistante`) ou sa propre demande les libère.
+    const loc = await store.getMeta(locKey(rec.id));
+    if (loc && !loc.cancelled && !rec.requested) {
+      return putRec({ ...rec, status: 'annule', wantUnerase: false, distant: true, confirmed: false });
+    }
     rec = await putRec({ ...rec, status: 'annule', wantUnerase: false });
     await publierAnnulation(rec);
     await redemander(rec.objs);
     return rec;
+  }
+
+  /**
+   * L'apprenant confirme sur CET appareil une annulation venue d'ailleurs (« Effacement annulé depuis un autre appareil : renvoyer
+   * ces textes ? ») : la marque locale est levée, l'annulation publiée, les objets redemandés et renvoyés. Sans effet (null) si
+   * aucune annulation à distance n'attend de confirmation pour cet effacement.
+   */
+  async function confirmerSousVerrou(eraseId) {
+    let rec = await getRec(eraseId);
+    if (!rec || !enAttenteDeConfirmation(rec)) return null;
+    rec = await putRec({ ...rec, confirmed: true });
+    await publierAnnulation(rec);
+    await redemander(rec.objs);
+    return rec;
+  }
+  const confirmerAnnulationDistante = (eraseId) => exclusif(store, () => confirmerSousVerrou(eraseId));
+
+  /** Annulations constatées sur le serveur, non demandées ici, en attente de confirmation (pour une interface). */
+  async function annulationsDistantes() {
+    return (await allRecs()).filter(enAttenteDeConfirmation).map((r) => ({ id: r.id, objs: [...r.objs] }));
+  }
+
+  /** Annulation d'un effacement ÉTRANGER sans lot ni enregistrement local (D3) : `unerase/`, puis `erase.revoke` (ou `erase.cancel` si le `dev` est le nôtre sans marque). */
+  async function annulerEtranger(era) {
+    if (!remote) throw typed('hors-ligne', 'Annulation impossible sans connexion au serveur.');
+    return exclusif(store, async () => {
+      try { await remote.createUnerase(era.id); } catch (e) { if (e.code !== 'exists') throw e; }
+      await annulerChezSoi({ id: era.id, objs: [...era.objs].sort(), status: 'fige', requested: true, foreign: true, dev: journal.dev });
+      return { ok: true, eraseId: era.id };
+    });
   }
 
   /**
@@ -124,6 +161,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
    * l'effacement n'est pas (ou plus) actif au journal ; reprenable : rejouée à chaque cycle pour les enregistrements `annule`.
    */
   async function publierAnnulation(rec) {
+    if (enAttenteDeConfirmation(rec)) return; // annulation à distance non confirmée ici : rien n'est levé ni publié
     await journal.confirmCancelled(rec.id); // `unerase/` constaté : la marque d'origine locale cesse de masquer
     const era = journal.derived.acc.eras.find((x) => x.id === rec.id && !x.cancelled);
     if (era) await journal.record(era.dev === journal.dev ? 'erase.cancel' : 'erase.revoke', rec.id, {});
@@ -138,9 +176,11 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     const have = new Map((await allRecs()).map((r) => [r.id, r]));
     for (const era of journal.derived.acc.eras) {
       if (era.cancelled || have.has(era.id) || !unerased.has(era.id)) continue;
-      have.set(era.id, await putRec({ id: era.id, objs: [...era.objs].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev }));
+      const loc = await store.getMeta(locKey(era.id)); // effacement écrit ICI, `unerase/` non demandé ici : à confirmer (n° 3)
+      const distant = !!loc && !loc.cancelled;
+      have.set(era.id, await putRec({ id: era.id, objs: [...(distant ? loc.objs : era.objs)].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev, ...(distant ? { distant: true, confirmed: false } : {}) }));
     }
-    for (const r of have.values()) if (r.status === 'annule') await publierAnnulation(r);
+    for (const r of have.values()) if (r.status === 'annule' && !enAttenteDeConfirmation(r)) await publierAnnulation(r);
   }
 
   /** Objets devenus visibles sans qu'aucune opération ne les référence de nouveau : à récupérer à la prochaine réception. */
@@ -175,13 +215,19 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
    */
   async function annuler(eraseId) {
     const first = await getRec(eraseId);
+    if (!first) { // effacement sans enregistrement : le nôtre (E2, annulation locale) ou ÉTRANGER (D3 : voie unerase/ + erase.revoke)
+      await journal.reload();
+      const era = journal.derived.acc.eras.find((x) => x.id === eraseId && !x.cancelled);
+      if (era && !(await store.getMeta(locKey(eraseId)))) return annulerEtranger(era);
+    }
     if (!first || (first.status === 'fige' && !first.tentative) || first.status === 'refuse' || first.status === 'annule-local') return journal.cancelErase(eraseId);
     if (!remote) throw typed('hors-ligne', 'Annulation impossible sans connexion au serveur : l’effacement est déjà engagé.');
     return exclusif(store, async () => {
       let rec = await getRec(eraseId);
+      if (enAttenteDeConfirmation(rec)) { await putRec({ ...rec, requested: true }); const r = await confirmerSousVerrou(eraseId); return { ok: true, eraseId, confirmed: !!r }; }
       if (rec.status === 'annule') throw typed('already-cancelled', 'cet effacement est déjà annulé');
       if (rec.status === 'definitif' || rec.status === 'detruit') throw typed('erase-definitif', `L’effacement est devenu définitif le ${dateTerme(termeOf(rec))}. Il ne peut plus être annulé.`, { terme: termeOf(rec) });
-      rec = await putRec({ ...rec, wantUnerase: true });
+      rec = await putRec({ ...rec, wantUnerase: true, requested: true }); // demande durable de CET appareil : seule elle autorise un `unerase/` à lever la marque
       await doUnerase(rec);
       return { ok: true, eraseId };
     });
@@ -288,7 +334,8 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       case 'marques': return { phase: 'E3', sub: 'marque', terme: T };
       case 'definitif': return { phase: 'E4', sub: rec.localDestroyed ? 'detruit-localement' : 'confirme', terme: T };
       case 'detruit': return { phase: 'E4', sub: 'detruit', terme: T };
-      case 'annule': case 'annule-local': return { phase: 'E0', sub: 'annule' };
+      case 'annule': if (enAttenteDeConfirmation(rec)) return { phase: 'E2', sub: 'annule-a-distance', confirmationRequise: true }; return { phase: 'E0', sub: 'annule' };
+      case 'annule-local': return { phase: 'E0', sub: 'annule' };
       default: return { phase: 'E2', sub: 'refuse', why: rec.why };
     }
   }
@@ -296,7 +343,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   /** Objets masqués : journal (effacements actifs) et serveur (lots, y compris ceux qu'aucune opération n'annonce), moins les annulés. */
   async function masque() {
     const recs = new Map((await allRecs()).map((r) => [r.id, r])), out = new Set(await store.erasedIds?.() || []);
-    for (const e of journal.derived.acc.eras) if (!e.cancelled && recs.get(e.id)?.status !== 'annule') for (const id of e.objs) out.add(id);
+    for (const e of journal.derived.acc.eras) if (!e.cancelled && !(recs.has(e.id) && recs.get(e.id).status === 'annule' && !enAttenteDeConfirmation(recs.get(e.id)))) for (const id of e.objs) out.add(id);
     for (const r of recs.values()) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
     for (const id of await maskedByLocal(store, { recs: [...recs.values()] })) out.add(id); // marque d'origine locale : indépendante du journal
     return out;
@@ -313,7 +360,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       if ((await getRec(e.id))?.status !== 'annule') best = { phase: 'E2', sub: 'prepare', eraseId: e.id };
     }
     if (best.phase === 'E0') { // marque d'origine locale : un journal trompé ne rend pas l'objet visible
-      const lifted = new Set((await allRecs()).filter((r) => r.status === 'annule' || r.status === 'annule-local').map((r) => r.id));
+      const lifted = new Set((await allRecs()).filter(leveLaMarque).map((r) => r.id));
       const l = (await store.listMeta(LOC)).find((x) => !x.cancelled && !lifted.has(x.id) && x.objs.includes(objId));
       if (l) best = { phase: 'E2', sub: 'prepare', eraseId: l.id };
     }
@@ -324,7 +371,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     get state() { return state; },
     get lastError() { return lastError; },
     get anomalies() { return [...anomalies]; },
-    cycle, annuler, decrire, masque, etatObjet,
+    cycle, annuler, decrire, masque, etatObjet, confirmerAnnulationDistante, annulationsDistantes,
     /** Étapes isolées, pour les tests de reprise et pour un appelant qui veut le détail. */
     steps: { freeze: () => exclusif(store, freeze), refresh, destroy },
   };

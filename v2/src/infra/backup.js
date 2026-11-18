@@ -106,7 +106,8 @@ export async function planRestore(journal, input, { mode = 'union', cats = [] } 
   for (const o of b.ops.filter(inScope)) { const c = have.get(o.op); if (c === undefined) candidates.push(readOp(o)); else if (c === canonical(o)) identical.push(o.op); else conflicts.push(o.op); }
   // ANO-016 : une annulation d'effacement qui prétend venir de CET appareil sans être dans son journal n'a pas pu être écrite ici
   // (le `dev` d'une sauvegarde n'est qu'une déclaration) : isolée, jamais ajoutée, signalée dans l'aperçu.
-  const { kept: add, rejected: isolated } = await journal.screenClaims(candidates);
+  const claims = await journal.screenClaims(candidates), own = await journal.screenOwnErases(claims.kept); // ANO-016 n° 3 : une `erase` au `dev` de cet appareil absente du journal est isolée aussi
+  const add = own.kept, isolated = [...claims.rejected, ...own.rejected];
   // Registre d'effacement (08 §19.1, INV-09) : un objet désigné n'est jamais réintroduit.
   const after = derive(journal.ops.concat(add));
   const erased = new Set([...Object.keys(after.view.erase), ...(await journal.store.erasedIds?.() || [])]); // registre des destructions (INV-09)
@@ -144,7 +145,7 @@ export async function applyRestore(journal, plan, t) {
   if (!reread || !(await verifyBackup(reread.text)).ok) { const e = new Error('copie préalable illisible : restauration abandonnée, rien n’a été ajouté'); e.code = 'backup-check'; throw e; }
   if (plan.aliases?.length) await journal.addAliases(plan.aliases);
   // Revérifié à l'application (un plan fabriqué ou périmé ne contourne pas l'aperçu) ; trace durable des rejets.
-  const { kept, rejected: again } = await journal.screenClaims(plan.add);
+  const c1 = await journal.screenClaims(plan.add), c2 = await journal.screenOwnErases(c1.kept), kept = c2.kept, again = [...c1.rejected, ...c2.rejected];
   const rejected = [...new Map([...(plan.isolated || []), ...again].map((o) => [o.op, o])).values()]; // isolées à l'aperçu ET à l'application
   if (rejected.length) await journal.noteRejected(rejected);
   const saved = await journal.write(kept, plan.objs);
