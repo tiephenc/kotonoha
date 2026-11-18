@@ -240,3 +240,44 @@ test('resumeErase mémorisé durablement dans la marque : un nouvel appareil de 
   const r2 = await A.j.revise(A.j.newDocId(), 'second'); await A.j.record('erase', era.subject, { objs: [r2.obj.id] });
   assert.equal((await A.store.getMeta('eff:l:' + era.subject)).resumed, true, 'conservé quand la marque s’étend');
 });
+
+test('M14/M15 : base écrite par le correctif n° 2 (rejet marqué repris, marque sans resumed) : pas de suspension ; resumeErase marque aussi les rejets', async () => {
+  const { server, uid, A, era } = await scenario();
+  const f = makeOp({ type: 'erase.cancel', subject: era.subject, payload: {}, dev: A.j.dev, hlc: [era.hlc[0] + 10000, 0], t: era.t + 10000 });
+  await posterLot(server.login(uid).remote, [f], A.j.dev); await A.sync.cycle();
+  assert.deepEqual(await A.j.suspendedErases(), [era.subject]);
+  await A.j.resumeErase(era.subject);
+  const rejs = await A.store.listMeta('eff:rej:');
+  assert.equal(rejs.length > 0 && rejs.every((r) => r.resumed === true), true, 'rejets marqués repris');
+  // ancienne base : marque sans resumed, rejet repris
+  const l = await A.store.getMeta('eff:l:' + era.subject); delete l.resumed; await A.store.setMeta('eff:l:' + era.subject, l);
+  await A.j.reload();
+  assert.deepEqual(await A.j.suspendedErases(), [], 'le rejet repris ne suspend pas');
+  // rejet non repris : suspendu
+  const l2 = await A.store.getMeta('eff:l:' + era.subject);
+  for (const r of rejs) await A.store.setMeta('eff:rej:' + r.op, { ...r, resumed: false });
+  await A.j.reload();
+  assert.deepEqual(await A.j.suspendedErases(), [era.subject], 'rejet non repris : suspendu');
+  assert.ok(l2);
+});
+
+test('confirmation : sans objet local, les objets sont redemandés puis récupérés ; sans annulation à distance en attente, la confirmation est sans effet', async () => {
+  const server = fakeServer(), uid = `u${++uidN}`;
+  const A = await device(server, uid), C = await device(server, uid, 500);
+  await A.cycle(); await C.cycle();
+  const r = await C.j.revise(C.j.newDocId(), 'texte de C'); const obj = r.obj.id;
+  await C.cycle();
+  await A.j.receive([r.op]); // l'opération seule : A n'a pas l'objet
+  assert.equal((await A.j.objects()).some((x) => x.id === obj), false);
+  const { op: era } = await A.j.erase([obj]);
+  await A.cycle();
+  assert.equal(await A.er.confirmerAnnulationDistante(era.subject), null, 'rien à confirmer');
+  assert.equal((await A.er.masque()).has(obj), true);
+  await server.login(uid).remote.createUnerase(era.subject);
+  await A.cycle();
+  assert.deepEqual((await A.store.getMeta('sync:objets-manquants')) ?? [], [], 'rien de redemandé avant confirmation');
+  await A.er.confirmerAnnulationDistante(era.subject);
+  assert.equal(((await A.store.getMeta('sync:objets-manquants')) || []).some((x) => x.id === obj), true, 'redemandé après confirmation');
+  await A.cycle(); await A.cycle();
+  assert.equal((await A.j.objects()).some((x) => x.id === obj), true, 'récupéré');
+});

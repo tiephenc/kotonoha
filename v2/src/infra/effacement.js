@@ -180,7 +180,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       const distant = !!loc && !loc.cancelled;
       have.set(era.id, await putRec({ id: era.id, objs: [...(distant ? loc.objs : era.objs)].sort(), status: 'annule', wantUnerase: false, foreign: era.dev !== journal.dev, ...(distant ? { distant: true, confirmed: false } : {}) }));
     }
-    for (const r of have.values()) if (r.status === 'annule' && !enAttenteDeConfirmation(r)) await publierAnnulation(r);
+    for (const r of have.values()) if (r.status === 'annule') await publierAnnulation(r); // `publierAnnulation` ignore une annulation à distance non confirmée
   }
 
   /** Objets devenus visibles sans qu'aucune opération ne les référence de nouveau : à récupérer à la prochaine réception. */
@@ -343,7 +343,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   /** Objets masqués : journal (effacements actifs) et serveur (lots, y compris ceux qu'aucune opération n'annonce), moins les annulés. */
   async function masque() {
     const recs = new Map((await allRecs()).map((r) => [r.id, r])), out = new Set(await store.erasedIds?.() || []);
-    for (const e of journal.derived.acc.eras) if (!e.cancelled && !(recs.has(e.id) && recs.get(e.id).status === 'annule' && !enAttenteDeConfirmation(recs.get(e.id)))) for (const id of e.objs) out.add(id);
+    for (const e of journal.derived.acc.eras) if (!e.cancelled && recs.get(e.id)?.status !== 'annule') for (const id of e.objs) out.add(id);
     for (const r of recs.values()) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
     for (const id of await maskedByLocal(store, { recs: [...recs.values()] })) out.add(id); // marque d'origine locale : indépendante du journal
     return out;
