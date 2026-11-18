@@ -252,6 +252,35 @@ test('non-régression : cancelErase local légitime et erase.revoke légitime (a
   await C.cycle(); await A.cycle(); await C.cycle(); await A.cycle();
   assert.ok(C.j.ops.some((o) => o.type === 'erase.revoke'));
   assert.deepEqual(A.j.pendingErases(), [], 'plus en préparation : le serveur a confirmé unerase/');
+  assert.ok(A.j.ops.some((o) => o.type === 'erase.revoke'), 'une révocation d’un AUTRE appareil (dev différent) est reçue, jamais rejetée comme usurpée');
+  assert.equal(A.j.status.usurped.length, 0);
   assert.equal((await maskedFromStore(A.store, A.j)).has(obj), false, 'unerase/ confirmé : libéré');
   assert.equal(server.admin.objs(uid).has(obj), true);
+});
+
+test('maskedFromStore : la marque locale cesse de masquer sur unerase/ constaté (annule) ou annulation locale d’un lot figé (annule-local), pas sur un lot figé ordinaire', async () => {
+  const store = memoryStore();
+  await store.setMeta('eff:l:ku:era:a', { id: 'ku:era:a', objs: ['o1'], cancelled: false });
+  await store.setMeta('eff:l:ku:era:b', { id: 'ku:era:b', objs: ['o2'], cancelled: false });
+  await store.setMeta('eff:l:ku:era:c', { id: 'ku:era:c', objs: ['o3'], cancelled: false });
+  await store.setMeta('eff:l:ku:era:d', { id: 'ku:era:d', objs: ['o4'], cancelled: true });
+  await store.setMeta('eff:e:ku:era:a', { id: 'ku:era:a', objs: ['o1'], status: 'annule' });
+  await store.setMeta('eff:e:ku:era:b', { id: 'ku:era:b', objs: ['o2'], status: 'annule-local' });
+  await store.setMeta('eff:e:ku:era:c', { id: 'ku:era:c', objs: ['o3'], status: 'fige' });
+  const m = await maskedFromStore(store);
+  assert.deepEqual([...m].sort(), ['o3'], 'o1 (unerase/ constaté), o2 (annulé localement), o4 (annulé) libres ; o3 (lot figé) masqué');
+});
+
+test('N11 : un effacement d’un AUTRE appareil révoqué par un tiers, sans unerase/ constaté ici, ne libère pas l’objet à l’envoi (le journal seul ne suffit pas)', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const A = await device(server, uid), C = await device(server, uid, 500);
+  await A.cycle(); await C.cycle();
+  const r = await A.j.revise(A.j.newDocId(), 'texte local, jamais envoyé'); const obj = r.obj.id;
+  const sub = newId('ku', 'era');
+  const era = makeOp({ type: 'erase', subject: sub, payload: { objs: [obj] }, dev: C.j.dev, hlc: [r.op.hlc[0] + 1, 0], t: r.op.t + 1 });
+  const rev = makeOp({ type: 'erase.revoke', subject: sub, payload: {}, dev: newId('dev'), hlc: [r.op.hlc[0] + 2, 0], t: r.op.t + 2 });
+  await A.j.receive([era]); await A.j.receive([rev]);
+  assert.equal(A.j.view.erase[obj], undefined, 'le journal tient la révocation pour acquise');
+  await A.sync.cycle();
+  assert.equal(server.admin.objs(uid).has(obj), false, 'tant que ce poste n’a pas constaté unerase/, le texte reste retenu');
 });
