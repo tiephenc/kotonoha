@@ -184,13 +184,15 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
       }
       accepted.push({ lot, ops: r.ops, ...(await fetchObjects(r.ops, [])) });
     }
+    // ANO-016 : une annulation d'effacement prétendant venir de cet appareil sans être dans son journal est rejetée par le journal ; signalée ici.
+    const signal = (r) => { for (const id of r?.rejected || []) anomaly('operation-usurpee', { op: id }); };
     // Une seule insertion (une dérivation) pour tous les lots ; en cas de conflit, lot par lot.
     const done = async (a) => { if (a.missing.length) prevMissing.push(...a.missing); prevMissing.push(...uncoveredRefs(a.ops)); await store.setMeta(lotKey + a.lot.id, { id: a.lot.id, dev: a.lot.dev, status: 'recu', sha256: a.lot.sha256, n: a.lot.n, receivedAt: a.lot.receivedAt }); next = Math.max(next, a.lot.receivedAt); got++; };
     const refuse = async (a, e) => { anomaly('lot-en-conflit', { lot: a.lot.id, why: e.message }); await store.setMeta(lotKey + a.lot.id, { id: a.lot.id, status: 'refuse', why: 'conflit', receivedAt: a.lot.receivedAt }); next = Math.max(next, a.lot.receivedAt); };
     if (accepted.length) {
-      try { await journal.receive(accepted.flatMap((a) => a.ops), accepted.flatMap((a) => a.objs)); for (const a of accepted) await done(a); } catch (e) {
+      try { signal(await journal.receive(accepted.flatMap((a) => a.ops), accepted.flatMap((a) => a.objs))); for (const a of accepted) await done(a); } catch (e) {
         if (e.code !== 'conflict') throw e;
-        for (const a of accepted) { try { await journal.receive(a.ops, a.objs); await done(a); } catch (x) { if (x.code !== 'conflict') throw x; await refuse(a, x); } }
+        for (const a of accepted) { try { signal(await journal.receive(a.ops, a.objs)); await done(a); } catch (x) { if (x.code !== 'conflict') throw x; await refuse(a, x); } }
       }
     }
     // Objets arrivés après leur opération : nouvel essai à chaque réception.

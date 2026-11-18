@@ -107,7 +107,9 @@ test('annulation forgée avec l’identifiant d’appareil de l’auteur (usurpa
   const { op: era } = await A.j.erase([obj]); await A.cycle(); await B.cycle();
   await posterLot(B.remote, [forger('erase.cancel', era.subject, A.j.dev, B.j.ops.at(-1))]);
   await A.cycle(); await B.cycle();
-  assert.deepEqual(A.j.view.erase, {}, 'la vue du journal est trompée : c’est une limite connue (le journal seul ne prouve rien)');
+  assert.ok(A.j.view.erase[obj], 'ANO-016 : le journal de l’auteur rejette l’annulation qui prétend venir de lui sans l’être (status.usurped)');
+  assert.equal(A.j.status.usurped.length, 1);
+  assert.deepEqual(B.j.view.erase, {}, 'la vue du journal d’un AUTRE appareil reste trompée : limite connue (le journal seul ne prouve rien)');
   for (const x of [A, B]) {
     assert.ok((await x.er.masque()).has(obj), 'masque() suit les enregistrements du serveur');
     assert.ok((await maskedFromStore(x.store)).has(obj), 'les envois et réceptions aussi');
