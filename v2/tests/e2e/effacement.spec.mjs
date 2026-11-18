@@ -210,6 +210,41 @@ test('ANO-016 : erase.cancel portant le dev de l’auteur, injecté avant le pre
   await reload(page, dbA);
   await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
   expect(server.admin.objs(uid).has(obj)).toBe(false);
-  expect(server.admin.eraseLots(uid).size).toBe(1);
+  // Correctif n° 2 : la trace du rejet survit au rechargement (méta IndexedDB) et suspend l'effacement ; rien ne part, rien n'est figé.
+  expect(await page.evaluate(() => window.__j.status.usurped.length)).toBe(1);
+  expect(await page.evaluate(() => window.__j.suspendedErases())).toEqual([era]);
+  expect(server.admin.eraseLots(uid).size).toBe(0);
   expect(await page.evaluate(async (o) => (await window.__e.masque()).has(o), obj)).toBe(true);
+  await page.evaluate((e) => window.__j.resumeErase(e), era); await page.evaluate(() => window.__c());
+  expect(server.admin.eraseLots(uid).size).toBe(1);
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+});
+
+test('ANO-016 (correctif n° 2) : erase concurrente forgée sur le même sujet (HLC antérieur, dev d’un tiers, autres objets) : le texte ne part pas, y compris après un vrai rechargement (IndexedDB)', async ({ page, baseURL }) => {
+  const { makeOp, SCHEMA } = await import('../../src/core/ops.js'), { lotBody } = await import('../../src/infra/sync.js'), { newId } = await import('../../src/core/ids.js'), { makeObject } = await import('../../src/core/objects.js');
+  const server = fakeServer(), uid = `u${uniq()}`, dbA = `kotonoha2-u-eff-${uid}-p1`;
+  await bridge(page, server, uid);
+  await ready(page, baseURL); await openDevice(page, dbA);
+  await page.evaluate(() => window.__c());
+  const { obj, era, hlc, t } = await page.evaluate(async () => {
+    const { obj } = await window.__j.revise(window.__j.newDocId(), 'texte effacé, jamais synchronisé : 秘密');
+    const { op } = await window.__j.erase([obj.id]);
+    return { obj: obj.id, era: op.subject, hlc: op.hlc, t: op.t };
+  });
+  await page.evaluate(() => window.__s.cycle()); // l'erase de l'auteur est publiée, l'objet retenu
+  expect(server.admin.objs(uid).size).toBe(0);
+  const decoy = (await makeObject('leurre', Date.now())).ref.id;
+  const forged = makeOp({ type: 'erase', subject: era, payload: { objs: [decoy] }, dev: newId('dev'), hlc: [hlc[0] - 1, 0], t: t - 1 });
+  const { body, sha256 } = await lotBody([forged]);
+  await server.login(uid).remote.createLot({ id: newId('lot'), dev: 'dev:intrus', schema: SCHEMA, n: 1, sha256, body });
+  await page.evaluate(() => window.__s.cycle());
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  await reload(page, dbA);
+  await page.evaluate(() => window.__c()); await page.evaluate(() => window.__c());
+  expect(server.admin.objs(uid).has(obj)).toBe(false);
+  expect(await page.evaluate(() => window.__j.pendingErases().map((p) => p.id))).toEqual([era]);
+  expect(await page.evaluate(async (o) => (await window.__e.masque()).has(o), obj)).toBe(true);
+  const lots = [...server.admin.eraseLots(uid).values()];
+  expect(lots.length).toBe(1);
+  expect(lots[0].objIds).toEqual([obj]);
 });

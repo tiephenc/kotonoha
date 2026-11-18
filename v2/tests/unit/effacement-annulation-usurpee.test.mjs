@@ -49,12 +49,16 @@ test('ANO-016 : erase.cancel portant le dev de l’auteur, reçu avant le premie
   assert.ok((await A.er.masque()).has(obj));
 });
 
-test('ANO-016 : même scénario, effacement jamais confirmé par une source fiable : le lot d’effacement part et l’objet reste masqué chez A et C', async () => {
+test('ANO-016 : même scénario, effacement suspendu (annulation rejetée) : aucun lot ni texte ne part, l’objet reste masqué chez A et C ; la reprise explicite envoie le lot', async () => {
   const { server, uid, A, C, obj, era } = await scenario();
   await posterLot(C.remote, [forger('erase.cancel', era.subject, A.j.dev, era)]);
   await A.cycle(); await C.cycle(); await A.cycle(); await C.cycle();
   assert.equal(server.admin.objs(uid).has(obj), false);
-  assert.equal(server.admin.eraseLots(uid).size, 1, 'l’auteur envoie son lot : le serveur seul peut annuler');
+  assert.equal(server.admin.eraseLots(uid).size, 0, 'suspendu : une annulation prétendue de l’auteur a été rejetée, l’apprenant tranche (correctif n° 2)');
+  assert.deepEqual(await A.j.suspendedErases(), [era.subject]);
+  assert.ok((await A.er.masque()).has(obj), 'suspendu : toujours masqué chez l’auteur');
+  await A.j.resumeErase(era.subject); await A.cycle(); await C.cycle();
+  assert.equal(server.admin.eraseLots(uid).size, 1, 'repris : l’auteur envoie son lot, le serveur seul peut annuler');
   for (const x of [A, C]) assert.ok((await x.er.masque()).has(obj));
   server.advance(D_MS + M_MS + 60_000); await A.cycle(); await C.cycle();
   assert.equal(server.admin.objs(uid).has(obj), false);

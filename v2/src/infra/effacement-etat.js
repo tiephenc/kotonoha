@@ -12,6 +12,19 @@ export const EFF = 'eff:e:';
 export const effKey = (eraseId) => EFF + eraseId;
 
 /**
+ * Marque d'ORIGINE LOCALE (ANO-016, correctif n° 2) : un enregistrement `eff:l:<effacement>` = `{id, objs, cancelled}` par
+ * effacement écrit sur CET appareil (`journal.write` d'une `erase` portant son `dev`, ou rattrapage d'une base antérieure).
+ * Le `dev`, le `hlc`, les `objs` et l'identifiant d'une opération REÇUE ne sont que des déclarations ; cette marque, écrite
+ * par l'appareil lui-même, est la seule source de « cet objet est effacé par l'auteur ». Elle ne se lève que par une annulation
+ * LOCALE (`cancelErase`) ou la confirmation du serveur (`unerase/`, enregistrement `eff:e:` à l'état `annule`).
+ */
+export const LOC = 'eff:l:';
+export const locKey = (eraseId) => LOC + eraseId;
+/** Rejets d'opérations usurpées (trace durable, une entrée par opération rejetée ; `resumed` : l'apprenant a repris l'effacement). */
+export const REJ = 'eff:rej:';
+export const rejKey = (opId) => REJ + opId;
+
+/**
  * États de l'enregistrement local d'un effacement :
  *  - `fige`     : lot figé (identifiant et liste enregistrés AVANT l'envoi) ; `tentative` dit qu'un envoi a été essayé ;
  *  - `lot`      : lot accepté par le serveur (E3), marqueurs encore à créer ;
@@ -43,15 +56,32 @@ export function refusAnnulationLocale(rec) {
   return null;
 }
 
+/** Statuts d'enregistrement `eff:e:` qui lèvent la marque locale : `unerase/` constaté, ou annulation locale d'un lot figé. */
+const LEVEES = Object.freeze(['annule', 'annule-local']);
+
+/**
+ * Objets masqués par la seule marque d'origine locale : ceux des effacements écrits ici, non annulés localement, sans
+ * `unerase/` constaté. Ne lit AUCUNE opération du journal. @param {any} store @param {{recs?: any[]}} [o]
+ * @returns {Promise<Set<string>>}
+ */
+export async function maskedByLocal(store, { recs } = {}) {
+  recs = recs || await store.listMeta(EFF);
+  const lifted = new Set(recs.filter((r) => LEVEES.includes(r.status)).map((r) => r.id)), out = new Set();
+  for (const l of await store.listMeta(LOC)) if (!l.cancelled && !lifted.has(l.id)) for (const id of l.objs) out.add(id);
+  return out;
+}
+
 /**
  * Objets masqués par les enregistrements et le registre des destructions. Avec `journal` : aussi les objets d'un effacement
  * que le journal dit révoqué par un AUTRE appareil (`erase.revoke`) tant que cet appareil n'a pas lui-même constaté
  * `unerase/` sur le serveur (enregistrement `annule`) : une révocation forgée ne rend aucun texte aux échanges.
- * @param {any} store @param {any} [journal] @returns {Promise<Set<string>>}
+ * @param {any} store @param {any} [journal] @param {{local?: boolean}} [o] `local: false` : sans la marque d'origine locale (figement des lots)
+ * @returns {Promise<Set<string>>}
  */
-export async function maskedFromStore(store, journal) {
+export async function maskedFromStore(store, journal, { local = true } = {}) {
   const out = new Set(await store.erasedIds?.() || []), recs = await store.listMeta(EFF);
   for (const r of recs) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+  if (local) for (const id of await maskedByLocal(store, { recs })) out.add(id);
   if (journal) {
     const confirmed = new Set(recs.filter((r) => r.status === 'annule').map((r) => r.id));
     for (const e of journal.derived.acc.eras) if (e.revokedBy && !confirmed.has(e.id)) for (const id of e.objs) out.add(id);
