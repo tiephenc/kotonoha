@@ -176,3 +176,42 @@ npx --no-install playwright test -c v2/playwright.ecrans.config.mjs --output=<do
 - L'interface d'effacement (branche `m2/ph2-effacement`) et l'intégration du Focus (`m2/ph7-focus`) ne sont pas intégrées ici : aucune fusion.
 - Les entrées hors périmètre (N3, N2, examens) sont absentes de la navigation, pas désactivées.
 - WebKit non essayé (instable sous Windows).
+
+## 12. Focus (PH-7, F-M09) — minuteur de concentration
+
+Port du minuteur de la V1 (`app/focus.js` et logique de `index.html`, non modifiés) en module autonome.
+
+| Couche | Fichier | Rôle |
+|---|---|---|
+| Domaine (pur) | `src/core/focus.js` | machine d'états (repos, bloc, bloc terminé, pause, pause terminée) ; heure toujours passée en argument ; calcul sur l'heure de fin, donc exact après une veille |
+| Interface | `src/ui/focus.js`, `src/ui/focus.css` | composant accessible, `monterFocus(racine, options)` ; ambiances de `sons/`, carillon et notifications sur demande |
+| Démonstration | `focus.html`, `demo/focus.js` | page de développement (modules ES : à servir en http, pas en `file://`) |
+
+**Fait.**
+- Durées 5 à 180 min (travail) et 1 à 60 min (pause), préréglages 50/10, 25/5 et 90/15 de la V1 ; réglage seulement entre deux blocs.
+- Démarrer, pause, reprise, terminer le bloc, passer la pause, arrêter ; une seule fin par bloc, même après une longue veille ; reprise sur `visibilitychange`, `pageshow` et `focus`.
+- Fin de bloc annoncée en `aria-live` poli ; le décompte lui-même n'est jamais annoncé (`role="timer"`, `aria-live="off"`).
+- Neuf ambiances de la V1 avec leurs crédits ; jamais de lecture automatique ; volume réglable ; arrêt propre (à la fin d'un bloc, à l'arrêt, à la destruction).
+- Carillon et notifications du navigateur désactivés par défaut, activés par un appui ; notification envoyée seulement si l'onglet est en arrière-plan et la permission accordée.
+- Mouvement réduit : aucune animation ni transition ; en mouvement normal, aucune animation en boucle (D-85).
+- Aucun compteur, série ni score (D-34), aucun message culpabilisant (PR-07).
+
+**Écarts avec la V1.** Le total du jour et les lanternes de progression disparaissent (D-34). Le carillon est désactivé par défaut (il était activé). Les ambiances sont des boutons indépendants du chrono, sans mélange par curseurs individuels. La musique Spotify et YouTube n'est pas reprise. Une commande reçue juste après la fin d'un bloc n'est pas appliquée : le bloc est constaté terminé, puis l'apprenant choisit.
+
+**Tests.** `tests/unit/focus.test.mjs`, `focus-ui.test.mjs`, `focus-persistance.test.mjs` (`node --test`), `tests/e2e/focus.spec.mjs` et `focus-reprise.spec.mjs` (Playwright ; copier `playwright.config.mjs` en `playwright.focus.config.mjs` avec un port libre et `testMatch: /focus.*.spec.mjs/`, copie non suivie).
+
+**Non fait (hors lot).** Intégration effective dans la navigation de PREM-1 (la coquille `src/ui/app/` vit sur une autre branche ; mode d'emploi ci-dessous) ; synchronisation entre onglets (deux onglets ouverts écrasent l'un l'autre l'enregistrement, le dernier écrit l'emporte) ; mesure sur appareils réels ; essai avec un lecteur d'écran (seules les propriétés ARIA et axe-core sont vérifiées).
+
+**Persistance et reprise (PH-7, lot 2).**
+- Stockage : `localStorage`, clé unique `kotonoha2.focus.v1` (réglages locaux de l'appareil, hors journal d'opérations et hors sauvegarde ; le mécanisme de la V2 ne garde dans `localStorage` que le pointeur de base, et le journal n'a pas de notion de préférence). Contenu : l'état du minuteur (phase, heure de fin ou reste figé, durées) et quatre réglages (arrêt des ambiances en fin de bloc, carillon, notification, volume). Aucun historique, aucun total (D-34). Le préréglage se déduit des durées. Option `stockage` (ou `null`) et `cleStockage` de `monterFocus` pour injecter un autre stockage.
+- Lecture stricte (`lire`, `src/core/focus.js`) : JSON illisible, version inconnue, phase inconnue, durées hors bornes ou non entières, champs de bloc incohérents, volume hors de 0 à 1, enregistrement de plus de 2 000 caractères → état de repos, réglages par défaut, enregistrement supprimé et message « Les réglages enregistrés étaient illisibles : le minuteur repart de zéro. » (une seule fois). Stockage absent, refusé ou plein : le minuteur fonctionne sans mémoire, sans exception.
+- Reprise : un bloc en cours reprend avec le reste calculé sur l'heure de fin ; un bloc suspendu garde son reste. Un bloc dont l'heure de fin est passée est constaté terminé **une seule fois** (l'état « terminé » est enregistré aussitôt), annoncé en `aria-live` poli (« Bloc terminé il y a 12 min. ») ; le retard mesuré est lu par `focus.reprise()` (`{phase, retardMs}`, `null` sinon). Horloge reculée : l'heure de fin est ramenée à `maintenant + durée du bloc`, le reste ne dépasse jamais la durée du bloc.
+- Rien ne sonne au rechargement : les ambiances ne sont pas restaurées ; le carillon l'est comme réglage (le contexte audio n'est créé qu'à la première fin de bloc, sans geste préalable il peut rester muet selon le navigateur) ; la notification n'est restaurée que si la permission est déjà accordée, jamais redemandée ; une fin constatée à la reprise ne déclenche ni carillon ni notification.
+
+**Intégration dans la coquille (à faire du côté de `src/ui/app/`).** `import { monterFocus, VUE_FOCUS } from '../focus.js'` (`VUE_FOCUS = { route: '#/focus', titre: 'Focus' }`).
+1. Route `#/focus` : au passage sur la route, vider la zone de contenu, puis `const vue = monterFocus(zoneDeContenu)`.
+2. Titre : la coquille écrit son propre `<h1>` (« Focus ») avant ou au-dessus de la zone, met à jour `document.title` (ex. « Focus · KOTONOHA ») et déplace le focus clavier sur ce `h1` (`tabindex="-1"`, `.focus()`) après le montage. Le composant ne déplace jamais le focus de lui-même et son titre interne est un `h2`.
+3. Démontage : avant de quitter la route (changement de hash, fermeture de la vue), appeler `vue.detruire()` : arrête les ambiances (audio mis en pause, source libérée), le contexte audio, le minuteur d'affichage et les écouteurs `visibilitychange`, `pageshow` et `focus` ; vide la racine ; n'écrit plus dans le stockage ; appel répété sans effet. L'état du bloc reste enregistré : remonter la vue le retrouve, y compris un bloc terminé entre-temps (constaté et annoncé à ce moment-là).
+4. Plusieurs montages simultanés : passer des `prefixe` distincts (par défaut `foc`), sinon les identifiants du DOM se répètent.
+5. Un bloc en cours continue de courir (heure de fin) pendant que la vue est démontée : sans sa vue montée, aucun carillon ni notification ne se déclenche, par conception ; le constat se fait au remontage.
+
