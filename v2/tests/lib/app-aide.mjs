@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import { expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-export const ORIGINE = 'http://127.0.0.1:8772';
+// Origine du serveur de test : 8772 par défaut ; KX_ORIGINE la change quand la configuration Playwright utilise un autre port.
+export const ORIGINE = process.env.KX_ORIGINE || 'http://127.0.0.1:8772';
 export const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 const INDEX = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const AMORCE = '<script type="module" src="src/ui/app/amorce.js"></script>';

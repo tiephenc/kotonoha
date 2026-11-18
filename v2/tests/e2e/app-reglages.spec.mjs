@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
+import { ouvrir, axe, surveillerConsole, ORIGINE } from '../lib/app-aide.mjs';
 
 const nbOps = (page) => page.evaluate(async () => { const { openLocal } = await import('/v2/src/app/open.js'); const j = await openLocal(); const n = j.ops.length; j.close(); return n; });
 
@@ -14,7 +14,7 @@ test('compte non configuré : état dit, aucune saisie de mot de passe, axe-core
   await expect(page.getByText('Aucun mot de passe n’est demandé ni envoyé.')).toBeVisible();
   expect(await page.locator('input[type="password"], input[type="email"]').count()).toBe(0);
   // aucune requête sortante : tout reste local
-  const requetes = []; page.on('request', (r) => { if (!r.url().startsWith('http://127.0.0.1:8772/')) requetes.push(r.url()); });
+  const requetes = []; page.on('request', (r) => { if (!r.url().startsWith(ORIGINE + '/')) requetes.push(r.url()); });
   await page.getByRole('switch', { name: 'Afficher les furigana' }).click();
   expect(requetes).toEqual([]);
   expect(await axe(page)).toEqual([]);

@@ -18,6 +18,7 @@ import { vueReglages } from './vue-reglages.js';
 import { vueRevision } from './vue-revision.js';
 import { vuePositionnement } from './vue-positionnement.js';
 import { vueCompte } from './vue-compte.js';
+import { vueFocus } from './vue-focus.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -164,6 +165,8 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
 
   function rendre({ focus }) {
     const r = analyser(location.hash);
+    // Le Focus ne se remonte pas quand seul le catalogue change d'état : le minuteur affiché (et les champs en cours de saisie) restent intacts.
+    if (!focus && r.vue === 'focus' && courante?.cle === 'focus') return;
     courante?.fin?.();
     let v;
     if (r.vue === 'introuvable') v = introuvable();
@@ -171,6 +174,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'revision') v = vueRevision(ctx);
     else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
     else if (r.vue === 'compte') v = vueCompte(ctx);
+    else if (r.vue === 'focus') v = vueFocus(ctx);
     else if (cat.statut === 'chargement') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
