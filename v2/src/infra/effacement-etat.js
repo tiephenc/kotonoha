@@ -92,7 +92,7 @@ export async function maskedFromStore(store, journal, { local = true } = {}) {
   for (const r of recs) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
   if (local) for (const id of await maskedByLocal(store, { recs })) out.add(id);
   if (journal) {
-    const confirmed = new Set(recs.filter((r) => r.status === 'annule' && !enAttenteDeConfirmation(r)).map((r) => r.id));
+    const confirmed = new Set(recs.filter((r) => r.status === 'annule').map((r) => r.id));
     for (const e of journal.derived.acc.eras) if (e.revokedBy && !confirmed.has(e.id)) for (const id of e.objs) out.add(id);
   }
   return out;
