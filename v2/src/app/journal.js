@@ -21,7 +21,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
   if (!dev) { dev = newId('dev', undefined, now()); await store.setMeta('dev', dev); }
   const clock = new Clock([0, 0], now);
   const listeners = new Set();
-  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [], foreignErases: [] };
+  const status = { erasedRefused: [], readOnly: null, buffer: [], bufferObjs: [], exported: false, lastError: null, updateRequired: false, invalid: [], evicted: null, usurped: [], foreignErases: [], unprovenMarks: [] };
   let ops = [], d = null, hash = '';
   /** Marques d'origine locale (`eff:l:`) et rejets (`eff:rej:`), relus du magasin à chaque chargement (ANO-016, correctif n° 2). */
   let locals = new Map(), rejs = new Map();
@@ -65,7 +65,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     locals = new Map((await store.listMeta(LOC)).map((l) => [l.id, l]));
     const mine = ops.filter((o) => o.type === 'erase' && o.dev === dev && !locals.has(o.subject));
     if (!(await store.getMeta(MIGRE))) {
-      if (mine.length) {
+      if (mine.length || locals.size) {
       const recs = new Map((await store.listMeta(EFF)).map((r) => [r.id, r]));
       const sent = new Set([...(await store.pendingIds()), ...(await store.listMeta('lot:')).flatMap((r) => r?.ops || [])]);
       for (const o of mine) {
@@ -76,9 +76,21 @@ export async function openJournal({ store, account = null, now = () => Date.now(
         try { await store.setMeta(locKey(o.subject), m); } catch { /* lecture seule : la marque reste en mémoire, rattrapée au prochain chargement */ }
         locals.set(o.subject, m);
       }
+      // Marques DÉJÀ posées (n° 2) : conservées telles quelles (les supprimer démasquerait), mais les objets dont aucune `erase` de cet
+      // appareil n'est prouvée locale sont signalés (`unproven`) : masqués, jamais envoyés ni détruits.
+      for (const l of [...locals.values()]) {
+        if (l.cancelled || l.unproven) continue;
+        const proven = new Set(ops.filter((x) => x.type === 'erase' && x.dev === dev && x.subject === l.id && sent.has(x.op)).flatMap((x) => x.payload.objs));
+        const unproven = l.objs.filter((id) => !proven.has(id)).sort();
+        if (!unproven.length) continue;
+        const m = { ...l, unproven };
+        try { await store.setMeta(locKey(l.id), m); } catch { /* lecture seule : la marque reste en mémoire, réexaminée au prochain chargement */ }
+        locals.set(l.id, m);
+      }
       }
       try { await store.setMeta(MIGRE, true); } catch { /* lecture seule : refait au prochain chargement */ }
     }
+    status.unprovenMarks = [...locals.values()].filter((l) => l.unproven?.length).map((l) => ({ id: l.id, objs: [...l.unproven] })).sort((a, b) => (a.id < b.id ? -1 : 1));
     status.foreignErases = ops.filter((o) => o.type === 'erase' && o.dev === dev && (!locals.has(o.subject) || o.payload.objs.some((id) => !locals.get(o.subject).objs.includes(id)))).map((o) => ({ op: o.op, subject: o.subject }));
     rejs = new Map((await store.listMeta(REJ)).map((r) => [r.op, r]));
     status.usurped = [...rejs.values()].sort((a, b) => a.at - b.at || (a.op < b.op ? -1 : 1)).map((r) => ({ op: r.op, type: r.type, subject: r.subject, at: r.at }));
@@ -92,7 +104,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
       const cur = locals.get(o.subject) || await store.getMeta(locKey(o.subject));
       const objs = [...new Set([...(cur?.objs || []), ...o.payload.objs])].sort();
       if (cur && canonical(cur.objs) === canonical(objs)) { locals.set(o.subject, cur); continue; }
-      const m = { id: o.subject, objs, cancelled: !!cur?.cancelled, ...(cur?.resumed ? { resumed: true } : {}) };
+      const m = { id: o.subject, objs, cancelled: !!cur?.cancelled, ...(cur?.resumed ? { resumed: true } : {}), ...(cur?.unproven ? { unproven: cur.unproven } : {}) };
       await store.setMeta(locKey(o.subject), m); locals.set(o.subject, m);
     }
   }
@@ -187,7 +199,9 @@ export async function openJournal({ store, account = null, now = () => Date.now(
       try {
         const valid = m.ops.map(readOp), objs = [];
         for (const b of m.objs) if (await objectValid(b)) objs.push(b);
-        await write(valid.filter((o) => !ops.some((x) => x.op === o.op)), objs);
+        const fresh = valid.filter((o) => !ops.some((x) => x.op === o.op));
+        for (const o of fresh) created.add(o); // canal de même origine (limite (e)) : une `erase` confiée par un onglet de cet appareil reçoit sa marque d'origine locale
+        await write(fresh, objs);
       } catch { emit('handoff-refused', { n: m.ops.length }); }
     }
   });
@@ -253,7 +267,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     /** Effacement définitif demandé : état E2 en local (masqué, rien n'est détruit). E3 et E4 relèvent de PH-2. */
     async erase(objIds) { if (status.readOnly) { const e = new Error('lecture seule : rechargez la page'); e.code = 'read-only'; throw e; } await beforeRisky?.('avant-effacement', { excludeObjs: objIds }); return record('erase', newId('ku', 'era', now()), { objs: objIds }); },
     /** Effacements en préparation (E2) créés sur cet appareil, annulables localement. */
-    pendingErases: () => [...locals.values()].filter((l) => !l.cancelled && d.acc.eras.some((e) => e.id === l.id)).map((l) => ({ id: l.id, objs: [...l.objs] })),
+    pendingErases: () => [...locals.values()].filter((l) => !l.cancelled && d.acc.eras.some((e) => e.id === l.id)).map((l) => ({ id: l.id, objs: [...l.objs], ...(l.unproven?.length ? { unproven: [...l.unproven] } : {}) })),
     /**
      * Effacements de cet appareil SUSPENDUS : une annulation prétendant venir d'ici a été rejetée (usurpation, ou annulation légitime
      * absente d'une base restaurée plus ancienne) ; le lot n'est ni figé ni envoyé tant que l'apprenant n'a pas tranché
