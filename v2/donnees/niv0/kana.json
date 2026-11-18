@@ -8,10 +8,10 @@
  "niveau": null,
  "statutNiveau": {
   "valeur": "hors-niveau",
-  "registre": false,
-  "note": "Les kana sont un prérequis hors échelle JLPT (02 §7.5). Aucun statut de Q-12 ne convient (« non-disponible » = niveau non établi). `hors-niveau` est PROPOSÉ, non ajouté à `STATUSES` de statut-niveau.js."
+  "registre": true,
+  "note": "Les kana sont un prérequis hors échelle JLPT (02 §7.5). Statut `hors-niveau` adopté (décision D2, 18/11/2026) et inscrit dans `STATUSES` de statut-niveau.js : jamais estimé, jamais certifié, jamais d’un niveau N5 à N1 ; refusé en examen noté et en simulation JLPT, admis en entraînement hors plafond des estimés."
  },
- "romanisation": "Hepburn modifiée, choix provisoire (voir `points`)",
+ "romanisation": "Hepburn modifiée (révisée), décision D1 du 18/11/2026",
  "lectureFr": "indication approximative en orthographe française ; ne remplace pas l’audio",
  "derivation": "katakana = hiragana + 0x60 par caractère (sauf ー)",
  "points": [
@@ -29,7 +29,7 @@
    "alternatives": [
     "si"
    ],
-   "note": "Hepburn modifiée retenue à titre provisoire ; la variante est conservée dans `variantes`. Décision éditoriale à prendre."
+   "note": "Hepburn modifiée retenue (décision D1, 18/11/2026) ; si = Kunrei-shiki et Nihon-shiki, conservé dans `variantesSystemes`."
   },
   {
    "id": "P2",
@@ -45,7 +45,7 @@
    "alternatives": [
     "ti"
    ],
-   "note": "Idem P1. Lecture française « tchi » : approximation."
+   "note": "Hepburn modifiée retenue (décision D1, 18/11/2026) ; ti = Kunrei-shiki et Nihon-shiki. Lecture française « tchi » : approximation."
   },
   {
    "id": "P3",
@@ -58,7 +58,7 @@
    "alternatives": [
     "tu"
    ],
-   "note": "Idem P1. Le son n’existe pas en français : « tsou » est une approximation."
+   "note": "Hepburn modifiée retenue (décision D1, 18/11/2026) ; tu = Kunrei-shiki et Nihon-shiki. Le son n’existe pas en français : « tsou » est une approximation."
   },
   {
    "id": "P4",
@@ -71,7 +71,7 @@
    "alternatives": [
     "hu"
    ],
-   "note": "Le son est intermédiaire entre f et h : « fou » est une approximation française."
+   "note": "Hepburn modifiée retenue (décision D1, 18/11/2026) ; hu = Kunrei-shiki et Nihon-shiki. Le son est intermédiaire entre f et h : « fou » est une approximation française."
   },
   {
    "id": "P5",
@@ -79,12 +79,12 @@
     "を",
     "ヲ"
    ],
-   "sujet": "を : o (Hepburn) ou wo",
+   "sujet": "を : o (Hepburn et Kunrei-shiki) ; wo (Nihon-shiki et saisie au clavier)",
    "retenu": "o",
    "alternatives": [
     "wo"
    ],
-   "note": "Même romanisation que お : l’entrée est marquée `secondaire` et n’est jamais clé de lecture → kana. Identifiant fondé sur `wo`."
+   "note": "Même romanisation que お : l’entrée est marquée `secondaire` et n’est jamais clé de lecture → kana. Identifiant fondé sur `wo`. Hepburn : o (décision D1, 18/11/2026)."
   },
   {
    "id": "P6",
@@ -92,13 +92,13 @@
     "ん",
     "ン"
    ],
-   "sujet": "ん : n ; devant voyelle ou y, Hepburn modifiée écrit n’ (apostrophe) ; devant b, m, p, Hepburn traditionnelle écrit m",
+   "sujet": "ん : n ; n’ devant une voyelle ou y à l’intérieur d’un mot (Hepburn modifiée) ; n devant b, m, p (la graphie m relève de l’Hepburn traditionnelle, non retenue)",
    "retenu": "n",
    "alternatives": [
     "n’",
     "m"
    ],
-   "note": "La romanisation de l’entrée seule est « n » ; le contexte (n’, m) relève des mots, pas du caractère. À décider avec la linguiste."
+   "note": "La romanisation de l’entrée seule est « n » ; l’apostrophe relève des mots, pas du caractère (décision D1, 18/11/2026)."
   },
   {
    "id": "P7",
@@ -114,13 +114,14 @@
     "ヂュ",
     "ヂョ"
    ],
-   "sujet": "ぢ, づ : ji et zu comme じ, ず (Hepburn) ; di et du (Kunrei, saisie au clavier)",
+   "sujet": "ぢ, づ : ji et zu en Hepburn ; zi (Kunrei-shiki, pour ぢ) ; di et du (Nihon-shiki et saisie au clavier, jamais Kunrei-shiki)",
    "retenu": "ji / zu",
    "alternatives": [
+    "zi",
     "di",
     "du"
    ],
-   "note": "Entrées marquées `secondaire` (même romanisation que じ, ず). Identifiants fondés sur di, du (clé distincte). Elles ne servent ni de clé lecture → kana ni de distracteur d’une clé de même lecture."
+   "note": "Correction AC-2 : di et du ne sont pas du Kunrei-shiki (qui écrit zi et zu) mais du Nihon-shiki et de la saisie au clavier ; zu du Kunrei-shiki est identique à la forme retenue. Entrées marquées `secondaire` (même romanisation que じ, ず). Identifiants fondés sur di, du (clé distincte, inchangée). Les yōon ぢゃ, ぢゅ, ぢょ et leurs katakana sont gardés mais hors parcours appris."
   },
   {
    "id": "P8",
@@ -132,25 +133,24 @@
     "ジュ",
     "ジョ"
    ],
-   "sujet": "yōon de じ : ja, ju, jo (Hepburn) ou zya, zyu, zyo (Kunrei) ; jya pour la saisie",
+   "sujet": "yōon de じ : ja, ju, jo (Hepburn) ; zya, zyu, zyo (Kunrei-shiki et Nihon-shiki) ; jya, jyu, jyo (saisie au clavier)",
    "retenu": "ja / ju / jo",
    "alternatives": [
     "zya / zyu / zyo"
    ],
-   "note": "Idem P1."
+   "note": "Hepburn modifiée retenue (décision D1, 18/11/2026)."
   },
   {
    "id": "P9",
    "caracteres": [
     "ー"
    ],
-   "sujet": "allongement katakana ー : macron (ā) ou voyelle doublée (aa)",
-   "retenu": "aucune romanisation propre",
+   "sujet": "allongement katakana ー : macron sur la voyelle précédente (Hepburn modifiée)",
+   "retenu": "macron (ā, ī, ū, ē, ō), sans romanisation propre",
    "alternatives": [
-    "macron",
-    "voyelle doublée"
+    "voyelle doublée (aa)"
    ],
-   "note": "ー n’a pas de lecture isolée : `romanisation` est nulle ; il n’entre pas dans les items de reconnaissance. Voyelles longues en hiragana (おう, ええ…) hors de cette table."
+   "note": "Incertain AC-2 résolu : le type `allongement` est déclaré dans `types` ; lecture « allonge la voyelle précédente (durée double) ». ー n’a pas de lecture isolée : `romanisation` est nulle et il n’entre pas dans les items de lecture de kana. Voyelles longues et paires minimales : voir `mots-longueurs.json` (décision D1, 18/11/2026)."
   },
   {
    "id": "P10",
@@ -158,13 +158,13 @@
     "っ",
     "ッ"
    ],
-   "sujet": "っ : double la consonne suivante (kitte), tch devant ch en Hepburn (matcha)",
+   "sujet": "っ : double la consonne suivante (kitte) ; tch devant ch (matcha) en Hepburn",
    "retenu": "aucune romanisation propre",
    "alternatives": [
     "consonne doublée",
     "tch"
    ],
-   "note": "`romanisation` nulle : pas de lecture isolée."
+   "note": "Incertain AC-2 résolu : lecture française « tenue brève avant la consonne suivante : きって = kitté » (le mot « pause » est retiré). `romanisation` nulle : pas de lecture isolée (décision D1, 18/11/2026)."
   },
   {
    "id": "P11",
@@ -191,7 +191,7 @@
    "sujet": "petits caractères : pas de lecture isolée",
    "retenu": "aucune romanisation propre",
    "alternatives": [],
-   "note": "Le petit ゎ/ヮ est inclus par exhaustivité typographique ; son usage est rare. Katakana étendus (ファ, ティ, ヴ…) hors de cette table de base."
+   "note": "Le petit ゎ/ヮ est inclus par exhaustivité typographique ; son usage est rare : gardé dans les données, hors parcours appris. Les petites voyelles (ぁ…ォ) servent surtout aux katakana étendus (ファ, ティ), hors de cette table."
   },
   {
    "id": "P12",
@@ -226,6 +226,40 @@
    "retenu": "u / wa",
    "alternatives": [],
    "note": "« ou » est une approximation française (lèvres moins arrondies)."
+  },
+  {
+   "id": "P14",
+   "caracteres": [
+    "ー",
+    "お",
+    "う",
+    "え",
+    "い"
+   ],
+   "sujet": "voyelles longues : ā, ī, ū, ē, ō ; おう = ō ; えい reste « ei »",
+   "retenu": "macron",
+   "alternatives": [
+    "voyelle doublée (aa, ii, uu, ee, oo)",
+    "ou, ei pour おう, えい (Kunrei-shiki, saisie au clavier)"
+   ],
+   "note": "Décision D1 (18/11/2026). À confirmer en AC-2 : certaines variantes de l’Hepburn écrivent « ii » pour いい ; D1 retient ī."
+  },
+  {
+   "id": "P15",
+   "caracteres": [
+    "ぢゃ",
+    "ぢゅ",
+    "ぢょ",
+    "ヂャ",
+    "ヂュ",
+    "ヂョ",
+    "ゎ",
+    "ヮ"
+   ],
+   "sujet": "signes presque inemployés",
+   "retenu": "gardés dans les données, `parcours: false`",
+   "alternatives": [],
+   "note": "Incertains AC-2 résolus : aucun ordre ni groupe ; jamais présentés dans le parcours appris ni comme cible d’item."
   }
  ],
  "entrees": [
@@ -244,7 +278,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 1,
+   "groupe": "g01",
+   "parcours": true
   },
   {
    "id": "niv0:hira:i",
@@ -261,7 +298,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 2,
+   "groupe": "g01",
+   "parcours": true
   },
   {
    "id": "niv0:hira:u",
@@ -278,7 +318,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 3,
+   "groupe": "g01",
+   "parcours": true
   },
   {
    "id": "niv0:hira:e",
@@ -295,7 +338,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 4,
+   "groupe": "g02",
+   "parcours": true
   },
   {
    "id": "niv0:hira:o",
@@ -312,7 +358,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 5,
+   "groupe": "g02",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ka",
@@ -329,7 +378,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 6,
+   "groupe": "g03",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ki",
@@ -346,7 +398,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 7,
+   "groupe": "g03",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ku",
@@ -363,7 +418,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 8,
+   "groupe": "g03",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ke",
@@ -380,7 +438,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 9,
+   "groupe": "g04",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ko",
@@ -397,7 +458,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 10,
+   "groupe": "g04",
+   "parcours": true
   },
   {
    "id": "niv0:hira:sa",
@@ -414,7 +478,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 11,
+   "groupe": "g05",
+   "parcours": true
   },
   {
    "id": "niv0:hira:shi",
@@ -433,7 +500,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "si": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 12,
+   "groupe": "g05",
+   "parcours": true
   },
   {
    "id": "niv0:hira:su",
@@ -450,7 +526,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 13,
+   "groupe": "g05",
+   "parcours": true
   },
   {
    "id": "niv0:hira:se",
@@ -467,7 +546,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 14,
+   "groupe": "g06",
+   "parcours": true
   },
   {
    "id": "niv0:hira:so",
@@ -484,7 +566,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 15,
+   "groupe": "g06",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ta",
@@ -501,7 +586,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 16,
+   "groupe": "g07",
+   "parcours": true
   },
   {
    "id": "niv0:hira:chi",
@@ -520,7 +608,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "ti": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 17,
+   "groupe": "g07",
+   "parcours": true
   },
   {
    "id": "niv0:hira:tsu",
@@ -539,7 +636,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 18,
+   "groupe": "g07",
+   "parcours": true
   },
   {
    "id": "niv0:hira:te",
@@ -556,7 +662,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 19,
+   "groupe": "g08",
+   "parcours": true
   },
   {
    "id": "niv0:hira:to",
@@ -573,7 +682,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 20,
+   "groupe": "g08",
+   "parcours": true
   },
   {
    "id": "niv0:hira:na",
@@ -590,7 +702,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 21,
+   "groupe": "g09",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ni",
@@ -607,7 +722,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 22,
+   "groupe": "g09",
+   "parcours": true
   },
   {
    "id": "niv0:hira:nu",
@@ -624,7 +742,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 23,
+   "groupe": "g09",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ne",
@@ -641,7 +762,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 24,
+   "groupe": "g10",
+   "parcours": true
   },
   {
    "id": "niv0:hira:no",
@@ -658,7 +782,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 25,
+   "groupe": "g10",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ha",
@@ -675,7 +802,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 26,
+   "groupe": "g11",
+   "parcours": true
   },
   {
    "id": "niv0:hira:hi",
@@ -692,7 +822,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 27,
+   "groupe": "g11",
+   "parcours": true
   },
   {
    "id": "niv0:hira:fu",
@@ -711,7 +844,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "hu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 28,
+   "groupe": "g11",
+   "parcours": true
   },
   {
    "id": "niv0:hira:he",
@@ -728,7 +870,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 29,
+   "groupe": "g12",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ho",
@@ -745,7 +890,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 30,
+   "groupe": "g12",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ma",
@@ -762,7 +910,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 31,
+   "groupe": "g13",
+   "parcours": true
   },
   {
    "id": "niv0:hira:mi",
@@ -779,7 +930,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 32,
+   "groupe": "g13",
+   "parcours": true
   },
   {
    "id": "niv0:hira:mu",
@@ -796,7 +950,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 33,
+   "groupe": "g13",
+   "parcours": true
   },
   {
    "id": "niv0:hira:me",
@@ -813,7 +970,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 34,
+   "groupe": "g14",
+   "parcours": true
   },
   {
    "id": "niv0:hira:mo",
@@ -830,7 +990,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 35,
+   "groupe": "g14",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ya",
@@ -847,7 +1010,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 36,
+   "groupe": "g15",
+   "parcours": true
   },
   {
    "id": "niv0:hira:yu",
@@ -864,7 +1030,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 37,
+   "groupe": "g15",
+   "parcours": true
   },
   {
    "id": "niv0:hira:yo",
@@ -881,7 +1050,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 38,
+   "groupe": "g15",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ra",
@@ -898,7 +1070,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 39,
+   "groupe": "g16",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ri",
@@ -915,7 +1090,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 40,
+   "groupe": "g16",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ru",
@@ -932,7 +1110,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 41,
+   "groupe": "g16",
+   "parcours": true
   },
   {
    "id": "niv0:hira:re",
@@ -949,7 +1130,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 42,
+   "groupe": "g17",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ro",
@@ -966,7 +1150,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 43,
+   "groupe": "g17",
+   "parcours": true
   },
   {
    "id": "niv0:hira:wa",
@@ -983,7 +1170,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 44,
+   "groupe": "g18",
+   "parcours": true
   },
   {
    "id": "niv0:hira:wo",
@@ -1002,7 +1192,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "wo": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 45,
+   "groupe": "g18",
+   "parcours": true
   },
   {
    "id": "niv0:hira:n",
@@ -1019,7 +1218,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 46,
+   "groupe": "g18",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ga",
@@ -1036,7 +1238,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 47,
+   "groupe": "g19",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ka"
   },
   {
    "id": "niv0:hira:gi",
@@ -1053,7 +1259,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 48,
+   "groupe": "g19",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ki"
   },
   {
    "id": "niv0:hira:gu",
@@ -1070,7 +1280,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 49,
+   "groupe": "g19",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ku"
   },
   {
    "id": "niv0:hira:ge",
@@ -1087,7 +1301,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 50,
+   "groupe": "g20",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ke"
   },
   {
    "id": "niv0:hira:go",
@@ -1104,7 +1322,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 51,
+   "groupe": "g20",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ko"
   },
   {
    "id": "niv0:hira:za",
@@ -1121,7 +1343,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 52,
+   "groupe": "g21",
+   "parcours": true,
+   "transformeDe": "niv0:hira:sa"
   },
   {
    "id": "niv0:hira:ji",
@@ -1140,7 +1366,17 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zi": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 53,
+   "groupe": "g21",
+   "parcours": true,
+   "transformeDe": "niv0:hira:shi"
   },
   {
    "id": "niv0:hira:zu",
@@ -1157,7 +1393,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 54,
+   "groupe": "g21",
+   "parcours": true,
+   "transformeDe": "niv0:hira:su"
   },
   {
    "id": "niv0:hira:ze",
@@ -1174,7 +1414,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 55,
+   "groupe": "g22",
+   "parcours": true,
+   "transformeDe": "niv0:hira:se"
   },
   {
    "id": "niv0:hira:zo",
@@ -1191,7 +1435,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 56,
+   "groupe": "g22",
+   "parcours": true,
+   "transformeDe": "niv0:hira:so"
   },
   {
    "id": "niv0:hira:da",
@@ -1208,7 +1456,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 57,
+   "groupe": "g23",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ta"
   },
   {
    "id": "niv0:hira:di",
@@ -1217,7 +1469,8 @@
    "cle": "di",
    "romanisation": "ji",
    "variantes": [
-    "di"
+    "di",
+    "zi"
    ],
    "lectureFr": "dji",
    "rangee": "da",
@@ -1227,7 +1480,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "di": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ],
+    "zi": [
+     "Kunrei-shiki"
+    ]
+   },
+   "ordre": 58,
+   "groupe": "g23",
+   "parcours": true,
+   "transformeDe": "niv0:hira:chi"
   },
   {
    "id": "niv0:hira:du",
@@ -1246,7 +1512,17 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "du": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 59,
+   "groupe": "g23",
+   "parcours": true,
+   "transformeDe": "niv0:hira:tsu"
   },
   {
    "id": "niv0:hira:de",
@@ -1263,7 +1539,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 60,
+   "groupe": "g24",
+   "parcours": true,
+   "transformeDe": "niv0:hira:te"
   },
   {
    "id": "niv0:hira:do",
@@ -1280,7 +1560,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 61,
+   "groupe": "g24",
+   "parcours": true,
+   "transformeDe": "niv0:hira:to"
   },
   {
    "id": "niv0:hira:ba",
@@ -1297,7 +1581,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 62,
+   "groupe": "g25",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ha"
   },
   {
    "id": "niv0:hira:bi",
@@ -1314,7 +1602,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 63,
+   "groupe": "g25",
+   "parcours": true,
+   "transformeDe": "niv0:hira:hi"
   },
   {
    "id": "niv0:hira:bu",
@@ -1331,7 +1623,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 64,
+   "groupe": "g25",
+   "parcours": true,
+   "transformeDe": "niv0:hira:fu"
   },
   {
    "id": "niv0:hira:be",
@@ -1348,7 +1644,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 65,
+   "groupe": "g26",
+   "parcours": true,
+   "transformeDe": "niv0:hira:he"
   },
   {
    "id": "niv0:hira:bo",
@@ -1365,7 +1665,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 66,
+   "groupe": "g26",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ho"
   },
   {
    "id": "niv0:hira:pa",
@@ -1382,7 +1686,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 67,
+   "groupe": "g27",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ha"
   },
   {
    "id": "niv0:hira:pi",
@@ -1399,7 +1707,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 68,
+   "groupe": "g27",
+   "parcours": true,
+   "transformeDe": "niv0:hira:hi"
   },
   {
    "id": "niv0:hira:pu",
@@ -1416,7 +1728,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 69,
+   "groupe": "g27",
+   "parcours": true,
+   "transformeDe": "niv0:hira:fu"
   },
   {
    "id": "niv0:hira:pe",
@@ -1433,7 +1749,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 70,
+   "groupe": "g28",
+   "parcours": true,
+   "transformeDe": "niv0:hira:he"
   },
   {
    "id": "niv0:hira:po",
@@ -1450,7 +1770,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 71,
+   "groupe": "g28",
+   "parcours": true,
+   "transformeDe": "niv0:hira:ho"
   },
   {
    "id": "niv0:hira:kya",
@@ -1467,7 +1791,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 75,
+   "groupe": "g30",
+   "parcours": true
   },
   {
    "id": "niv0:hira:kyu",
@@ -1484,7 +1811,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 76,
+   "groupe": "g30",
+   "parcours": true
   },
   {
    "id": "niv0:hira:kyo",
@@ -1501,7 +1831,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 77,
+   "groupe": "g30",
+   "parcours": true
   },
   {
    "id": "niv0:hira:sha",
@@ -1520,7 +1853,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "sya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 78,
+   "groupe": "g31",
+   "parcours": true
   },
   {
    "id": "niv0:hira:shu",
@@ -1539,7 +1881,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "syu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 79,
+   "groupe": "g31",
+   "parcours": true
   },
   {
    "id": "niv0:hira:sho",
@@ -1558,7 +1909,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "syo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 80,
+   "groupe": "g31",
+   "parcours": true
   },
   {
    "id": "niv0:hira:cha",
@@ -1577,7 +1937,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 81,
+   "groupe": "g32",
+   "parcours": true
   },
   {
    "id": "niv0:hira:chu",
@@ -1596,7 +1965,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tyu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 82,
+   "groupe": "g32",
+   "parcours": true
   },
   {
    "id": "niv0:hira:cho",
@@ -1615,7 +1993,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tyo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 83,
+   "groupe": "g32",
+   "parcours": true
   },
   {
    "id": "niv0:hira:nya",
@@ -1632,7 +2019,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 84,
+   "groupe": "g33",
+   "parcours": true
   },
   {
    "id": "niv0:hira:nyu",
@@ -1649,7 +2039,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 85,
+   "groupe": "g33",
+   "parcours": true
   },
   {
    "id": "niv0:hira:nyo",
@@ -1666,7 +2059,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 86,
+   "groupe": "g33",
+   "parcours": true
   },
   {
    "id": "niv0:hira:hya",
@@ -1683,7 +2079,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 87,
+   "groupe": "g34",
+   "parcours": true
   },
   {
    "id": "niv0:hira:hyu",
@@ -1700,7 +2099,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 88,
+   "groupe": "g34",
+   "parcours": true
   },
   {
    "id": "niv0:hira:hyo",
@@ -1717,7 +2119,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 89,
+   "groupe": "g34",
+   "parcours": true
   },
   {
    "id": "niv0:hira:mya",
@@ -1734,7 +2139,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 90,
+   "groupe": "g35",
+   "parcours": true
   },
   {
    "id": "niv0:hira:myu",
@@ -1751,7 +2159,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 91,
+   "groupe": "g35",
+   "parcours": true
   },
   {
    "id": "niv0:hira:myo",
@@ -1768,7 +2179,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 92,
+   "groupe": "g35",
+   "parcours": true
   },
   {
    "id": "niv0:hira:rya",
@@ -1785,7 +2199,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 93,
+   "groupe": "g36",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ryu",
@@ -1802,7 +2219,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 94,
+   "groupe": "g36",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ryo",
@@ -1819,7 +2239,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 95,
+   "groupe": "g36",
+   "parcours": true
   },
   {
    "id": "niv0:hira:gya",
@@ -1836,7 +2259,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 96,
+   "groupe": "g37",
+   "parcours": true
   },
   {
    "id": "niv0:hira:gyu",
@@ -1853,7 +2279,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 97,
+   "groupe": "g37",
+   "parcours": true
   },
   {
    "id": "niv0:hira:gyo",
@@ -1870,7 +2299,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 98,
+   "groupe": "g37",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ja",
@@ -1879,7 +2311,8 @@
    "cle": "ja",
    "romanisation": "ja",
    "variantes": [
-    "zya"
+    "zya",
+    "jya"
    ],
    "lectureFr": "dja",
    "rangee": "y-ji",
@@ -1889,7 +2322,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jya": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 99,
+   "groupe": "g38",
+   "parcours": true
   },
   {
    "id": "niv0:hira:ju",
@@ -1898,7 +2343,8 @@
    "cle": "ju",
    "romanisation": "ju",
    "variantes": [
-    "zyu"
+    "zyu",
+    "jyu"
    ],
    "lectureFr": "djou",
    "rangee": "y-ji",
@@ -1908,7 +2354,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jyu": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 100,
+   "groupe": "g38",
+   "parcours": true
   },
   {
    "id": "niv0:hira:jo",
@@ -1917,7 +2375,8 @@
    "cle": "jo",
    "romanisation": "jo",
    "variantes": [
-    "zyo"
+    "zyo",
+    "jyo"
    ],
    "lectureFr": "djo",
    "rangee": "y-ji",
@@ -1927,7 +2386,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jyo": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 101,
+   "groupe": "g38",
+   "parcours": true
   },
   {
    "id": "niv0:hira:dya",
@@ -1936,7 +2407,8 @@
    "cle": "dya",
    "romanisation": "ja",
    "variantes": [
-    "zya"
+    "zya",
+    "dya"
    ],
    "lectureFr": "dja",
    "rangee": "y-di",
@@ -1946,7 +2418,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zya": [
+     "Kunrei-shiki"
+    ],
+    "dya": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:hira:dyu",
@@ -1955,7 +2440,8 @@
    "cle": "dyu",
    "romanisation": "ju",
    "variantes": [
-    "zyu"
+    "zyu",
+    "dyu"
    ],
    "lectureFr": "djou",
    "rangee": "y-di",
@@ -1965,7 +2451,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyu": [
+     "Kunrei-shiki"
+    ],
+    "dyu": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:hira:dyo",
@@ -1974,7 +2473,8 @@
    "cle": "dyo",
    "romanisation": "jo",
    "variantes": [
-    "zyo"
+    "zyo",
+    "dyo"
    ],
    "lectureFr": "djo",
    "rangee": "y-di",
@@ -1984,7 +2484,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyo": [
+     "Kunrei-shiki"
+    ],
+    "dyo": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:hira:bya",
@@ -2001,7 +2514,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 102,
+   "groupe": "g39",
+   "parcours": true
   },
   {
    "id": "niv0:hira:byu",
@@ -2018,7 +2534,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 103,
+   "groupe": "g39",
+   "parcours": true
   },
   {
    "id": "niv0:hira:byo",
@@ -2035,7 +2554,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 104,
+   "groupe": "g39",
+   "parcours": true
   },
   {
    "id": "niv0:hira:pya",
@@ -2052,7 +2574,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 105,
+   "groupe": "g40",
+   "parcours": true
   },
   {
    "id": "niv0:hira:pyu",
@@ -2069,7 +2594,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 106,
+   "groupe": "g40",
+   "parcours": true
   },
   {
    "id": "niv0:hira:pyo",
@@ -2086,7 +2614,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 107,
+   "groupe": "g40",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xa",
@@ -2103,7 +2634,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 109,
+   "groupe": "g42",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xi",
@@ -2120,7 +2654,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 110,
+   "groupe": "g42",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xu",
@@ -2137,7 +2674,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 111,
+   "groupe": "g42",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xe",
@@ -2154,7 +2694,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 112,
+   "groupe": "g42",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xo",
@@ -2171,7 +2714,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 113,
+   "groupe": "g42",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xtsu",
@@ -2180,7 +2726,7 @@
    "cle": "xtsu",
    "romanisation": null,
    "variantes": [],
-   "lectureFr": "pause : double la consonne suivante",
+   "lectureFr": "tenue brève avant la consonne suivante : きって = kitté",
    "rangee": "petits",
    "type": "petit",
    "secondaire": false,
@@ -2188,7 +2734,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 108,
+   "groupe": "g41",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xya",
@@ -2205,7 +2754,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 72,
+   "groupe": "g29",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xyu",
@@ -2222,7 +2774,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 73,
+   "groupe": "g29",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xyo",
@@ -2239,7 +2794,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 74,
+   "groupe": "g29",
+   "parcours": true
   },
   {
    "id": "niv0:hira:xwa",
@@ -2256,7 +2814,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "très rare"
   },
   {
    "id": "niv0:kata:a",
@@ -2273,7 +2835,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 114,
+   "groupe": "g43",
+   "parcours": true
   },
   {
    "id": "niv0:kata:i",
@@ -2290,7 +2855,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 115,
+   "groupe": "g43",
+   "parcours": true
   },
   {
    "id": "niv0:kata:u",
@@ -2307,7 +2875,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 116,
+   "groupe": "g43",
+   "parcours": true
   },
   {
    "id": "niv0:kata:e",
@@ -2324,7 +2895,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 117,
+   "groupe": "g44",
+   "parcours": true
   },
   {
    "id": "niv0:kata:o",
@@ -2341,7 +2915,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 118,
+   "groupe": "g44",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ka",
@@ -2358,7 +2935,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 119,
+   "groupe": "g45",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ki",
@@ -2375,7 +2955,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 120,
+   "groupe": "g45",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ku",
@@ -2392,7 +2975,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 121,
+   "groupe": "g45",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ke",
@@ -2409,7 +2995,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 122,
+   "groupe": "g46",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ko",
@@ -2426,7 +3015,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 123,
+   "groupe": "g46",
+   "parcours": true
   },
   {
    "id": "niv0:kata:sa",
@@ -2443,7 +3035,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 124,
+   "groupe": "g47",
+   "parcours": true
   },
   {
    "id": "niv0:kata:shi",
@@ -2462,7 +3057,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "si": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 125,
+   "groupe": "g47",
+   "parcours": true
   },
   {
    "id": "niv0:kata:su",
@@ -2479,7 +3083,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 126,
+   "groupe": "g47",
+   "parcours": true
   },
   {
    "id": "niv0:kata:se",
@@ -2496,7 +3103,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 127,
+   "groupe": "g48",
+   "parcours": true
   },
   {
    "id": "niv0:kata:so",
@@ -2513,7 +3123,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 128,
+   "groupe": "g48",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ta",
@@ -2530,7 +3143,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 129,
+   "groupe": "g49",
+   "parcours": true
   },
   {
    "id": "niv0:kata:chi",
@@ -2549,7 +3165,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "ti": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 130,
+   "groupe": "g49",
+   "parcours": true
   },
   {
    "id": "niv0:kata:tsu",
@@ -2568,7 +3193,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 131,
+   "groupe": "g49",
+   "parcours": true
   },
   {
    "id": "niv0:kata:te",
@@ -2585,7 +3219,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 132,
+   "groupe": "g50",
+   "parcours": true
   },
   {
    "id": "niv0:kata:to",
@@ -2602,7 +3239,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 133,
+   "groupe": "g50",
+   "parcours": true
   },
   {
    "id": "niv0:kata:na",
@@ -2619,7 +3259,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 134,
+   "groupe": "g51",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ni",
@@ -2636,7 +3279,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 135,
+   "groupe": "g51",
+   "parcours": true
   },
   {
    "id": "niv0:kata:nu",
@@ -2653,7 +3299,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 136,
+   "groupe": "g51",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ne",
@@ -2670,7 +3319,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 137,
+   "groupe": "g52",
+   "parcours": true
   },
   {
    "id": "niv0:kata:no",
@@ -2687,7 +3339,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 138,
+   "groupe": "g52",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ha",
@@ -2704,7 +3359,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 139,
+   "groupe": "g53",
+   "parcours": true
   },
   {
    "id": "niv0:kata:hi",
@@ -2721,7 +3379,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 140,
+   "groupe": "g53",
+   "parcours": true
   },
   {
    "id": "niv0:kata:fu",
@@ -2740,7 +3401,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "hu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 141,
+   "groupe": "g53",
+   "parcours": true
   },
   {
    "id": "niv0:kata:he",
@@ -2757,7 +3427,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 142,
+   "groupe": "g54",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ho",
@@ -2774,7 +3447,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 143,
+   "groupe": "g54",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ma",
@@ -2791,7 +3467,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 144,
+   "groupe": "g55",
+   "parcours": true
   },
   {
    "id": "niv0:kata:mi",
@@ -2808,7 +3487,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 145,
+   "groupe": "g55",
+   "parcours": true
   },
   {
    "id": "niv0:kata:mu",
@@ -2825,7 +3507,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 146,
+   "groupe": "g55",
+   "parcours": true
   },
   {
    "id": "niv0:kata:me",
@@ -2842,7 +3527,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 147,
+   "groupe": "g56",
+   "parcours": true
   },
   {
    "id": "niv0:kata:mo",
@@ -2859,7 +3547,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 148,
+   "groupe": "g56",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ya",
@@ -2876,7 +3567,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 149,
+   "groupe": "g57",
+   "parcours": true
   },
   {
    "id": "niv0:kata:yu",
@@ -2893,7 +3587,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 150,
+   "groupe": "g57",
+   "parcours": true
   },
   {
    "id": "niv0:kata:yo",
@@ -2910,7 +3607,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 151,
+   "groupe": "g57",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ra",
@@ -2927,7 +3627,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 152,
+   "groupe": "g58",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ri",
@@ -2944,7 +3647,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 153,
+   "groupe": "g58",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ru",
@@ -2961,7 +3667,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 154,
+   "groupe": "g58",
+   "parcours": true
   },
   {
    "id": "niv0:kata:re",
@@ -2978,7 +3687,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 155,
+   "groupe": "g59",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ro",
@@ -2995,7 +3707,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 156,
+   "groupe": "g59",
+   "parcours": true
   },
   {
    "id": "niv0:kata:wa",
@@ -3012,7 +3727,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 157,
+   "groupe": "g60",
+   "parcours": true
   },
   {
    "id": "niv0:kata:wo",
@@ -3031,7 +3749,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "wo": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 159,
+   "groupe": "g61",
+   "parcours": true
   },
   {
    "id": "niv0:kata:n",
@@ -3048,7 +3775,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 158,
+   "groupe": "g60",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ga",
@@ -3065,7 +3795,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 160,
+   "groupe": "g62",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ka"
   },
   {
    "id": "niv0:kata:gi",
@@ -3082,7 +3816,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 161,
+   "groupe": "g62",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ki"
   },
   {
    "id": "niv0:kata:gu",
@@ -3099,7 +3837,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 162,
+   "groupe": "g62",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ku"
   },
   {
    "id": "niv0:kata:ge",
@@ -3116,7 +3858,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 163,
+   "groupe": "g63",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ke"
   },
   {
    "id": "niv0:kata:go",
@@ -3133,7 +3879,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 164,
+   "groupe": "g63",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ko"
   },
   {
    "id": "niv0:kata:za",
@@ -3150,7 +3900,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 165,
+   "groupe": "g64",
+   "parcours": true,
+   "transformeDe": "niv0:kata:sa"
   },
   {
    "id": "niv0:kata:ji",
@@ -3169,7 +3923,17 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zi": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 166,
+   "groupe": "g64",
+   "parcours": true,
+   "transformeDe": "niv0:kata:shi"
   },
   {
    "id": "niv0:kata:zu",
@@ -3186,7 +3950,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 167,
+   "groupe": "g64",
+   "parcours": true,
+   "transformeDe": "niv0:kata:su"
   },
   {
    "id": "niv0:kata:ze",
@@ -3203,7 +3971,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 168,
+   "groupe": "g65",
+   "parcours": true,
+   "transformeDe": "niv0:kata:se"
   },
   {
    "id": "niv0:kata:zo",
@@ -3220,7 +3992,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 169,
+   "groupe": "g65",
+   "parcours": true,
+   "transformeDe": "niv0:kata:so"
   },
   {
    "id": "niv0:kata:da",
@@ -3237,7 +4013,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 170,
+   "groupe": "g66",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ta"
   },
   {
    "id": "niv0:kata:di",
@@ -3246,7 +4026,8 @@
    "cle": "di",
    "romanisation": "ji",
    "variantes": [
-    "di"
+    "di",
+    "zi"
    ],
    "lectureFr": "dji",
    "rangee": "da",
@@ -3256,7 +4037,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "di": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ],
+    "zi": [
+     "Kunrei-shiki"
+    ]
+   },
+   "ordre": 171,
+   "groupe": "g66",
+   "parcours": true,
+   "transformeDe": "niv0:kata:chi"
   },
   {
    "id": "niv0:kata:du",
@@ -3275,7 +4069,17 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "du": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 172,
+   "groupe": "g66",
+   "parcours": true,
+   "transformeDe": "niv0:kata:tsu"
   },
   {
    "id": "niv0:kata:de",
@@ -3292,7 +4096,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 173,
+   "groupe": "g67",
+   "parcours": true,
+   "transformeDe": "niv0:kata:te"
   },
   {
    "id": "niv0:kata:do",
@@ -3309,7 +4117,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 174,
+   "groupe": "g67",
+   "parcours": true,
+   "transformeDe": "niv0:kata:to"
   },
   {
    "id": "niv0:kata:ba",
@@ -3326,7 +4138,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 175,
+   "groupe": "g68",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ha"
   },
   {
    "id": "niv0:kata:bi",
@@ -3343,7 +4159,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 176,
+   "groupe": "g68",
+   "parcours": true,
+   "transformeDe": "niv0:kata:hi"
   },
   {
    "id": "niv0:kata:bu",
@@ -3360,7 +4180,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 177,
+   "groupe": "g68",
+   "parcours": true,
+   "transformeDe": "niv0:kata:fu"
   },
   {
    "id": "niv0:kata:be",
@@ -3377,7 +4201,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 178,
+   "groupe": "g69",
+   "parcours": true,
+   "transformeDe": "niv0:kata:he"
   },
   {
    "id": "niv0:kata:bo",
@@ -3394,7 +4222,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 179,
+   "groupe": "g69",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ho"
   },
   {
    "id": "niv0:kata:pa",
@@ -3411,7 +4243,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 180,
+   "groupe": "g70",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ha"
   },
   {
    "id": "niv0:kata:pi",
@@ -3428,7 +4264,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 181,
+   "groupe": "g70",
+   "parcours": true,
+   "transformeDe": "niv0:kata:hi"
   },
   {
    "id": "niv0:kata:pu",
@@ -3445,7 +4285,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 182,
+   "groupe": "g70",
+   "parcours": true,
+   "transformeDe": "niv0:kata:fu"
   },
   {
    "id": "niv0:kata:pe",
@@ -3462,7 +4306,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 183,
+   "groupe": "g71",
+   "parcours": true,
+   "transformeDe": "niv0:kata:he"
   },
   {
    "id": "niv0:kata:po",
@@ -3479,7 +4327,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 184,
+   "groupe": "g71",
+   "parcours": true,
+   "transformeDe": "niv0:kata:ho"
   },
   {
    "id": "niv0:kata:kya",
@@ -3496,7 +4348,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 188,
+   "groupe": "g73",
+   "parcours": true
   },
   {
    "id": "niv0:kata:kyu",
@@ -3513,7 +4368,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 189,
+   "groupe": "g73",
+   "parcours": true
   },
   {
    "id": "niv0:kata:kyo",
@@ -3530,7 +4388,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 190,
+   "groupe": "g73",
+   "parcours": true
   },
   {
    "id": "niv0:kata:sha",
@@ -3549,7 +4410,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "sya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 191,
+   "groupe": "g74",
+   "parcours": true
   },
   {
    "id": "niv0:kata:shu",
@@ -3568,7 +4438,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "syu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 192,
+   "groupe": "g74",
+   "parcours": true
   },
   {
    "id": "niv0:kata:sho",
@@ -3587,7 +4466,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "syo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 193,
+   "groupe": "g74",
+   "parcours": true
   },
   {
    "id": "niv0:kata:cha",
@@ -3606,7 +4494,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 194,
+   "groupe": "g75",
+   "parcours": true
   },
   {
    "id": "niv0:kata:chu",
@@ -3625,7 +4522,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tyu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 195,
+   "groupe": "g75",
+   "parcours": true
   },
   {
    "id": "niv0:kata:cho",
@@ -3644,7 +4550,16 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "tyo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ]
+   },
+   "ordre": 196,
+   "groupe": "g75",
+   "parcours": true
   },
   {
    "id": "niv0:kata:nya",
@@ -3661,7 +4576,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 197,
+   "groupe": "g76",
+   "parcours": true
   },
   {
    "id": "niv0:kata:nyu",
@@ -3678,7 +4596,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 198,
+   "groupe": "g76",
+   "parcours": true
   },
   {
    "id": "niv0:kata:nyo",
@@ -3695,7 +4616,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 199,
+   "groupe": "g76",
+   "parcours": true
   },
   {
    "id": "niv0:kata:hya",
@@ -3712,7 +4636,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 200,
+   "groupe": "g77",
+   "parcours": true
   },
   {
    "id": "niv0:kata:hyu",
@@ -3729,7 +4656,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 201,
+   "groupe": "g77",
+   "parcours": true
   },
   {
    "id": "niv0:kata:hyo",
@@ -3746,7 +4676,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 202,
+   "groupe": "g77",
+   "parcours": true
   },
   {
    "id": "niv0:kata:mya",
@@ -3763,7 +4696,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 203,
+   "groupe": "g78",
+   "parcours": true
   },
   {
    "id": "niv0:kata:myu",
@@ -3780,7 +4716,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 204,
+   "groupe": "g78",
+   "parcours": true
   },
   {
    "id": "niv0:kata:myo",
@@ -3797,7 +4736,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 205,
+   "groupe": "g78",
+   "parcours": true
   },
   {
    "id": "niv0:kata:rya",
@@ -3814,7 +4756,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 206,
+   "groupe": "g79",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ryu",
@@ -3831,7 +4776,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 207,
+   "groupe": "g79",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ryo",
@@ -3848,7 +4796,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 208,
+   "groupe": "g79",
+   "parcours": true
   },
   {
    "id": "niv0:kata:gya",
@@ -3865,7 +4816,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 209,
+   "groupe": "g80",
+   "parcours": true
   },
   {
    "id": "niv0:kata:gyu",
@@ -3882,7 +4836,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 210,
+   "groupe": "g80",
+   "parcours": true
   },
   {
    "id": "niv0:kata:gyo",
@@ -3899,7 +4856,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 211,
+   "groupe": "g80",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ja",
@@ -3908,7 +4868,8 @@
    "cle": "ja",
    "romanisation": "ja",
    "variantes": [
-    "zya"
+    "zya",
+    "jya"
    ],
    "lectureFr": "dja",
    "rangee": "y-ji",
@@ -3918,7 +4879,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zya": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jya": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 212,
+   "groupe": "g81",
+   "parcours": true
   },
   {
    "id": "niv0:kata:ju",
@@ -3927,7 +4900,8 @@
    "cle": "ju",
    "romanisation": "ju",
    "variantes": [
-    "zyu"
+    "zyu",
+    "jyu"
    ],
    "lectureFr": "djou",
    "rangee": "y-ji",
@@ -3937,7 +4911,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyu": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jyu": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 213,
+   "groupe": "g81",
+   "parcours": true
   },
   {
    "id": "niv0:kata:jo",
@@ -3946,7 +4932,8 @@
    "cle": "jo",
    "romanisation": "jo",
    "variantes": [
-    "zyo"
+    "zyo",
+    "jyo"
    ],
    "lectureFr": "djo",
    "rangee": "y-ji",
@@ -3956,7 +4943,19 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyo": [
+     "Kunrei-shiki",
+     "Nihon-shiki"
+    ],
+    "jyo": [
+     "saisie au clavier"
+    ]
+   },
+   "ordre": 214,
+   "groupe": "g81",
+   "parcours": true
   },
   {
    "id": "niv0:kata:dya",
@@ -3965,7 +4964,8 @@
    "cle": "dya",
    "romanisation": "ja",
    "variantes": [
-    "zya"
+    "zya",
+    "dya"
    ],
    "lectureFr": "dja",
    "rangee": "y-di",
@@ -3975,7 +4975,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zya": [
+     "Kunrei-shiki"
+    ],
+    "dya": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:kata:dyu",
@@ -3984,7 +4997,8 @@
    "cle": "dyu",
    "romanisation": "ju",
    "variantes": [
-    "zyu"
+    "zyu",
+    "dyu"
    ],
    "lectureFr": "djou",
    "rangee": "y-di",
@@ -3994,7 +5008,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyu": [
+     "Kunrei-shiki"
+    ],
+    "dyu": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:kata:dyo",
@@ -4003,7 +5030,8 @@
    "cle": "dyo",
    "romanisation": "jo",
    "variantes": [
-    "zyo"
+    "zyo",
+    "dyo"
    ],
    "lectureFr": "djo",
    "rangee": "y-di",
@@ -4013,7 +5041,20 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "variantesSystemes": {
+    "zyo": [
+     "Kunrei-shiki"
+    ],
+    "dyo": [
+     "Nihon-shiki",
+     "saisie au clavier"
+    ]
+   },
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "presque inemployé aujourd’hui"
   },
   {
    "id": "niv0:kata:bya",
@@ -4030,7 +5071,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 215,
+   "groupe": "g82",
+   "parcours": true
   },
   {
    "id": "niv0:kata:byu",
@@ -4047,7 +5091,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 216,
+   "groupe": "g82",
+   "parcours": true
   },
   {
    "id": "niv0:kata:byo",
@@ -4064,7 +5111,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 217,
+   "groupe": "g82",
+   "parcours": true
   },
   {
    "id": "niv0:kata:pya",
@@ -4081,7 +5131,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 218,
+   "groupe": "g83",
+   "parcours": true
   },
   {
    "id": "niv0:kata:pyu",
@@ -4098,7 +5151,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 219,
+   "groupe": "g83",
+   "parcours": true
   },
   {
    "id": "niv0:kata:pyo",
@@ -4115,7 +5171,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 220,
+   "groupe": "g83",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xa",
@@ -4132,7 +5191,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 223,
+   "groupe": "g86",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xi",
@@ -4149,7 +5211,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 224,
+   "groupe": "g86",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xu",
@@ -4166,7 +5231,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 225,
+   "groupe": "g86",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xe",
@@ -4183,7 +5251,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 226,
+   "groupe": "g86",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xo",
@@ -4200,7 +5271,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 227,
+   "groupe": "g86",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xtsu",
@@ -4209,7 +5283,7 @@
    "cle": "xtsu",
    "romanisation": null,
    "variantes": [],
-   "lectureFr": "pause : double la consonne suivante",
+   "lectureFr": "tenue brève avant la consonne suivante : きって = kitté",
    "rangee": "petits",
    "type": "petit",
    "secondaire": false,
@@ -4217,7 +5291,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 221,
+   "groupe": "g84",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xya",
@@ -4234,7 +5311,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 185,
+   "groupe": "g72",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xyu",
@@ -4251,7 +5331,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 186,
+   "groupe": "g72",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xyo",
@@ -4268,7 +5351,10 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 187,
+   "groupe": "g72",
+   "parcours": true
   },
   {
    "id": "niv0:kata:xwa",
@@ -4285,7 +5371,11 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": null,
+   "groupe": null,
+   "parcours": false,
+   "raisonHorsParcours": "très rare"
   },
   {
    "id": "niv0:kata:choon",
@@ -4294,7 +5384,7 @@
    "cle": "choon",
    "romanisation": null,
    "variantes": [],
-   "lectureFr": "prolonge d’un temps la voyelle précédente",
+   "lectureFr": "allonge la voyelle précédente (durée double)",
    "rangee": "allongement",
    "type": "allongement",
    "secondaire": false,
@@ -4302,7 +5392,977 @@
    "niveau": null,
    "statutNiveau": "hors-niveau",
    "origine": "nouveau",
-   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA"
+   "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
+   "ordre": 222,
+   "groupe": "g85",
+   "parcours": true
   }
- ]
+ ],
+ "conventionRomanisation": {
+  "nom": "Hepburn modifiée (révisée)",
+  "decision": "D1, 18/11/2026",
+  "sons": "shi, chi, tsu, fu, ji, zu ; を = o",
+  "n": "ん = n ; n’ devant une voyelle ou y à l’intérieur d’un mot (kon’ya, shin’ei) ; n devant b, m, p (pas de m)",
+  "sokuon": "っ double la consonne suivante (kitte, sakka, baggu) ; tch devant ch (matcha)",
+  "voyellesLongues": "macron : aa = ā, ii = ī, uu = ū, ee = ē, oo = ō ; おう = ō ; ー = macron sur la voyelle précédente ; えい reste « ei »",
+  "variantes": "Kunrei-shiki, Nihon-shiki et saisie au clavier : informations seulement, nommées dans `variantesSystemes` ; une seule convention d’affichage : Hepburn",
+  "aConfirmer": "AC-2 : certaines variantes de l’Hepburn écrivent « ii » ; D1 retient ī"
+ },
+ "types": {
+  "gojuon": "table de base",
+  "dakuten": "consonne voisée (゛)",
+  "handakuten": "consonne en p (゜)",
+  "yoon": "syllabe contractée (kya…)",
+  "petit": "petit caractère",
+  "allongement": "barre d’allongement katakana ー : seul représentant ; sans romanisation propre, elle allonge la voyelle précédente"
+ },
+ "parcours": {
+  "hypothese": true,
+  "note": "[Hyp] Ordre proposé par AC-3 en hypothèse : voyelles ; rangées par blocs ; dakuten et handakuten comme transformation d’un signe acquis ; yōon ; っ ; voyelles longues ; katakana après leur paire hiragana. Séquences de 5 signes au plus ; deux signes confondables ne figurent jamais dans la même séquence. À valider par AC-3 et par des données d’usage.",
+  "maxParGroupe": 5,
+  "etapes": [
+   {
+    "id": "hira-voyelles",
+    "ecriture": "hiragana",
+    "titre": "Voyelles",
+    "hypothese": true,
+    "groupes": [
+     "g01",
+     "g02"
+    ]
+   },
+   {
+    "id": "hira-rangees",
+    "ecriture": "hiragana",
+    "titre": "Rangées, par blocs de 3 signes au plus",
+    "hypothese": true,
+    "groupes": [
+     "g03",
+     "g04",
+     "g05",
+     "g06",
+     "g07",
+     "g08",
+     "g09",
+     "g10",
+     "g11",
+     "g12",
+     "g13",
+     "g14",
+     "g15",
+     "g16",
+     "g17",
+     "g18"
+    ]
+   },
+   {
+    "id": "hira-dakuten",
+    "ecriture": "hiragana",
+    "titre": "Dakuten et handakuten, présentés comme la transformation d’un signe déjà acquis",
+    "hypothese": true,
+    "groupes": [
+     "g19",
+     "g20",
+     "g21",
+     "g22",
+     "g23",
+     "g24",
+     "g25",
+     "g26",
+     "g27",
+     "g28"
+    ]
+   },
+   {
+    "id": "hira-yoon",
+    "ecriture": "hiragana",
+    "titre": "Yōon : petit ya, yu, yo, puis les combinaisons",
+    "hypothese": true,
+    "groupes": [
+     "g29",
+     "g30",
+     "g31",
+     "g32",
+     "g33",
+     "g34",
+     "g35",
+     "g36",
+     "g37",
+     "g38",
+     "g39",
+     "g40"
+    ]
+   },
+   {
+    "id": "hira-sokuon",
+    "ecriture": "hiragana",
+    "titre": "Petit tsu : tenue de la consonne suivante",
+    "hypothese": true,
+    "groupes": [
+     "g41"
+    ]
+   },
+   {
+    "id": "hira-voyelles-longues",
+    "ecriture": "hiragana",
+    "titre": "Voyelles longues (écrites avec des kana déjà acquis ; aucun nouveau signe)",
+    "hypothese": true,
+    "groupes": []
+   },
+   {
+    "id": "hira-petites-voyelles",
+    "ecriture": "hiragana",
+    "titre": "Petites voyelles (surtout katakana étendus : ファ, ティ…)",
+    "hypothese": true,
+    "groupes": [
+     "g42"
+    ]
+   },
+   {
+    "id": "kata-voyelles",
+    "ecriture": "katakana",
+    "titre": "Voyelles",
+    "hypothese": true,
+    "groupes": [
+     "g43",
+     "g44"
+    ]
+   },
+   {
+    "id": "kata-rangees",
+    "ecriture": "katakana",
+    "titre": "Rangées, par blocs de 3 signes au plus",
+    "hypothese": true,
+    "groupes": [
+     "g45",
+     "g46",
+     "g47",
+     "g48",
+     "g49",
+     "g50",
+     "g51",
+     "g52",
+     "g53",
+     "g54",
+     "g55",
+     "g56",
+     "g57",
+     "g58",
+     "g59",
+     "g60",
+     "g61"
+    ]
+   },
+   {
+    "id": "kata-dakuten",
+    "ecriture": "katakana",
+    "titre": "Dakuten et handakuten, présentés comme la transformation d’un signe déjà acquis",
+    "hypothese": true,
+    "groupes": [
+     "g62",
+     "g63",
+     "g64",
+     "g65",
+     "g66",
+     "g67",
+     "g68",
+     "g69",
+     "g70",
+     "g71"
+    ]
+   },
+   {
+    "id": "kata-yoon",
+    "ecriture": "katakana",
+    "titre": "Yōon : petit ya, yu, yo, puis les combinaisons",
+    "hypothese": true,
+    "groupes": [
+     "g72",
+     "g73",
+     "g74",
+     "g75",
+     "g76",
+     "g77",
+     "g78",
+     "g79",
+     "g80",
+     "g81",
+     "g82",
+     "g83"
+    ]
+   },
+   {
+    "id": "kata-sokuon",
+    "ecriture": "katakana",
+    "titre": "Petit tsu : tenue de la consonne suivante",
+    "hypothese": true,
+    "groupes": [
+     "g84"
+    ]
+   },
+   {
+    "id": "kata-choon",
+    "ecriture": "katakana",
+    "titre": "Barre d’allongement ー",
+    "hypothese": true,
+    "groupes": [
+     "g85"
+    ]
+   },
+   {
+    "id": "kata-petites-voyelles",
+    "ecriture": "katakana",
+    "titre": "Petites voyelles (surtout katakana étendus : ファ, ティ…)",
+    "hypothese": true,
+    "groupes": [
+     "g86"
+    ]
+   }
+  ],
+  "groupes": [
+   {
+    "id": "g01",
+    "etape": "hira-voyelles",
+    "signes": [
+     "niv0:hira:a",
+     "niv0:hira:i",
+     "niv0:hira:u"
+    ]
+   },
+   {
+    "id": "g02",
+    "etape": "hira-voyelles",
+    "signes": [
+     "niv0:hira:e",
+     "niv0:hira:o"
+    ]
+   },
+   {
+    "id": "g03",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ka",
+     "niv0:hira:ki",
+     "niv0:hira:ku"
+    ]
+   },
+   {
+    "id": "g04",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ke",
+     "niv0:hira:ko"
+    ]
+   },
+   {
+    "id": "g05",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:sa",
+     "niv0:hira:shi",
+     "niv0:hira:su"
+    ]
+   },
+   {
+    "id": "g06",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:se",
+     "niv0:hira:so"
+    ]
+   },
+   {
+    "id": "g07",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ta",
+     "niv0:hira:chi",
+     "niv0:hira:tsu"
+    ]
+   },
+   {
+    "id": "g08",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:te",
+     "niv0:hira:to"
+    ]
+   },
+   {
+    "id": "g09",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:na",
+     "niv0:hira:ni",
+     "niv0:hira:nu"
+    ]
+   },
+   {
+    "id": "g10",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ne",
+     "niv0:hira:no"
+    ]
+   },
+   {
+    "id": "g11",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ha",
+     "niv0:hira:hi",
+     "niv0:hira:fu"
+    ]
+   },
+   {
+    "id": "g12",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:he",
+     "niv0:hira:ho"
+    ]
+   },
+   {
+    "id": "g13",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ma",
+     "niv0:hira:mi",
+     "niv0:hira:mu"
+    ]
+   },
+   {
+    "id": "g14",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:me",
+     "niv0:hira:mo"
+    ]
+   },
+   {
+    "id": "g15",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ya",
+     "niv0:hira:yu",
+     "niv0:hira:yo"
+    ]
+   },
+   {
+    "id": "g16",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:ra",
+     "niv0:hira:ri",
+     "niv0:hira:ru"
+    ]
+   },
+   {
+    "id": "g17",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:re",
+     "niv0:hira:ro"
+    ]
+   },
+   {
+    "id": "g18",
+    "etape": "hira-rangees",
+    "signes": [
+     "niv0:hira:wa",
+     "niv0:hira:wo",
+     "niv0:hira:n"
+    ]
+   },
+   {
+    "id": "g19",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:ga",
+     "niv0:hira:gi",
+     "niv0:hira:gu"
+    ]
+   },
+   {
+    "id": "g20",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:ge",
+     "niv0:hira:go"
+    ]
+   },
+   {
+    "id": "g21",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:za",
+     "niv0:hira:ji",
+     "niv0:hira:zu"
+    ]
+   },
+   {
+    "id": "g22",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:ze",
+     "niv0:hira:zo"
+    ]
+   },
+   {
+    "id": "g23",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:da",
+     "niv0:hira:di",
+     "niv0:hira:du"
+    ]
+   },
+   {
+    "id": "g24",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:de",
+     "niv0:hira:do"
+    ]
+   },
+   {
+    "id": "g25",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:ba",
+     "niv0:hira:bi",
+     "niv0:hira:bu"
+    ]
+   },
+   {
+    "id": "g26",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:be",
+     "niv0:hira:bo"
+    ]
+   },
+   {
+    "id": "g27",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:pa",
+     "niv0:hira:pi",
+     "niv0:hira:pu"
+    ]
+   },
+   {
+    "id": "g28",
+    "etape": "hira-dakuten",
+    "signes": [
+     "niv0:hira:pe",
+     "niv0:hira:po"
+    ]
+   },
+   {
+    "id": "g29",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:xya",
+     "niv0:hira:xyu",
+     "niv0:hira:xyo"
+    ]
+   },
+   {
+    "id": "g30",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:kya",
+     "niv0:hira:kyu",
+     "niv0:hira:kyo"
+    ]
+   },
+   {
+    "id": "g31",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:sha",
+     "niv0:hira:shu",
+     "niv0:hira:sho"
+    ]
+   },
+   {
+    "id": "g32",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:cha",
+     "niv0:hira:chu",
+     "niv0:hira:cho"
+    ]
+   },
+   {
+    "id": "g33",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:nya",
+     "niv0:hira:nyu",
+     "niv0:hira:nyo"
+    ]
+   },
+   {
+    "id": "g34",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:hya",
+     "niv0:hira:hyu",
+     "niv0:hira:hyo"
+    ]
+   },
+   {
+    "id": "g35",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:mya",
+     "niv0:hira:myu",
+     "niv0:hira:myo"
+    ]
+   },
+   {
+    "id": "g36",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:rya",
+     "niv0:hira:ryu",
+     "niv0:hira:ryo"
+    ]
+   },
+   {
+    "id": "g37",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:gya",
+     "niv0:hira:gyu",
+     "niv0:hira:gyo"
+    ]
+   },
+   {
+    "id": "g38",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:ja",
+     "niv0:hira:ju",
+     "niv0:hira:jo"
+    ]
+   },
+   {
+    "id": "g39",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:bya",
+     "niv0:hira:byu",
+     "niv0:hira:byo"
+    ]
+   },
+   {
+    "id": "g40",
+    "etape": "hira-yoon",
+    "signes": [
+     "niv0:hira:pya",
+     "niv0:hira:pyu",
+     "niv0:hira:pyo"
+    ]
+   },
+   {
+    "id": "g41",
+    "etape": "hira-sokuon",
+    "signes": [
+     "niv0:hira:xtsu"
+    ]
+   },
+   {
+    "id": "g42",
+    "etape": "hira-petites-voyelles",
+    "signes": [
+     "niv0:hira:xa",
+     "niv0:hira:xi",
+     "niv0:hira:xu",
+     "niv0:hira:xe",
+     "niv0:hira:xo"
+    ]
+   },
+   {
+    "id": "g43",
+    "etape": "kata-voyelles",
+    "signes": [
+     "niv0:kata:a",
+     "niv0:kata:i",
+     "niv0:kata:u"
+    ]
+   },
+   {
+    "id": "g44",
+    "etape": "kata-voyelles",
+    "signes": [
+     "niv0:kata:e",
+     "niv0:kata:o"
+    ]
+   },
+   {
+    "id": "g45",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ka",
+     "niv0:kata:ki",
+     "niv0:kata:ku"
+    ]
+   },
+   {
+    "id": "g46",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ke",
+     "niv0:kata:ko"
+    ]
+   },
+   {
+    "id": "g47",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:sa",
+     "niv0:kata:shi",
+     "niv0:kata:su"
+    ]
+   },
+   {
+    "id": "g48",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:se",
+     "niv0:kata:so"
+    ]
+   },
+   {
+    "id": "g49",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ta",
+     "niv0:kata:chi",
+     "niv0:kata:tsu"
+    ]
+   },
+   {
+    "id": "g50",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:te",
+     "niv0:kata:to"
+    ]
+   },
+   {
+    "id": "g51",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:na",
+     "niv0:kata:ni",
+     "niv0:kata:nu"
+    ]
+   },
+   {
+    "id": "g52",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ne",
+     "niv0:kata:no"
+    ]
+   },
+   {
+    "id": "g53",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ha",
+     "niv0:kata:hi",
+     "niv0:kata:fu"
+    ]
+   },
+   {
+    "id": "g54",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:he",
+     "niv0:kata:ho"
+    ]
+   },
+   {
+    "id": "g55",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ma",
+     "niv0:kata:mi",
+     "niv0:kata:mu"
+    ]
+   },
+   {
+    "id": "g56",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:me",
+     "niv0:kata:mo"
+    ]
+   },
+   {
+    "id": "g57",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ya",
+     "niv0:kata:yu",
+     "niv0:kata:yo"
+    ]
+   },
+   {
+    "id": "g58",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:ra",
+     "niv0:kata:ri",
+     "niv0:kata:ru"
+    ]
+   },
+   {
+    "id": "g59",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:re",
+     "niv0:kata:ro"
+    ]
+   },
+   {
+    "id": "g60",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:wa",
+     "niv0:kata:n"
+    ]
+   },
+   {
+    "id": "g61",
+    "etape": "kata-rangees",
+    "signes": [
+     "niv0:kata:wo"
+    ]
+   },
+   {
+    "id": "g62",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:ga",
+     "niv0:kata:gi",
+     "niv0:kata:gu"
+    ]
+   },
+   {
+    "id": "g63",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:ge",
+     "niv0:kata:go"
+    ]
+   },
+   {
+    "id": "g64",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:za",
+     "niv0:kata:ji",
+     "niv0:kata:zu"
+    ]
+   },
+   {
+    "id": "g65",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:ze",
+     "niv0:kata:zo"
+    ]
+   },
+   {
+    "id": "g66",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:da",
+     "niv0:kata:di",
+     "niv0:kata:du"
+    ]
+   },
+   {
+    "id": "g67",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:de",
+     "niv0:kata:do"
+    ]
+   },
+   {
+    "id": "g68",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:ba",
+     "niv0:kata:bi",
+     "niv0:kata:bu"
+    ]
+   },
+   {
+    "id": "g69",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:be",
+     "niv0:kata:bo"
+    ]
+   },
+   {
+    "id": "g70",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:pa",
+     "niv0:kata:pi",
+     "niv0:kata:pu"
+    ]
+   },
+   {
+    "id": "g71",
+    "etape": "kata-dakuten",
+    "signes": [
+     "niv0:kata:pe",
+     "niv0:kata:po"
+    ]
+   },
+   {
+    "id": "g72",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:xya",
+     "niv0:kata:xyu",
+     "niv0:kata:xyo"
+    ]
+   },
+   {
+    "id": "g73",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:kya",
+     "niv0:kata:kyu",
+     "niv0:kata:kyo"
+    ]
+   },
+   {
+    "id": "g74",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:sha",
+     "niv0:kata:shu",
+     "niv0:kata:sho"
+    ]
+   },
+   {
+    "id": "g75",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:cha",
+     "niv0:kata:chu",
+     "niv0:kata:cho"
+    ]
+   },
+   {
+    "id": "g76",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:nya",
+     "niv0:kata:nyu",
+     "niv0:kata:nyo"
+    ]
+   },
+   {
+    "id": "g77",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:hya",
+     "niv0:kata:hyu",
+     "niv0:kata:hyo"
+    ]
+   },
+   {
+    "id": "g78",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:mya",
+     "niv0:kata:myu",
+     "niv0:kata:myo"
+    ]
+   },
+   {
+    "id": "g79",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:rya",
+     "niv0:kata:ryu",
+     "niv0:kata:ryo"
+    ]
+   },
+   {
+    "id": "g80",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:gya",
+     "niv0:kata:gyu",
+     "niv0:kata:gyo"
+    ]
+   },
+   {
+    "id": "g81",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:ja",
+     "niv0:kata:ju",
+     "niv0:kata:jo"
+    ]
+   },
+   {
+    "id": "g82",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:bya",
+     "niv0:kata:byu",
+     "niv0:kata:byo"
+    ]
+   },
+   {
+    "id": "g83",
+    "etape": "kata-yoon",
+    "signes": [
+     "niv0:kata:pya",
+     "niv0:kata:pyu",
+     "niv0:kata:pyo"
+    ]
+   },
+   {
+    "id": "g84",
+    "etape": "kata-sokuon",
+    "signes": [
+     "niv0:kata:xtsu"
+    ]
+   },
+   {
+    "id": "g85",
+    "etape": "kata-choon",
+    "signes": [
+     "niv0:kata:choon"
+    ]
+   },
+   {
+    "id": "g86",
+    "etape": "kata-petites-voyelles",
+    "signes": [
+     "niv0:kata:xa",
+     "niv0:kata:xi",
+     "niv0:kata:xu",
+     "niv0:kata:xe",
+     "niv0:kata:xo"
+    ]
+   }
+  ]
+ }
 }

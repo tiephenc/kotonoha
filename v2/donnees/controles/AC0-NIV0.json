@@ -2,7 +2,11 @@
  "module": "NIV-0",
  "nature": "contrôle automatique AC-0 ; ni relecture (AC-2, AC-3) ni certification",
  "fichier": "v2/donnees/niv0/kana.json",
- "sha256": "01c65ce0f7df22153fb69a2cef8f398497188a57df09be8a2eb2fd797f1f74cc",
+ "sha256": "35b9384f7d73a7d79a469495b100c0372944d6c8504521bf9ba6a77935fe50c4",
+ "empreintes": {
+  "v2/donnees/niv0/kana.json": "35b9384f7d73a7d79a469495b100c0372944d6c8504521bf9ba6a77935fe50c4",
+  "v2/donnees/niv0/mots-longueurs.json": "3e4e0a37d15f65a9fa63d44a324051ffda77fbf45f54d13ca9db2ecd8dd9e66c"
+ },
  "ok": true,
  "controles": {
   "blocs-unicode": {
@@ -32,12 +36,32 @@
   },
   "champs-et-niveau": {
    "ok": true,
-   "detail": "aucun niveau N5-N1 ; statut hors-niveau ; romanisation, lecture française, rangée, droits présents",
+   "detail": "aucun niveau N5-N1 ; statut hors-niveau inscrit dans STATUSES ; romanisation, lecture française, rangée, droits présents",
    "ecarts": []
   },
   "points-discutables": {
    "ok": true,
    "detail": "chaque point de romanisation discutable est documenté ; les homophones sont déclarés `secondaire`",
+   "ecarts": []
+  },
+  "types-schema": {
+   "ok": true,
+   "detail": "chaque type utilisé est déclaré dans `types`, dont `allongement`",
+   "ecarts": []
+  },
+  "incertains-ac2": {
+   "ok": true,
+   "detail": "ー : type déclaré et lecture « allonge la voyelle précédente (durée double) » ; っ/ッ : « tenue brève… kitté », sans « pause »",
+   "ecarts": []
+  },
+  "variantes-systemes": {
+   "ok": true,
+   "detail": "chaque variante est rattachée à Kunrei-shiki, Nihon-shiki ou saisie au clavier ; di, du, dya… jamais Kunrei-shiki",
+   "ecarts": []
+  },
+  "parcours-ordre-groupes": {
+   "ok": true,
+   "detail": "[Hyp] `ordre` 1..N, groupes de 5 signes au plus, confondables séparés, dakuten après leur base, katakana après leur paire, hors parcours déclarés",
    "ecarts": []
   }
  },
@@ -52,28 +76,28 @@
    "yoon": 36,
    "petit": 10
   },
-  "points": 13
+  "points": 15
  },
  "banque": {
   "lecture": {
-   "effectif": 214,
+   "effectif": 208,
    "ok": true,
    "positions": {
     "comptes": [
-     54,
-     54,
-     53,
-     53
+     52,
+     52,
+     52,
+     52
     ],
     "parts": [
-     25.233644859813083,
-     25.233644859813083,
-     24.766355140186917,
-     24.766355140186917
+     25,
+     25,
+     25,
+     25
     ],
     "cible": 25,
     "tolerance": 5,
-    "ecartMax": 0.23364485981308292,
+    "ecartMax": 0,
     "equilibre": true
    },
    "echecs": []
@@ -100,6 +124,85 @@
     "equilibre": true
    },
    "echecs": []
+  }
+ },
+ "mots": {
+  "fichier": "v2/donnees/niv0/mots-longueurs.json",
+  "sha256DonneesMots": "3e4e0a37d15f65a9fa63d44a324051ffda77fbf45f54d13ca9db2ecd8dd9e66c",
+  "ok": true,
+  "controles": {
+   "paires-structure": {
+    "ok": true,
+    "detail": "10 à 20 paires ; origine « nouveau », niveau nul, hors-niveau, « à relire (AC-2) » ; identifiants uniques et non bloqués",
+    "ecarts": []
+   },
+   "paires-minimales": {
+    "ok": true,
+    "detail": "chaque paire ne diffère que par la longueur d’une voyelle ou la tenue d’une consonne, un seul mot portant la marque",
+    "ecarts": []
+   },
+   "romanisation-hepburn": {
+    "ok": true,
+    "detail": "romanisation Hepburn à macron recalculée indépendamment depuis le kana ; autres graphies de la clé (aa, ou, おう) déclarées",
+    "ecarts": []
+   },
+   "mots-introduits": {
+    "ok": true,
+    "detail": "chaque kana d’un mot d’exemple est déjà introduit à l’étape de sa paire",
+    "ecarts": []
+   }
+  },
+  "effectifs": {
+   "paires": 15,
+   "mots": 30
+  },
+  "banque": {
+   "lecture": {
+    "effectif": 30,
+    "ok": true,
+    "positions": {
+     "comptes": [
+      8,
+      8,
+      7,
+      7
+     ],
+     "parts": [
+      26.666666666666668,
+      26.666666666666668,
+      23.333333333333332,
+      23.333333333333332
+     ],
+     "cible": 25,
+     "tolerance": 5,
+     "ecartMax": 1.6666666666666679,
+     "equilibre": true
+    },
+    "echecs": []
+   },
+   "kana": {
+    "effectif": 30,
+    "ok": true,
+    "positions": {
+     "comptes": [
+      8,
+      8,
+      7,
+      7
+     ],
+     "parts": [
+      26.666666666666668,
+      26.666666666666668,
+      23.333333333333332,
+      23.333333333333332
+     ],
+     "cible": 25,
+     "tolerance": 5,
+     "ecartMax": 1.6666666666666679,
+     "equilibre": true
+    },
+    "echecs": []
+   }
   }
  }
 }
