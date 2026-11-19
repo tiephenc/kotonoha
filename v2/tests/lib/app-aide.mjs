@@ -7,6 +7,9 @@ import AxeBuilder from '@axe-core/playwright';
 
 // Origine du serveur de test : 8772 par défaut ; KX_ORIGINE la change quand la configuration Playwright utilise un autre port.
 export const ORIGINE = process.env.KX_ORIGINE || 'http://127.0.0.1:8772';
+/** Méthodes du port distant : de base (synchronisation) ou `remote: 'complet'` (plus le cycle de vie d'un effacement, L20-01). */
+const METHODES_BASE = ['createLot', 'getLot', 'listLots', 'listLotIds', 'createObj', 'getObj'];
+const METHODES_COMPLET = [...METHODES_BASE, 'serverTime', 'createEraseLot', 'getEraseLot', 'listEraseLots', 'createUnerase', 'listUnerase', 'createErased', 'replaceErased', 'getErased', 'listErased', 'deleteObj'];
 export const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 const INDEX = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 const AMORCE = '<script type="module" src="src/ui/app/amorce.js"></script>';
@@ -33,7 +36,7 @@ export async function ouvrir(page, essai = null, hash = '') {
       o.itemsRevision = () => [1, 2, 3, 4, 5].flatMap((n) => demoItems({ numero: n }))${essai.statutRevision ? `.map((i) => ({ ...i, statut: ${JSON.stringify(essai.statutRevision)} }))` : ''};` : ''}
       ${essai.avance ? `o.maintenant = () => Date.now() + ${Number(essai.avance)} * 864e5;` : ''}
       ${essai.remote ? `const appel = (m) => async (...a) => { const r = await window.kxRemote(m, a); if (r.e) throw Object.assign(new Error(r.e.message), { code: r.e.code }); return r.v; };
-      o.remote = Object.fromEntries(['createLot', 'getLot', 'listLots', 'listLotIds', 'createObj', 'getObj'].map((m) => [m, appel(m)]));` : ''}
+      o.remote = Object.fromEntries(${JSON.stringify(essai.remote === 'complet' ? METHODES_COMPLET : METHODES_BASE)}.map((m) => [m, appel(m)]));` : ''}
       window.kxApp = demarrer(o);
       window.kxApp.catch((e) => { document.documentElement.dataset.pret = 'erreur'; console.error(e); });
     `;
