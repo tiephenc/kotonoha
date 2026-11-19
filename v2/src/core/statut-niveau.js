@@ -3,7 +3,9 @@
 // Règle 6 : le statut de provenance (`statut`) et le niveau JLPT (`niveau`) sont deux champs distincts,
 // jamais fusionnés dans une seule valeur.
 export const LEVELS = Object.freeze(['N5', 'N4', 'N3', 'N2', 'N1']); // du plus facile au plus difficile
-export const STATUSES = Object.freeze(['verifie', 'estime-un-repere', 'estime-v1', 'estime-editorial-nouveau', 'non-disponible']);
+/** `hors-niveau` (décision D2 du 2026-11-18) : contenu sans niveau JLPT propre (kana, mots d'exemple de longueur). Il n'est PAS estimé. */
+export const HORS_NIVEAU = 'hors-niveau';
+export const STATUSES = Object.freeze(['verifie', 'estime-un-repere', 'estime-v1', 'estime-editorial-nouveau', 'non-disponible', HORS_NIVEAU]);
 export const ESTIMATED = Object.freeze(['estime-un-repere', 'estime-v1', 'estime-editorial-nouveau']);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 /** D-55-a adopté le 2026-11-15 (registre 11 §9.2) : l'appelant passe `{ d55a: D55A_ADOPTE }`. Ne lève jamais D-55. */
@@ -44,6 +46,10 @@ export function statusOf(el, { d55a = false } = {}) {
   const divergences = okLevels.length > 1 ? okLevels : [];
   const agreed = Object.keys(byLevel).filter((l) => byLevel[l].size >= 2);
   const out = (statut, niveau, extra = {}) => ({ statut, niveau, familles: families.size, origineInconnue, divergences, ecartes, ...extra });
+  if (el.horsNiveau === true) {                                       // D2 : déclaré, jamais déduit ; aucun niveau, aucun repère
+    if (el.v1 !== undefined || all.length || el.propose !== undefined) throw new Error('un élément hors-niveau n’a ni niveau V1, ni repère, ni niveau proposé');
+    return out(HORS_NIVEAU, null, { note: 'hors échelle JLPT : jamais présenté comme certifié ni comme d’un niveau' });
+  }
   if (agreed.length) {
     const niveau = easiest(agreed);
     if (el.v1 !== undefined && el.v1 !== niveau) return out('estime-v1', el.v1, { note: `repères concordants ${niveau}, différents du niveau V1 : arbitrage éditorial` });
@@ -70,7 +76,7 @@ export function label({ statut, niveau, divergences = [] }) {
   if (statut === 'estime-un-repere' && divergences.length > 1) return `Niveau estimé ${niveau}, références non concordantes`;
   return { 'verifie': `Niveau ${niveau}, deux références concordantes`, 'estime-v1': `Niveau estimé ${niveau}`,
     'estime-un-repere': `Niveau estimé ${niveau}, une seule référence`, 'estime-editorial-nouveau': `Niveau estimé ${niveau}, choix éditorial`,
-    'non-disponible': 'Niveau non établi' }[statut];
+    'non-disponible': 'Niveau non établi', 'hors-niveau': 'Hors échelle JLPT, sans niveau attribué' }[statut];
 }
 export const FORBIDDEN = /officiel|certifi|garanti|liste JLPT(?! estimée)/i;
 
@@ -85,6 +91,7 @@ export function applyOverlay(v1, overlay) {
     if (!out[e.id]) throw new Error(`élément inconnu : ${e.id}`);
     if (!STATUSES.includes(e.statut)) throw new Error(`statut invalide : ${e.statut}`);
     if (e.niveau !== null && !LEVELS.includes(e.niveau)) throw new Error(`niveau invalide : ${e.niveau}`);
+    if (e.statut === HORS_NIVEAU && e.niveau !== null) throw new Error('un élément hors-niveau ne porte aucun niveau');
     out[e.id] = { ...out[e.id], statut: e.statut, niveauAffiche: e.niveau };
   }
   return out;
