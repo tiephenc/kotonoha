@@ -55,7 +55,7 @@ test('adresse inconnue : page introuvable, sans lien mort', async ({ page }) => 
   await page.goto('/v2/index.html#/lecon/99');
   await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
   const liens = await page.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(liens.sort()).toEqual(['#/', '#/', '#/focus', '#/parcours', '#/reglages', '#/revision', '#contenu'].sort());
+  expect(liens.sort()).toEqual(['#/', '#/', '#/focus', '#/kana', '#/parcours', '#/reglages', '#/revision', '#contenu'].sort());
 });
 
 test('clavier seul : lien d’évitement, navigation, ouverture d’une leçon, case à cocher', async ({ page, browserName }) => {

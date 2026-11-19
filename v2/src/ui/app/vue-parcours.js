@@ -38,6 +38,7 @@ export function vueAccueil(ctx) {
     h('p', {}, h('span', { class: 'etiquette' }, 'Niveau estimé N4')),
     zoneReprise, zoneBilan,
     h('p', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
+    h('p', {}, 'Vous débutez ? ', lien('#/kana', 'Les kana')),
     h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
       h('ul', {}, h('li', {}, 'Les exercices : ils ne sont proposés que pour un contenu dont le niveau est vérifié par deux repères indépendants, et aucun ne l’est pour l’instant.'),
         h('li', {}, 'Les révisions : l’écran existe, mais il n’a rien à proposer tant qu’aucun exercice n’est disponible, donc rien n’y est encore planifié.'),

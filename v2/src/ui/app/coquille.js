@@ -22,6 +22,7 @@ import { vuePositionnement } from './vue-positionnement.js';
 import { vueCompte } from './vue-compte.js';
 import { vueFocus } from './vue-focus.js';
 import { vueEffacement } from './vue-effacement.js';
+import { vueKana } from './vue-kana.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -199,6 +200,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
     else if (r.vue === 'effacement') v = vueEffacement(ctx);
+    else if (r.vue === 'kana') v = vueKana(ctx, r);
     else if (cat.statut === 'chargement') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);

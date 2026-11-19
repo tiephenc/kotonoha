@@ -41,7 +41,7 @@ const aller = (page, nom) => page.getByRole('link', { name: nom, exact: true }).
 test('navigation : lien « Focus » au niveau des autres, route #/focus, h1 focalisé, titre, aria-current, axe', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrirFocus(page, '');
-  await expect(page.locator('#nav-principale li > a')).toHaveText(['Accueil', 'Parcours', 'Révisions', 'Focus', 'Réglages']);
+  await expect(page.locator('#nav-principale li > a')).toHaveText(['Accueil', 'Parcours', 'Kana', 'Révisions', 'Focus', 'Réglages']);
   await expect(page.locator('#nav-principale a[aria-current]')).toHaveText('Accueil');
   await aller(page, 'Focus');
   await expect(page).toHaveURL(/#\/focus$/);
