@@ -74,7 +74,7 @@ export function motsDesPaires(motsDoc) {
  * Cibles de reconnaissance sur les mots à longueur de voyelle ou tenue de consonne (paires minimales).
  * - sens 'lecture' : mot en kana → romanisation Hepburn (macron). Distracteurs : la paire minimale, puis des voisins plausibles.
  * - sens 'kana' : romanisation → mot en kana (retour). Distracteurs : la paire minimale, puis des voisins plausibles.
- * Toute forme correcte possible (autre graphie de la même lecture : `equivalentes`, `kanaEquivalents`) est soit la clé, soit
+ * Toute forme correcte possible (`equivalentes` : autre graphie romanisée du même kana ; `kanaEquivalents` : autre graphie kana de la même lecture) est soit la clé, soit
  * ABSENTE des options : elle est retirée des distracteurs, qui ne sont jamais une autre graphie de la clé.
  */
 export function ciblesMots(motsDoc, sens) {

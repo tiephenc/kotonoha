@@ -2,10 +2,10 @@
  "module": "NIV-0",
  "nature": "contrôle automatique AC-0 ; ni relecture (AC-2, AC-3) ni certification",
  "fichier": "v2/donnees/niv0/kana.json",
- "sha256": "35b9384f7d73a7d79a469495b100c0372944d6c8504521bf9ba6a77935fe50c4",
+ "sha256": "a7f9f82773744037c995ab822ed65eaa0ad3fd37d0e690beba7fc08576104882",
  "empreintes": {
-  "v2/donnees/niv0/kana.json": "35b9384f7d73a7d79a469495b100c0372944d6c8504521bf9ba6a77935fe50c4",
-  "v2/donnees/niv0/mots-longueurs.json": "3e4e0a37d15f65a9fa63d44a324051ffda77fbf45f54d13ca9db2ecd8dd9e66c"
+  "v2/donnees/niv0/kana.json": "a7f9f82773744037c995ab822ed65eaa0ad3fd37d0e690beba7fc08576104882",
+  "v2/donnees/niv0/mots-longueurs.json": "2d4c7c1976b1a97182937ef1369442b02d83c5afc323d2962df45bbcc0d1c3b6"
  },
  "ok": true,
  "controles": {
@@ -51,7 +51,7 @@
   },
   "incertains-ac2": {
    "ok": true,
-   "detail": "ー : type déclaré et lecture « allonge la voyelle précédente (durée double) » ; っ/ッ : « tenue brève… kitté », sans « pause »",
+   "detail": "ー : type déclaré et lecture « allonge la voyelle précédente (durée double) » ; っ/ッ : « tient la consonne suivante pendant une mora entière : きって = kit-té », sans « pause »",
    "ecarts": []
   },
   "variantes-systemes": {
@@ -128,7 +128,7 @@
  },
  "mots": {
   "fichier": "v2/donnees/niv0/mots-longueurs.json",
-  "sha256DonneesMots": "3e4e0a37d15f65a9fa63d44a324051ffda77fbf45f54d13ca9db2ecd8dd9e66c",
+  "sha256DonneesMots": "2d4c7c1976b1a97182937ef1369442b02d83c5afc323d2962df45bbcc0d1c3b6",
   "ok": true,
   "controles": {
    "paires-structure": {
@@ -143,7 +143,7 @@
    },
    "romanisation-hepburn": {
     "ok": true,
-    "detail": "romanisation Hepburn à macron recalculée indépendamment depuis le kana ; autres graphies de la clé (aa, ou, おう) déclarées",
+    "detail": "romanisation Hepburn à macron recalculée indépendamment depuis le kana ; autres graphies romanisées du même kana (aa, uu, ee, oo ; ou seulement pour おう) déclarées ; ī seulement pour ー ; ii accepté",
     "ecarts": []
    },
    "mots-introduits": {

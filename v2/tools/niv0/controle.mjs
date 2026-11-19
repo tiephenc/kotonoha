@@ -128,9 +128,9 @@ export function controlerKana(doc, bloques) {
   const inc = [];
   for (const e of E) {
     if (e.type === 'allongement' && e.lectureFr !== 'allonge la voyelle précédente (durée double)') inc.push(`${e.id} : lecture de ー inattendue « ${e.lectureFr} »`);
-    if (e.cle === 'xtsu' && (!/tenue brève avant la consonne suivante : きって = kitté/.test(e.lectureFr) || /pause/i.test(e.lectureFr))) inc.push(`${e.id} : lecture de っ/ッ inattendue « ${e.lectureFr} »`);
+    if (e.cle === 'xtsu' && (!/^tient la consonne suivante pendant une mora entière : きって = kit-té$/.test(e.lectureFr) || /pause/i.test(e.lectureFr))) inc.push(`${e.id} : lecture de っ/ッ inattendue « ${e.lectureFr} »`);
   }
-  res('incertains-ac2', inc, 'ー : type déclaré et lecture « allonge la voyelle précédente (durée double) » ; っ/ッ : « tenue brève… kitté », sans « pause »');
+  res('incertains-ac2', inc, 'ー : type déclaré et lecture « allonge la voyelle précédente (durée double) » ; っ/ッ : « tient la consonne suivante pendant une mora entière : きって = kit-té », sans « pause »');
 
   // 8. Variantes nommées par système : di, du, dya… ne sont jamais du Kunrei-shiki.
   const SYSTEMES = ['Kunrei-shiki', 'Nihon-shiki', 'saisie au clavier'];
@@ -207,11 +207,16 @@ export function mesurerBanque(doc, graine = 'niv0-ac0-1') {
 }
 
 const NORM = { ā: 'a', ī: 'i', ū: 'u', ē: 'e', ō: 'o' };
-const sansLongueur = (r) => [...r].map((c) => NORM[c] || c).join('').replace(/([bcdfghjkmnprstwyz])\1/g, '$1').replace(/tch/g, 'ch');
-/** Autres graphies d'un mot romanisé en Hepburn à macron : voyelle doublée, et « ou » pour ō (Kunrei-shiki, saisie au clavier). */
-export function graphiesEquivalentes(r) {
+const sansLongueur = (r) => [...r].map((c) => NORM[c] || c).join('').replace(/ii/g, 'i').replace(/([bcdfghjkmnprstwyz])\1/g, '$1').replace(/tch/g, 'ch');
+/**
+ * Autres graphies romanisées du MÊME kana : voyelle doublée (ā = aa, ū = uu, ē = ee, ō = oo) et « ou » (saisie au clavier)
+ * seulement quand le kana d'origine écrit ō par o + う (とうり, おう). ī n'a pas d'autre graphie (ii est déjà la forme des い + い ; ビイル = biiru
+ * est un autre kana). Les homophones kana (とうり pour とおり) relèvent de `kanaEquivalents`, jamais d'ici.
+ */
+export function graphiesEquivalentes(r, kana = '') {
   let sortie = [r];
-  for (const [m, vs] of Object.entries({ ā: ['aa'], ī: ['ii'], ū: ['uu'], ē: ['ee'], ō: ['oo', 'ou'] })) sortie = sortie.flatMap((s) => (s.includes(m) ? vs.map((v) => s.replaceAll(m, v)) : [s]));
+  const cs = [...String(kana)], ou = cs.some((c, i) => i && c === 'う' && 'おこそとのほもよろをごぞどぼぽ'.includes(cs[i - 1])) ? ['oo', 'ou'] : ['oo'];
+  for (const [m, vs] of Object.entries({ ā: ['aa'], ū: ['uu'], ē: ['ee'], ō: ou })) sortie = sortie.flatMap((s) => (s.includes(m) ? vs.map((v) => s.replaceAll(m, v)) : [s]));
   return sortie.filter((s) => s !== r);
 }
 /** Autres graphies kana d'un même mot : un ō s'écrit お ou う après une syllabe en o (とおり = とうり). */
@@ -220,16 +225,21 @@ export function kanaEquivalents(k) {
   for (let i = 1; i < cs.length; i++) if (O.includes(cs[i - 1]) && (cs[i] === 'お' || cs[i] === 'う')) s.add([...cs.slice(0, i), cs[i] === 'お' ? 'う' : 'お', ...cs.slice(i + 1)].join(''));
   return [...s];
 }
-/** Convertisseur indépendant kana → Hepburn modifiée (macron) pour les mots d'exemple : écrit ici, hors du fichier de données. */
-export function kanaVersHepburn(mot, table) {
+/**
+ * Convertisseur indépendant kana → Hepburn modifiée (macron) pour les mots d'exemple : écrit ici, hors du fichier de données.
+ * Voyelle doublée → macron SAUF i + i (reste « ii »). `frontieres` : indices (dans `mot`) où commence un nouveau morphème ;
+ * à cet indice les voyelles restent séparées (おもう omou). Limite connue : sans cette information (aucun mot du lot n'en
+ * porte), おう est converti en ō ; aucun mot d'exemple du lot n'est concerné.
+ */
+export function kanaVersHepburn(mot, table, { frontieres = [] } = {}) {
   const hira = [...mot].map((c) => (c >= '゠' && c <= 'ヿ' && c !== 'ー' ? String.fromCodePoint(c.codePointAt(0) - 0x60) : c));
   let out = '', sokuon = false, dernier = '';
   for (let i = 0; i < hira.length; i++) {
-    const c = hira[i], voy = (x) => x === 'あ' ? 'a' : x === 'い' ? 'i' : x === 'う' ? 'u' : x === 'え' ? 'e' : x === 'お' ? 'o' : null;
+    const c = hira[i], coupe = frontieres.includes(i), voy = (x) => x === 'あ' ? 'a' : x === 'い' ? 'i' : x === 'う' ? 'u' : x === 'え' ? 'e' : x === 'お' ? 'o' : null;
     if (c === 'っ') { sokuon = true; continue; }
     if (c === 'ー') { const m = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' }[dernier]; if (!m) return null; out = out.slice(0, -1) + m; dernier = ''; continue; }
     const v = voy(c);
-    if (v && dernier && ((dernier === v && 'aiueo'.includes(v)) || (dernier === 'o' && v === 'u'))) {
+    if (v && dernier && !coupe && ((dernier === v && 'aueo'.includes(v)) || (dernier === 'o' && v === 'u'))) {
       const m = { a: 'ā', i: 'ī', u: 'ū', e: 'ē', o: 'ō' }[dernier]; out = out.slice(0, -1) + m; dernier = ''; continue;
     }
     let r = 'ゃゅょ'.includes(hira[i + 1] || ' ') ? table.get(c + hira[++i]) : table.get(c); if (r === undefined) return null;
@@ -274,10 +284,10 @@ export function controlerMots(mots, doc, bloques) {
     if (a.romanisation === b.romanisation) pm.push(`${p.id} : romanisations identiques`);
     if (sansLongueur(a.romanisation) !== sansLongueur(b.romanisation)) pm.push(`${p.id} : ne diffère pas seulement par la longueur ou la tenue (${a.romanisation} / ${b.romanisation})`);
     if (a.kana === b.kana) pm.push(`${p.id} : kana identiques`);
-    const aRom = (r) => /[āīūēō]/.test(r) || /([bcdfghjkmnprstwyz])\1/.test(r);
+    const aRom = (r) => /[āīūēō]|ii/.test(r) || /([bcdfghjkmnprstwyz])\1/.test(r);
     if (aRom(a.romanisation) === aRom(b.romanisation)) pm.push(`${p.id} : un seul des deux mots doit porter la longueur ou la tenue`);
     if (p.theme === 'sokuon' && [a, b].filter((m) => /[っッ]/.test(m.kana)).length !== 1) pm.push(`${p.id} : un seul mot doit contenir っ ou ッ`);
-    if (p.theme === 'voyelle-longue' && [a, b].filter((m) => /[āīūēō]/.test(m.romanisation)).length !== 1) pm.push(`${p.id} : un seul mot doit porter un macron`);
+    if (p.theme === 'voyelle-longue' && [a, b].filter((m) => /[āīūēō]|ii/.test(m.romanisation)).length !== 1) pm.push(`${p.id} : un seul mot doit porter un macron ou ii`);
   }
   res('paires-minimales', pm, 'chaque paire ne diffère que par la longueur d’une voyelle ou la tenue d’une consonne, un seul mot portant la marque');
 
@@ -285,13 +295,18 @@ export function controlerMots(mots, doc, bloques) {
   const hep = [];
   for (const m of tous) {
     if (m.romanisation !== m.romanisation.normalize('NFC') || !/^[a-zāīūēō’]+$/.test(m.romanisation)) hep.push(`${m.id} : romanisation invalide « ${m.romanisation} »`);
-    if (/aa|ii|uu|ee|oo|ou/.test(m.romanisation)) hep.push(`${m.id} : voyelle longue non écrite au macron (« ${m.romanisation} »)`);
+    if (/aa|uu|ee|oo|ou/.test(m.romanisation)) hep.push(`${m.id} : voyelle longue non écrite au macron (« ${m.romanisation} »)`);
+    if (m.romanisation.includes('ī') && !m.kana.includes('ー')) hep.push(`${m.id} : ī n’est admis que pour ー (« ${m.romanisation} » ; い + い s’écrit ii)`);
     const calc = kanaVersHepburn(m.kana, table);
     if (calc !== m.romanisation) hep.push(`${m.id} : ${m.kana} se romanise « ${calc} », non « ${m.romanisation} »`);
-    if (JSON.stringify([...m.equivalentes].sort()) !== JSON.stringify(graphiesEquivalentes(m.romanisation).sort())) hep.push(`${m.id} : autres graphies de la clé incomplètes ou en trop`);
+    if (JSON.stringify([...m.equivalentes].sort()) !== JSON.stringify(graphiesEquivalentes(m.romanisation, m.kana).sort())) hep.push(`${m.id} : autres graphies de la clé incomplètes ou en trop`);
+    // Aucun distracteur kana n'est un homophone de la clé (え+い se dit ē comme ええ, o+う comme お+お) : toute forme correcte est la clé ou absente.
+    const prononce = (k) => k.replace(/([えけせてねへめれげぜでべぺ])い/g, '$1え').replace(/([おこそとのほもよろごぞどぼぽ])う/g, '$1お');
+    for (const d of m.distracteursKana) if (d !== m.kana && prononce(d) === prononce(m.kana)) hep.push(`${m.id} : distracteur kana « ${d} » homophone de la clé ${m.kana}`);
+    for (const d of m.distracteursLecture) if (d.includes('ī') && ![m.kana, ...m.distracteursKana, ...m.p.mots.map((x) => x.kana)].some((k) => k.includes('ー'))) hep.push(`${m.id} : distracteur de lecture « ${d} » : ī sans kana en ー (い + い s’écrit ii)`);
     if (JSON.stringify([...m.kanaEquivalents].sort()) !== JSON.stringify(kanaEquivalents(m.kana).sort())) hep.push(`${m.id} : autres graphies kana de la clé incomplètes ou en trop`);
   }
-  res('romanisation-hepburn', hep, 'romanisation Hepburn à macron recalculée indépendamment depuis le kana ; autres graphies de la clé (aa, ou, おう) déclarées');
+  res('romanisation-hepburn', hep, 'romanisation Hepburn à macron recalculée indépendamment depuis le kana ; autres graphies romanisées du même kana (aa, uu, ee, oo ; ou seulement pour おう) déclarées ; ī seulement pour ー ; ii accepté');
 
   const dernierOrdre = new Map();     // étape → plus grand `ordre` introduit jusqu'à elle comprise
   let cumul = 0; for (const s of doc.parcours?.etapes || []) { for (const g of s.groupes) for (const e of doc.entrees.filter((x) => x.groupe === g)) cumul = Math.max(cumul, e.ordre); dernierOrdre.set(s.id, cumul); }

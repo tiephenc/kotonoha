@@ -146,11 +146,11 @@
     "ー"
    ],
    "sujet": "allongement katakana ー : macron sur la voyelle précédente (Hepburn modifiée)",
-   "retenu": "macron (ā, ī, ū, ē, ō), sans romanisation propre",
+   "retenu": "macron (ā, ī, ū, ē, ō) sur la voyelle précédente ; ī seulement pour ー (bīru)",
    "alternatives": [
-    "voyelle doublée (aa)"
+    "voyelle doublée (aa, uu, ee, oo ; ii est déjà la forme retenue pour いい)"
    ],
-   "note": "Incertain AC-2 résolu : le type `allongement` est déclaré dans `types` ; lecture « allonge la voyelle précédente (durée double) ». ー n’a pas de lecture isolée : `romanisation` est nulle et il n’entre pas dans les items de lecture de kana. Voyelles longues et paires minimales : voir `mots-longueurs.json` (décision D1, 18/11/2026)."
+   "note": "Incertain AC-2 résolu : le type `allongement` est déclaré dans `types` ; lecture « allonge la voyelle précédente (durée double) ». ー n’a pas de lecture isolée : `romanisation` est nulle et il n’entre pas dans les items de lecture de kana. ー est le seul cas de ī : いい reste « ii » (ビール = bīru, ミイラ = miira). Voyelles longues et paires minimales : voir `mots-longueurs.json` (décision D1, 18/11/2026)."
   },
   {
    "id": "P10",
@@ -236,13 +236,13 @@
     "え",
     "い"
    ],
-   "sujet": "voyelles longues : ā, ī, ū, ē, ō ; おう = ō ; えい reste « ei »",
-   "retenu": "macron",
+   "sujet": "voyelles longues : ā, ū, ē, ō ; ī seulement pour ー ; いい = ii ; おう = ō ; えい = ei",
+   "retenu": "macron pour aa, uu, ee, oo, おう et ー ; ii reste ii (ī seulement pour ー) ; えい = ei, jamais ē ; voyelles séparées à la frontière de morphème (omou, kuu, iu, haiiro, mizuumi)",
    "alternatives": [
-    "voyelle doublée (aa, ii, uu, ee, oo)",
-    "ou, ei pour おう, えい (Kunrei-shiki, saisie au clavier)"
+    "voyelle doublée (aa, uu, ee, oo)",
+    "ô pour おう (Kunrei-shiki) ; ou pour おう, ei pour えい (saisie au clavier) : variantes jamais affichées comme forme apprise"
    ],
-   "note": "Décision D1 (18/11/2026). À confirmer en AC-2 : certaines variantes de l’Hepburn écrivent « ii » pour いい ; D1 retient ī."
+   "note": "Décision D1 bis (registre PROJET-ADDENDUM-11 §9.8) : い + い dans un même morphème s’écrit « ii » (jamais ī) ; ī n’existe que pour ー (ビール = bīru) ; ミイラ = miira. Kunrei-shiki écrit ô pour おう ; « ou » est une saisie au clavier, non un système."
   },
   {
    "id": "P15",
@@ -805,7 +805,8 @@
    "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
    "ordre": 26,
    "groupe": "g11",
-   "parcours": true
+   "parcours": true,
+   "lectureParticule": "wa"
   },
   {
    "id": "niv0:hira:hi",
@@ -873,7 +874,8 @@
    "droits": "caractères Unicode (domaine public) ; table éditoriale KOTONOHA",
    "ordre": 29,
    "groupe": "g12",
-   "parcours": true
+   "parcours": true,
+   "lectureParticule": "e"
   },
   {
    "id": "niv0:hira:ho",
@@ -2726,7 +2728,7 @@
    "cle": "xtsu",
    "romanisation": null,
    "variantes": [],
-   "lectureFr": "tenue brève avant la consonne suivante : きって = kitté",
+   "lectureFr": "tient la consonne suivante pendant une mora entière : きって = kit-té",
    "rangee": "petits",
    "type": "petit",
    "secondaire": false,
@@ -5283,7 +5285,7 @@
    "cle": "xtsu",
    "romanisation": null,
    "variantes": [],
-   "lectureFr": "tenue brève avant la consonne suivante : きって = kitté",
+   "lectureFr": "tient la consonne suivante pendant une mora entière : きって = kit-té",
    "rangee": "petits",
    "type": "petit",
    "secondaire": false,
@@ -5400,13 +5402,13 @@
  ],
  "conventionRomanisation": {
   "nom": "Hepburn modifiée (révisée)",
-  "decision": "D1, 18/11/2026",
-  "sons": "shi, chi, tsu, fu, ji, zu ; を = o",
+  "decision": "D1, 18/11/2026 ; D1 bis (ii, particules, っ+sh/ts) : registre PROJET-ADDENDUM-11 §9.8",
+  "sons": "shi, chi, tsu, fu ; じ/ぢ = ji ; ず/づ = zu ; ぢゃ ぢゅ ぢょ = ja ju jo ; を = o",
   "n": "ん = n ; n’ devant une voyelle ou y à l’intérieur d’un mot (kon’ya, shin’ei) ; n devant b, m, p (pas de m)",
-  "sokuon": "っ double la consonne suivante (kitte, sakka, baggu) ; tch devant ch (matcha)",
-  "voyellesLongues": "macron : aa = ā, ii = ī, uu = ū, ee = ē, oo = ō ; おう = ō ; ー = macron sur la voyelle précédente ; えい reste « ei »",
-  "variantes": "Kunrei-shiki, Nihon-shiki et saisie au clavier : informations seulement, nommées dans `variantesSystemes` ; une seule convention d’affichage : Hepburn",
-  "aConfirmer": "AC-2 : certaines variantes de l’Hepburn écrivent « ii » ; D1 retient ī"
+  "sokuon": "っ double la consonne suivante (kitte, sakka, baggu) ; devant sh ou ts seule la première lettre est doublée (zasshi, mittsu) ; tch devant ch (matcha)",
+  "voyellesLongues": "macron : aa = ā, uu = ū, ee = ē, oo = ō, おう = ō dans un même morphème ; ー = macron sur la voyelle précédente (ā ī ū ē ō) ; ii reste ii (ī seulement pour ー : ビール = bīru, mais ミイラ = miira) ; えい = ei (jamais ē) ; à la frontière de morphème les voyelles restent séparées (omou, kuu, iu, haiiro, mizuumi)",
+  "variantes": "Kunrei-shiki (ô pour おう), Nihon-shiki et saisie au clavier (« ou ») : informations seulement, nommées dans `variantesSystemes`, jamais affichées comme forme apprise ; une seule convention d’affichage : Hepburn",
+  "particules": "は = wa, へ = e, を = o quand ce sont des particules ; hors particule : ha, he, o (は ha, へ he)"
  },
  "types": {
   "gojuon": "table de base",
