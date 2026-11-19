@@ -1,0 +1,15 @@
+Preuves d'exécution sur ÉMULATEUR Firestore (local, projet de démonstration demo-kotonoha-v2), 2026-11-19.
+Ce n'est PAS une validation sur un projet réel (P-11 non fait) ni une revue de sécurité.
+
+Commande : node v2/tools/emulateur-firebase.mjs --preuves=v2/tests/firebase/preuves/20261119-emulateur
+  (lance l'émulateur, puis : KX_FIREBASE_TEST=emulateur node --test "v2/tests/firebase/*.test.mjs", puis arrête l'émulateur)
+Outils, installés hors dépôt dans KOTONOHA/outils/ :
+  JRE Eclipse Temurin 21.0.13+9, zip Windows x64 OpenJDK21U-jre_x64_windows_hotspot_21.0.13_9.zip
+    SHA-256 2332c0b4cff6bed722da3567c91d5e47568bcba863fa4945d0a8d6fc76158628 (identique à celui publié par l'API Adoptium)
+  firebase-tools 15.37.0 (npm install --prefix outils/firebase firebase-tools@15.37.0 --save-exact)
+  jar de l'émulateur Firestore : téléchargé par firebase-tools au premier lancement (cache utilisateur, hors dépôt)
+Fichiers :
+  avant-correction-sortie-brute.txt : 1re exécution (6 échecs, tous dus à l'adaptateur et au test, pas aux règles : voir LISEZMOI.md du dossier parent)
+  sortie-brute.txt                  : exécution finale (19 tests : 12 réussis, 0 échec, 7 sautés avec motif)
+  unit-sortie-brute.txt             : suite unitaire après correction (626 : 625 réussis, 0 échec, 1 sauté)
+  emulateur.log, versions.txt, firebase.json (utilisé, placé hors dépôt)

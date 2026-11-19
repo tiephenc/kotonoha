@@ -1,6 +1,6 @@
 // KOTONOHA 2 · tests des RÈGLES FIRESTORE et de l'ADAPTATEUR REST contre un fournisseur RÉEL ou son émulateur.
-// PRÉPARÉS, JAMAIS EXÉCUTÉS à ce jour : P-11 (projet de test) n'existe pas et aucun émulateur n'est installé (Q-39).
-// Rien ici ne valide les règles tant qu'une exécution réelle n'a pas eu lieu et n'a pas été relue.
+// Exécutés sur l'ÉMULATEUR le 2026-11-19 (preuves/20261119-emulateur/) ; JAMAIS sur un projet réel : P-11 n'existe pas.
+// Un test sur émulateur ne valide pas les règles en conditions réelles. Relance : node v2/tools/emulateur-firebase.mjs
 //
 // Sans KX_FIREBASE_TEST, tout le fichier est SAUTÉ (motif affiché). Voir v2/tests/firebase/LISEZMOI.md.
 //   KX_FIREBASE_TEST=emulateur   émulateur Firestore (FIRESTORE_EMULATOR_HOST, défaut 127.0.0.1:8080 ; KX_FIREBASE_PROJET, défaut demo-kotonoha-v2)
@@ -62,7 +62,9 @@ async function raw(a, method, path, body) {
 }
 const commit = (a, writes) => raw(a, 'POST', `${DB}:commit`, { writes });
 const refuse = (r) => r.status === 403 || r.code === 'PERMISSION_DENIED';
-const docOf = (uid, coll, id) => `${DB}/users/${uid}/${coll}/${encodeURIComponent(id)}`;
+// Nom de ressource BRUT (corps d'un commit) ; docUrl : le même document dans un chemin d'URL (identifiant encodé).
+const docOf = (uid, coll, id) => `${DB}/users/${uid}/${coll}/${id}`;
+const docUrl = (uid, coll, id) => `${DB}/users/${uid}/${coll}/${encodeURIComponent(id)}`;
 const ts = (champ) => [{ fieldPath: champ, setToServerValue: 'REQUEST_TIME' }];
 const str = (v) => ({ stringValue: v });
 const liste = (ids) => ({ arrayValue: { values: ids.map(str) } });
@@ -97,9 +99,9 @@ describe(`règles Firestore et adaptateur REST (${MODE || 'sauté'})`, { skip: S
     const id = newId('lot'), A = acteurs.A;
     await A.remote.createLot({ id, dev: 'dev:verif', schema: 1, n: 1, sha256, body });
     await assert.rejects(A.remote.createLot({ id, dev: 'dev:verif', schema: 1, n: 1, sha256, body }), (e) => e.code === 'exists', 'recréation traduite en « exists » par l’adaptateur');
-    const patch = await raw(A, 'PATCH', `${docOf(A.uid, 'lots', id)}?updateMask.fieldPaths=n`, { fields: { n: { integerValue: '2' } } });
+    const patch = await raw(A, 'PATCH', `${docUrl(A.uid, 'lots', id)}?updateMask.fieldPaths=n`, { fields: { n: { integerValue: '2' } } });
     assert.ok(refuse(patch), `modification : HTTP ${patch.status} ${patch.code}`);
-    assert.ok(refuse(await raw(A, 'DELETE', docOf(A.uid, 'lots', id))), 'suppression refusée avant le terme de suppression du compte');
+    assert.ok(refuse(await raw(A, 'DELETE', docUrl(A.uid, 'lots', id))), 'suppression refusée avant le terme de suppression du compte');
     const client = await commit(A, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: { ...lotChamps(sha256, body), receivedAt: { timestampValue: new Date().toISOString() } } }, currentDocument: { exists: false } }]);
     assert.ok(refuse(client), 'receivedAt fourni par le client');
     const trop = await commit(A, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: { ...lotChamps(sha256, body), texte: str('libre') } }, updateTransforms: ts('receivedAt'), currentDocument: { exists: false } }]);
@@ -111,11 +113,11 @@ describe(`règles Firestore et adaptateur REST (${MODE || 'sauté'})`, { skip: S
     const { body, sha256 } = await lotBody([{ verif: 3 }]);
     const id = newId('lot'), A = acteurs.A, B = acteurs.B;
     await A.remote.createLot({ id, dev: 'dev:verif', schema: 1, n: 1, sha256, body });
-    assert.ok(refuse(await raw(B, 'GET', docOf(A.uid, 'lots', id))), 'lecture');
+    assert.ok(refuse(await raw(B, 'GET', docUrl(A.uid, 'lots', id))), 'lecture');
     assert.ok(refuse(await raw(B, 'GET', `${DB}/users/${A.uid}/lots?pageSize=1`)), 'liste');
     const ecriture = await commit(B, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: lotChamps(sha256, body) }, updateTransforms: ts('receivedAt'), currentDocument: { exists: false } }]);
     assert.ok(refuse(ecriture), 'écriture chez A');
-    const anonyme = await f(`${API}/${docOf(A.uid, 'lots', id)}`);
+    const anonyme = await f(`${API}/${docUrl(A.uid, 'lots', id)}`);
     assert.ok([401, 403].includes(anonyme.status), `sans jeton : HTTP ${anonyme.status}`);
     for (const coll of ['erase-lot', 'erased', 'unerase', 'obj']) assert.ok(refuse(await raw(B, 'GET', `${DB}/users/${A.uid}/${coll}?pageSize=1`)), `liste de ${coll} chez A`);
   });
@@ -124,11 +126,11 @@ describe(`règles Firestore et adaptateur REST (${MODE || 'sauté'})`, { skip: S
   test('V-REG-05 · suppression d’un objet : refusée sans marqueur, refusée avant T + M avec marqueur ; un autre compte ne supprime rien', async () => {
     const A = acteurs.A, B = acteurs.B, obj = await nouvelObjet(), era = newId('ku', 'era');
     await A.remote.createObj(obj);
-    assert.ok(refuse(await raw(A, 'DELETE', docOf(A.uid, 'obj', obj.id))), 'sans marqueur');
+    assert.ok(refuse(await raw(A, 'DELETE', docUrl(A.uid, 'obj', obj.id))), 'sans marqueur');
     await A.remote.createEraseLot({ id: era, objIds: [obj.id] });
     await A.remote.createErased(obj.id, era);
-    assert.ok(refuse(await raw(A, 'DELETE', docOf(A.uid, 'obj', obj.id))), 'avec marqueur, avant T + M');
-    assert.ok(refuse(await raw(B, 'DELETE', docOf(A.uid, 'obj', obj.id))), 'autre compte');
+    assert.ok(refuse(await raw(A, 'DELETE', docUrl(A.uid, 'obj', obj.id))), 'avec marqueur, avant T + M');
+    assert.ok(refuse(await raw(B, 'DELETE', docUrl(A.uid, 'obj', obj.id))), 'autre compte');
     assert.ok(await A.remote.getObj(obj.id), 'l’objet est toujours là');
   });
 
@@ -170,7 +172,51 @@ describe(`règles Firestore et adaptateur REST (${MODE || 'sauté'})`, { skip: S
     assert.ok(refuse(await creer(A, 'erase-lot', newId('ku', 'era'), { objIds: liste(ids) }, 'createdAt')), '1 001 objets');
     assert.ok(refuse(await creer(A, 'erase-lot', newId('ku', 'era'), { objIds: liste([newId('ku', 'obj')]), extra: str('x') }, 'createdAt')), 'champ en trop');
     assert.ok(refuse(await creer(A, 'erase-lot', newId('ku', 'era'), { objIds: liste([newId('ku', 'obj')]), createdAt: { timestampValue: new Date().toISOString() } }, null)), 'createdAt du client');
-    assert.ok(refuse(await raw(A, 'PATCH', `${docOf(A.uid, 'erase-lot', newId('ku', 'era'))}`, { fields: { objIds: liste([newId('ku', 'obj')]) } })), 'création sans transformation serveur');
+    assert.ok(refuse(await raw(A, 'PATCH', `${docUrl(A.uid, 'erase-lot', newId('ku', 'era'))}`, { fields: { objIds: liste([newId('ku', 'obj')]) } })), 'création sans transformation serveur');
+  });
+
+  // ——— cas d'autorisation complémentaires (PH-1, émulateur) : chacun a son contrôle positif ———
+  test('T-SEC-RULES · sans jeton : écriture et lecture refusées partout ; A lit son propre lot (contrôle positif)', async () => {
+    const { body, sha256 } = await lotBody([{ verif: 4 }]);
+    const id = newId('lot'), A = acteurs.A;
+    await A.remote.createLot({ id, dev: 'dev:verif', schema: 1, n: 1, sha256, body });
+    const propre = await raw(A, 'GET', docUrl(A.uid, 'lots', id));
+    assert.equal(propre.status, 200, 'A lit son propre lot');
+    const nu = await f(`${API}/${DB}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: lotChamps(sha256, body) }, updateTransforms: ts('receivedAt'), currentDocument: { exists: false } }] }) });
+    assert.ok([401, 403].includes(nu.status), `écriture sans jeton : HTTP ${nu.status}`);
+    const liste0 = await f(`${API}/${DB}/users/${A.uid}/lots?pageSize=1`);
+    assert.ok([401, 403].includes(liste0.status), `liste sans jeton : HTTP ${liste0.status}`);
+    const racine = await raw(A, 'GET', `${DB}/users`);
+    assert.ok(refuse(racine) || racine.status === 404, `liste de la racine users : HTTP ${racine.status}`);
+  });
+
+  test('T-SEC-RULES · hors schéma : collection inconnue, identifiant de lot mal formé, objet avec champ en trop ou receivedAt du client, sha256 non hexadécimal', async () => {
+    const A = acteurs.A, { body, sha256 } = await lotBody([{ verif: 5 }]);
+    const inconnue = await commit(A, [{ update: { name: docOf(A.uid, 'divers', 'x'), fields: { a: str('b') } }, currentDocument: { exists: false } }]);
+    assert.ok(refuse(inconnue), 'collection hors schéma');
+    const horsUsers = await commit(A, [{ update: { name: `${DB}/autre/${A.uid}`, fields: { a: str('b') } }, currentDocument: { exists: false } }]);
+    assert.ok(refuse(horsUsers), 'document hors de users/ et de deletion/');
+    const mal = await commit(A, [{ update: { name: docOf(A.uid, 'lots', 'lot:pas-un-uuid'), fields: lotChamps(sha256, body) }, updateTransforms: ts('receivedAt'), currentDocument: { exists: false } }]);
+    assert.ok(refuse(mal), 'identifiant de lot mal formé');
+    const nonHex = await commit(A, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: lotChamps('z'.repeat(64), body) }, updateTransforms: ts('receivedAt'), currentDocument: { exists: false } }]);
+    assert.ok(refuse(nonHex), 'sha256 non hexadécimal');
+    const obj = await nouvelObjet(), brut = { salt: str(obj.salt), content: str(obj.content), h: str(obj.h) };
+    const bon = await creer(A, 'obj', obj.id, brut, 'receivedAt');
+    assert.ok(ok(bon), `contrôle positif : objet bien formé accepté (HTTP ${bon.status} ${bon.code})`);
+    const o2 = await nouvelObjet();
+    assert.ok(refuse(await creer(A, 'obj', o2.id, { salt: str(o2.salt), content: str(o2.content), h: str(o2.h), extra: str('x') }, 'receivedAt')), 'objet : champ en trop');
+    assert.ok(refuse(await creer(A, 'obj', o2.id, { salt: str(o2.salt), content: str(o2.content), h: str(o2.h), receivedAt: { timestampValue: new Date().toISOString() } }, null)), 'objet : receivedAt du client');
+  });
+
+  test('T-SEC-RULES · deletion/{uid} : lecture par un autre compte refusée, création pour le compte d’un autre refusée ; confidentialité des objets (B ne lit pas l’objet de A)', async () => {
+    const A = acteurs.A, B = acteurs.B;
+    assert.ok(refuse(await commit(B, [{ update: { name: `${DB}/deletion/${A.uid}`, fields: {} }, updateTransforms: ts('requestedAt'), currentDocument: { exists: false } }])), 'B demande la suppression du compte de A');
+    assert.ok(refuse(await raw(B, 'GET', `${DB}/deletion/${A.uid}`)), 'B lit deletion/A');
+    const obj = await nouvelObjet();
+    await A.remote.createObj(obj);
+    assert.ok(await A.remote.getObj(obj.id), 'A lit son objet (contrôle positif)');
+    assert.ok(refuse(await raw(B, 'GET', docUrl(A.uid, 'obj', obj.id))), 'B lit l’objet de A');
+    assert.ok(refuse(await raw(B, 'GET', docUrl(A.uid, 'erased', obj.id))), 'B lit le marqueur de A');
   });
 
   // ——— suppression différée du compte (V-REG-02, partie sans attente) ———
