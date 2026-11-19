@@ -12,6 +12,8 @@
 //    et les notifications ne le sont que comme réglages (la permission, elle, n'est jamais redemandée).
 //  - cycle de vie : `monterFocus` rend `detruire()`, à appeler au démontage de la vue (voir LISEZMOI-V2, § 11).
 import * as F from '../core/focus.js';
+import { sonnerCarillon } from './carillon.js';
+import { lireMasque, ecrireMasque } from './pause-prefs.js';
 
 /** Ambiances de la V1 (dossier sons/), crédits et licences repris tels quels. */
 export const AMBIANCES = Object.freeze([
@@ -83,6 +85,7 @@ const h = (tag, attrs = {}, ...enfants) => {
  * @param {import('../core/focus.js').EtatFocus} [opts.etat] État initial (prioritaire sur l'état enregistré ; les réglages enregistrés restent appliqués).
  * @param {{getItem: Function, setItem: Function, removeItem: Function}|null} [opts.stockage] Stockage clé/valeur (défaut : localStorage ; null : aucune persistance).
  * @param {string} [opts.cleStockage] Clé d'enregistrement (défaut : kotonoha2.focus.v1).
+ * @param {(() => void)|null} [opts.ouvrirPause] Ouvre l'écran de pause (coquille) : appelé quand la pause commence ici, et par le bouton « Écran de pause ». Absent : pas d'écran de pause (page autonome).
  * @returns {{etat: Function, synchroniser: Function, detruire: Function, sonsActifs: Function, reprise: Function}}
  */
 export function monterFocus(racine, opts = {}) {
@@ -117,8 +120,11 @@ export function monterFocus(racine, opts = {}) {
   const suite = h('button', { type: 'button', class: 'btn btn-secondaire', id: id('suite') });
   const stop = h('button', { type: 'button', class: 'btn btn-discret', id: id('arreter') }, 'Arrêter');
   const masquer = h('button', { type: 'button', class: 'btn btn-discret', id: id('masquer-temps'), 'aria-pressed': 'false' }, 'Masquer le temps');
-  masquer.addEventListener('click', () => { const m = masquer.getAttribute('aria-pressed') !== 'true'; masquer.setAttribute('aria-pressed', String(m)); masquer.textContent = m ? 'Afficher le temps' : 'Masquer le temps'; temps.classList.toggle('kds-masque', m); });
-  const commandes = h('div', { class: 'foc-commandes', role: 'group', 'aria-label': 'Commandes du minuteur' }, principal, suite, stop, masquer);
+  const poserMasque = (m) => { masquer.setAttribute('aria-pressed', String(m)); masquer.textContent = m ? 'Afficher le temps' : 'Masquer le temps'; temps.classList.toggle('kds-masque', m); };
+  masquer.addEventListener('click', () => { const m = masquer.getAttribute('aria-pressed') !== 'true'; poserMasque(m); ecrireMasque(stockage, m); });
+  const boutonPause = h('button', { type: 'button', class: 'btn btn-secondaire', id: id('ecran-pause'), hidden: true }, 'Écran de pause');
+  if (opts.ouvrirPause) boutonPause.addEventListener('click', () => opts.ouvrirPause());
+  const commandes = h('div', { class: 'foc-commandes', role: 'group', 'aria-label': 'Commandes du minuteur' }, principal, suite, boutonPause, stop, masquer);
   const annonce = h('p', { class: 'foc-annonce', id: id('annonce'), role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const message = h('p', { class: 'foc-message', id: id('message'), role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
 
@@ -200,6 +206,7 @@ export function monterFocus(racine, opts = {}) {
     maj(principal, prin);
     suite.hidden = suiv === null; if (suiv) maj(suite, suiv);
     stop.hidden = ph === 'idle';
+    boutonPause.hidden = !(opts.ouvrirPause && (ph === 'brk' || ph === 'bdone'));
     // Durées : modifiables seulement hors bloc
     for (const r of radios) { r.input.disabled = long; r.input.checked = r.pr.travailMin === etat.travailMin && r.pr.pauseMin === etat.pauseMin; }
     for (const [s, v] of [[sT, etat.travailMin], [sP, etat.pauseMin]]) { s.input.disabled = long; if (document.activeElement !== s.input) s.input.value = String(v); }
@@ -248,6 +255,7 @@ export function monterFocus(racine, opts = {}) {
     const avant = etat; etat = fn(etat, maintenant());
     if (etat !== avant && texte) { const t = typeof texte === 'function' ? texte(avant, etat) : texte; if (t) dire(t); }
     rendre(); planifier();
+    if (opts.ouvrirPause && avant.phase === 'wdone' && etat.phase === 'brk') opts.ouvrirPause();
   };
   const surPrincipal = commande((e, n) => {
     if (F.enCours(e)) return F.pause(e, n);
@@ -307,18 +315,8 @@ export function monterFocus(racine, opts = {}) {
     carillonOn = on; swCarillon.set(on); sauver();
   }
   function jouerCarillon() {
-    try {
-      contexte = contexte || creerContexte(); // après un rechargement, le contexte n'est créé qu'à la première fin de bloc
-      if (!contexte) return;
-      if (contexte.state === 'suspended') sansRejet(contexte.resume());
-      const t = contexte.currentTime;
-      for (const [f, v] of [[660, 0.25], [990, 0.12], [1320, 0.06]]) {
-        const o = contexte.createOscillator(), g = contexte.createGain();
-        o.type = 'sine'; o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v * volume), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
-        o.connect(g).connect(contexte.destination); o.start(t); o.stop(t + 1.7);
-      }
-    } catch (e) { /* le carillon est un confort */ }
+    try { contexte = contexte || creerContexte(); } catch (e) { contexte = null; } // après un rechargement, le contexte n'est créé qu'à la première fin de bloc
+    sonnerCarillon(contexte, volume);
   }
 
   async function regNotif(on) {
@@ -370,6 +368,7 @@ export function monterFocus(racine, opts = {}) {
     }
   }
 
+  if (lireMasque(stockage)) poserMasque(true);
   rendre(); planifier();
   return Object.freeze({ etat: () => etat, synchroniser: avancer, detruire, sonsActifs: () => [...sons.keys()], reprise: () => reprise });
 }
