@@ -150,7 +150,9 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
 
   /** Annulations constatées sur le serveur, non demandées ici, en attente de confirmation (pour une interface). */
   async function annulationsDistantes() {
-    return (await allRecs()).filter(enAttenteDeConfirmation).map((r) => ({ id: r.id, objs: [...r.objs] }));
+    const out = [];
+    for (const r of (await allRecs()).filter(enAttenteDeConfirmation)) { const loc = await store.getMeta(locKey(r.id)); out.push({ id: r.id, objs: [...r.objs], origineLocale: !!loc && !loc.cancelled }); }
+    return out;
   }
 
   /** Annulation d'un effacement ÉTRANGER sans lot ni enregistrement local (D3) : `unerase/`, puis `erase.revoke` (ou `erase.cancel` si le `dev` est le nôtre sans marque). */
@@ -352,7 +354,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       case 'marques': return { phase: 'E3', sub: 'marque', terme: T };
       case 'definitif': return { phase: 'E4', sub: rec.localDestroyed ? 'detruit-localement' : 'confirme', terme: T };
       case 'detruit': return { phase: 'E4', sub: 'detruit', terme: T };
-      case 'annule': if (enAttenteDeConfirmation(rec)) return { phase: 'E2', sub: 'annule-a-distance', confirmationRequise: true }; return { phase: 'E0', sub: 'annule' };
+      case 'annule': if (enAttenteDeConfirmation(rec)) { const loc = await store.getMeta(locKey(rec.id)); return { phase: 'E2', sub: 'annule-a-distance', confirmationRequise: true, origineLocale: !!loc && !loc.cancelled }; } return { phase: 'E0', sub: 'annule' };
       case 'annule-local': return { phase: 'E0', sub: 'annule' };
       default: return { phase: 'E2', sub: 'refuse', why: rec.why };
     }
@@ -363,6 +365,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     const recs = new Map((await allRecs()).map((r) => [r.id, r])), out = new Set(await store.erasedIds?.() || []);
     for (const e of journal.derived.acc.eras) if (!e.cancelled && recs.get(e.id)?.status !== 'annule') for (const id of e.objs) out.add(id);
     for (const r of recs.values()) if (ACTIFS.includes(r.status)) for (const id of r.objs) out.add(id);
+    for (const r of recs.values()) if (enAttenteDeConfirmation(r)) for (const id of r.objs) out.add(id); // annulation à distance non confirmée : masqué, avec ou sans marque locale (L20-14 F2)
     for (const id of await maskedByLocal(store, { recs: [...recs.values()] })) out.add(id); // marque d'origine locale : indépendante du journal
     return out;
   }
@@ -377,6 +380,7 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
       const e = journal.derived.acc.eras.find((x) => !x.cancelled && x.objs.includes(objId));
       if ((await getRec(e.id))?.status !== 'annule') best = { phase: 'E2', sub: 'prepare', eraseId: e.id };
     }
+    if (best.phase === 'E0') for (const rec of await allRecs()) if (enAttenteDeConfirmation(rec) && rec.objs.includes(objId)) best = { phase: 'E2', sub: 'annule-a-distance', confirmationRequise: true, eraseId: rec.id };
     if (best.phase === 'E0') { // marque d'origine locale : un journal trompé ne rend pas l'objet visible
       const lifted = new Set((await allRecs()).filter(leveLaMarque).map((r) => r.id));
       const l = (await store.listMeta(LOC)).find((x) => !x.cancelled && !lifted.has(x.id) && x.objs.includes(objId));
