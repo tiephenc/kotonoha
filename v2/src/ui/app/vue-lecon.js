@@ -11,7 +11,7 @@ import { selectionnerExamen } from '../../core/selection-evaluation.js';
 import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices } from './vue-exercices.js';
 import { voixJaponaise, surVoix, lire } from './voix.js';
-import { hashPour } from './routeur.js';
+import { hashPour, NIVEAUX_OUVERTS } from './routeur.js';
 
 const NB = ' ';
 /** Un outil ne conclut pas à la conformité d'un contenu : il signale ce qu'il détecte. */
@@ -82,8 +82,8 @@ function blocEcoute(ctx, e, id) {
     h('details', { class: 'transcription', id: `${id}-transcription` }, h('summary', {}, 'Afficher la transcription'),
       h('ul', { class: 'dialogue' }, ...e.lines.map((x) => h('li', {}, h('span', { class: 'locuteur' }, `${x[0] === 'F' ? 'Femme' : x[0] === 'M' ? 'Homme' : x[0]}${NB}: `), jaFurigana(x[1])))))] };
 }
-/** Tous les items N4 (examen blanc) : sert seulement à rapporter, par `selectionner`, pourquoi aucun examen n'est proposé. */
-const poolDeTout = (ctx) => ctx.cat.lecons().filter((x) => x.niveau === 'N4').flatMap((x) => poolComplet(x));
+/** Tous les items du niveau de la leçon (examen blanc) : sert seulement à rapporter, par `selectionner`, pourquoi aucun examen n'est proposé. */
+const poolDeTout = (ctx, niveau) => ctx.cat.lecons().filter((x) => x.niveau === niveau).flatMap((x) => poolComplet(x));
 /** Unités de méthode et bilans (6, 12, 18, 24, 30, 36, 42, 51 ; 52 à 55) : ce que le catalogue contient, rien de plus. Une interaction absente est annoncée. */
 function sectionsMethode(ctx, l) {
   const c = l.champs, out = [], majs = [];
@@ -104,8 +104,15 @@ function sectionsMethode(ctx, l) {
     const blocs = (c.items ?? []).map((it, i) => { const b = blocEcoute(ctx, { title: it.type, lines: it.lines }, `ec-${i}`); majs.push(b.maj); return h('article', { class: 'texte-entrainement' }, ...b.noeuds); });
     sec('ecoutes', 'Écoutes d’entraînement', ...conseils(), ...blocs);
     exercices(poolSpecial(l));
+  } else if (c.kind === 'pratique') {
+    // Unités d'entraînement aux formats de l'épreuve (N3 125-127, N2 206-208) : conseils, puis les questions du corpus en séries.
+    const formats = [...new Set((c.items ?? []).map((it) => it.type).filter(Boolean))];
+    sec('pratique', 'Entraînement aux formats de l’épreuve', ...conseils(),
+      formats.length ? h('p', {}, `Formats travaillés${NB}: `, ...formats.flatMap((t, k) => [k ? ', ' : '', jaFurigana(t, 'span')]), '.') : null,
+      h('p', { class: 'aide-courte' }, `${(c.items ?? []).length} questions, proposées par séries dans la section suivante.`));
+    exercices(poolSpecial(l));
   } else if (c.kind === 'examen') {
-    const examen = selectionnerExamen(poolDeTout(ctx), { n: 30, graine: l.numero });
+    const examen = selectionnerExamen(poolDeTout(ctx, l.niveau), { n: 30, graine: l.numero });
     sec('examen', 'Examen blanc', h('p', {}, melange(c.intro)),
       note({ type: 'info', texte: 'L’examen blanc chronométré n’est pas proposé dans cette version : un examen n’admet que des questions dont le niveau est vérifié par deux repères indépendants, et aucun item estimé n’est ajouté pour le compléter.' }),
       h('p', { class: 'aide-courte' }, `Motif : ${examen.rapport.motif ?? 'aucun'}.`));
@@ -122,7 +129,7 @@ const CONTENU = { intro: sectionIntro, grammar: sectionGrammaire, vocab: section
 
 export function vueLecon(ctx, { numero }) {
   const l = ctx.cat.lecon(numero);
-  if (!l || l.niveau !== 'N4') return vueIntrouvableLecon(numero);
+  if (!l || !NIVEAUX_OUVERTS.includes(l.niveau)) return vueIntrouvableLecon(numero);
   const racine = h('div', { class: 'vue vue-lecon' });
   const secs = sectionsDeLecon(l), majs = [];
   const prefs = () => ctx.prefs();
@@ -138,7 +145,7 @@ export function vueLecon(ctx, { numero }) {
   });
   const pool = ctx.itemsExercices ? ctx.itemsExercices(l) : poolComplet(l);
   racine.append(
-    h('p', { class: 'fil' }, lien(hashPour('parcours'), '← Parcours N4')),
+    h('p', { class: 'fil' }, lien(hashPour('parcours', l.niveau), `← Parcours ${l.niveau}`)),
     h('h1', { tabindex: '-1' }, `Leçon ${l.numero} · ${l.titre}`),
     l.sousTitre ? h('p', { class: 'sous-titre' }, melange(l.sousTitre)) : null,
     h('p', { class: 'meta-lecon' }, h('span', { class: 'etiquette' }, label({ statut: l.statutNiveau, niveau: l.niveau })), ' ', h('span', {}, `Module ${l.module + 1}`)),

@@ -1,8 +1,11 @@
 // KOTONOHA 2.0 · routage par `location.hash` (PH-4, PREM-1). Domaine pur : aucune lecture du DOM.
-// Vues : accueil, parcours, leçon (N4 seulement), révisions, positionnement, compte, réglages, focus. Tout le reste est « introuvable » : pas de lien mort.
+// Vues : accueil, parcours (N4, N3, N2), leçon (unités 1 à 210), révisions, positionnement, compte, réglages, focus. Tout le reste est « introuvable » : pas de lien mort.
 
 export const NIVEAU_PREM1 = 'N4';
 export const NB_LECONS_PREM1 = 55;
+/** Niveaux ouverts dans le parcours, dans l'ordre d'étude (corpus V1 : N4 unités 1-55, N3 56-129, N2 130-210). */
+export const NIVEAUX_OUVERTS = Object.freeze(['N4', 'N3', 'N2']);
+export const NB_UNITES = 210;
 
 /** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'positionnement'|'compte'|'reglages'|'focus'|'effacement'|'kana'|'introuvable', numero?: number, groupe?: string}} */
 export function analyser(hash) {
@@ -10,13 +13,14 @@ export function analyser(hash) {
   if (h === '') return { vue: 'accueil' };
   const p = h.split('/');
   if (p.length === 1 && p[0] === 'parcours') return { vue: 'parcours' };
+  if (p.length === 2 && p[0] === 'parcours' && NIVEAUX_OUVERTS.includes(p[1])) return { vue: 'parcours', niveau: p[1] };
   if (p.length === 1 && p[0] === 'reglages') return { vue: 'reglages' };
   if (p.length === 1 && p[0] === 'kana') return { vue: 'kana' };
   if (p.length === 2 && p[0] === 'kana' && /^(g\d{2}|longueurs)$/.test(p[1])) return { vue: 'kana', groupe: p[1] };
   if (p.length === 1 && (p[0] === 'revision' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'effacement')) return { vue: p[0] };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
-    if (numero <= NB_LECONS_PREM1) return { vue: 'lecon', numero };
+    if (numero <= NB_UNITES) return { vue: 'lecon', numero };
   }
   return { vue: 'introuvable' };
 }
@@ -25,7 +29,7 @@ export function analyser(hash) {
 export function hashPour(vue, numero) {
   switch (vue) {
     case 'accueil': return '#/';
-    case 'parcours': return '#/parcours';
+    case 'parcours': return numero && numero !== NIVEAU_PREM1 ? `#/parcours/${numero}` : '#/parcours';
     case 'reglages': return '#/reglages';
     case 'kana': return numero ? `#/kana/${numero}` : '#/kana';
     case 'revision': return '#/revision';
