@@ -170,3 +170,38 @@ dialog.dlg h2 { margin: 0; }
 .prod-saisie { width: 100%; box-sizing: border-box; font: var(--type-body-ja); color: var(--color-text); background: var(--color-surface); border: var(--border-hair) solid var(--color-field-border); border-radius: 4px; padding: var(--space-2); resize: vertical; }
 .prod-saisie:focus-visible { outline: var(--border-focus) solid var(--focus-color, var(--color-focus)); outline-offset: 2px; }
 .prod-modele { border-left: 3px solid var(--color-action); padding-left: var(--space-3); }
+
+/* ---- Écriture interactive des kana (zone-trace.js) ---- */
+.zone-trace { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; }
+.zt-cadre { width: min(100%, 22rem); aspect-ratio: 1; background: var(--color-surface); border: var(--border-hair) solid var(--color-border-strong); border-radius: var(--radius-r); min-width: 0; }
+.zt-svg, .zt-apercu { display: block; width: 100%; height: 100%; }
+.zt-svg { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.zt-svg.zt-fige { cursor: default; }
+.zt-apercu { width: 7rem; height: 7rem; flex: none; background: var(--color-surface); border: var(--border-hair) solid var(--color-border); border-radius: var(--radius-r); }
+.zt-grille line, .zt-grille .zt-bord { stroke: var(--color-border-strong); stroke-width: .5; stroke-dasharray: 2 2; fill: none; }
+.zt-grille .zt-bord { stroke-dasharray: none; stroke: var(--color-border); }
+.zt-encre { fill: none; stroke: var(--color-text); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+.zt-estompe .zt-encre { stroke: var(--color-text-3); stroke-width: 2.4; opacity: .7; }
+.zt-trait { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.zt-guide .zt-trait { stroke: var(--color-border-strong); stroke-width: 3; }
+.zt-c0 { --zt: var(--color-action); } .zt-c1 { --zt: var(--color-info); } .zt-c2 { --zt: var(--color-success); }
+.zt-c3 { --zt: var(--color-warning); } .zt-c4 { --zt: var(--color-dye-noren); } .zt-c5 { --zt: var(--color-text-2); }
+.zt-modele:not(.zt-guide) .zt-trait { stroke: var(--zt); opacity: .9; }
+.zt-modele .zt-trait.zt-faute { stroke: var(--color-error); stroke-width: 4.4; opacity: 1; }
+.zt-num circle { fill: var(--zt); stroke: var(--color-surface); stroke-width: .8; }
+.zt-num text { fill: var(--color-on-action); font-size: 6.4px; font-weight: 700; font-family: var(--font-ui, sans-serif); }
+.zt-num.zt-faute circle { fill: var(--color-error); }
+.zt-actions { margin: 0; }
+.zt-etat:empty { display: none; }
+.ecr-signes { display: grid; }
+.ecr-signe { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3); border: var(--border-hair) solid var(--color-border); border-radius: var(--radius-r); min-width: 0; flex-wrap: wrap; }
+.ecr-signe .kana-infos { justify-items: start; }
+/* Animation de l'ordre des traits : un trait après l'autre ; sans mouvement si l'apprenant le demande. */
+.zt-anime .zt-trait { stroke-dasharray: 1; stroke-dashoffset: 1; animation: zt-tracer .7s ease forwards; animation-delay: calc(var(--i) * .8s); }
+.zt-anime .zt-num { opacity: 0; animation: zt-apparaitre .2s ease forwards; animation-delay: calc(var(--i) * .8s); }
+@keyframes zt-tracer { to { stroke-dashoffset: 0; } }
+@keyframes zt-apparaitre { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .zt-anime .zt-trait { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+  .zt-anime .zt-num { animation: none; opacity: 1; }
+}

@@ -9,6 +9,7 @@ import { preparer, creerSession, MESSAGE_INDISPONIBLE, ETIQUETTE_PERSONNEL } fro
 import { enregistrerReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
+import { reponseTrace } from './zone-trace.js';
 
 const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié', 'hors-niveau': 'hors échelle JLPT, sans niveau attribué' };
 
@@ -57,7 +58,7 @@ function reponseOrdre(q, n, groupe) {
  * @param {any} ctx @param {HTMLElement} zone @param {any[]} items items déjà mélangés (`melangerItem`)
  * @param {{prefixe: string, arreter?: boolean, resume: (r: any, partiel: boolean, aff: (e: any) => void) => void}} o
  */
-export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume }) {
+export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null }) {
   const aff = (el) => zone.replaceChildren(...[].concat(el).filter(Boolean));
   const s = creerSession(items);
   const fin = (partiel) => resume(partiel ? s.resumePartiel() : s.resume(), partiel, aff);
@@ -65,13 +66,15 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume 
     const q = s.courant, n = `${prefixe}-${s.index}`, debut = performance.now();
     const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' });
     const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { id: `${n}-q`, class: 'question' }, melange(q.question)));
-    const rep = q.type === 'ordonner' ? reponseOrdre(q, n, groupe) : reponseOptions(q, n, groupe);
+    const rep = q.type === 'ordonner' ? reponseOrdre(q, n, groupe) : q.type === 'trace' ? reponseTrace(q, n, groupe) : reponseOptions(q, n, groupe);
     const entete = h('p', { class: 'ex-position', id: `${n}-pos` }, `Question ${s.index + 1} sur ${s.total}`);
     let choix = null;
     const montrer = () => {
       const r = s.repondre(choix);
       rep.figer();
-      ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', rep.bonne(r), '.') });
+      if (rep.retour) ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: rep.retour(r) });
+      else ligne(groupe, { type: r.juste ? 'succes' : 'erreur', texte: r.juste ? 'Bonne réponse.' : h('span', {}, 'Ce n’est pas la bonne réponse. Il fallait : ', rep.bonne(r), '.') });
+      if (apres) { apres(q, r.juste, s.index); suivante.textContent = s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé'; }
       if (r.explication) retour.append(h('p', { class: 'ex-explication' }, h('strong', {}, 'Explication : '), melange(r.explication)));
       verifier.hidden = true; reessayer.hidden = true; suivante.hidden = false; suivante.focus();
     };
@@ -85,7 +88,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume 
       if (c === null) { ligne(groupe, { type: 'avertissement', texte: rep.manque }); return; }
       if (choix === null) choix = c;
       let res;
-      try { res = await enregistrerReponse(ctx.journal, q, { ok: s.evaluer(choix), ms: Math.round(performance.now() - debut) }); } catch (e) { choix = null; ctx.echec(e); return; }
+      try { res = await enregistrerReponse(ctx.journal, q, { ok: s.evaluer(choix), ms: Math.round(performance.now() - debut), aid: rep.aide?.() ? 'decisive' : undefined }); } catch (e) { choix = null; ctx.echec(e); return; }
       if (!res.saved) {
         rep.figer();
         ligne(groupe, { type: 'avertissement', texte: 'Votre réponse n’est pas encore enregistrée sur cet appareil. Elle est gardée en attente : réessayez ou exportez-la avant de continuer.' });
@@ -96,6 +99,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume 
     });
     const suivante = bouton(s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé', 'btn-principal', async () => { s.suivante(); s.fini ? fin(false) : question(); });
     suivante.hidden = true;
+    rep.valider = () => verifier.click();
     const stop = arreter ? bouton('Arrêter ici', 'btn-secondaire', async () => { if (s.repondue) s.suivante(); fin(true); }) : null;
     const origine = q.perso ? h('p', { class: 'aide-courte' }, h('span', { class: 'etiquette', dataset: { perso: '1' } }, ETIQUETTE_PERSONNEL)) : q.statut === 'verifie' ? null : h('p', { class: 'aide-courte' }, `Contenu d’entraînement, ${LIBELLE_STATUT[q.statut] ?? q.statut}.`);
     aff([entete, groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, reessayer, suivante, stop)]);

@@ -6,7 +6,8 @@ import { barre, bouton, lien, note } from './composants-app.js';
 import { jouerSerie } from './vue-exercices.js';
 import { reglerPref } from '../../app/etude.js';
 import { graineSession } from './graine.js';
-import { hashPour } from './routeur.js';
+import { hashPour, hashEcriture } from './routeur.js';
+import { vueKanaEcriture } from './vue-kana-ecriture.js';
 import { groupesParcours, etatGroupe, groupeReussi, confondables, itemsDuGroupe, itemsLongueurs, sujetGroupe, ETATS_GROUPE, LIBELLE_HORS_NIVEAU, SEUIL_GROUPE } from '../../core/niv0-lecon.js';
 
 const BASE = new URL('../../../donnees/niv0/', import.meta.url).href;
@@ -38,6 +39,7 @@ function carteSigne(e, parId) {
 }
 
 export function vueKana(ctx, r) {
+  if (r.mode === 'ecrire') return vueKanaEcriture(ctx, r);
   const racine = h('div', { class: 'vue vue-kana' });
   const titre = h('h1', { tabindex: '-1' }, 'Kana');
   const corps = h('div', { class: 'kana-corps' });
@@ -69,6 +71,10 @@ export function vueKana(ctx, r) {
               h('a', { class: 'lnk', href: hashPour('kana', g.id) }, h('span', { class: 'nom-lecon' }, `Groupe ${g.numero} : `, ja(g.signes.map((s) => s.caractere).join(' '))), h('span', { class: 'kds-masque' }, ` : ${TEXTE_ETAT[e]}`)),
               h('span', { class: 'prog-etat', 'aria-hidden': 'true' }, TEXTE_ETAT[e])))));
         }),
+        h('section', { class: 'module', 'aria-labelledby': 'kana-ecrire-titre' },
+          h('h2', { id: 'kana-ecrire-titre' }, 'Écrire les kana'),
+          h('p', {}, 'Tracer les signes au doigt, à la souris ou au stylet, avec correction trait par trait.'),
+          h('p', {}, lien(hashEcriture(), 'Écrire les kana', 'btn btn-secondaire'))),
         h('section', { class: 'module', 'aria-labelledby': 'kana-longueurs-titre' },
           h('h2', { id: 'kana-longueurs-titre' }, 'Longueurs et petit ', ja('っ')),
           h('p', {}, 'Voyelles longues et consonnes tenues : des paires de mots qui ne diffèrent que par là.'),
