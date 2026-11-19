@@ -114,7 +114,8 @@ test('déclenchement : dialogue explicite, double confirmation, annulation par �
   // annulation en E3 : accord du serveur, le texte redevient visible
   await carte(page, 'attente').getByRole('button', { name: 'Annuler l’effacement' }).click();
   await expect(carte(page, 'annule')).toContainText('Annulé');
-  await expect(carte(page, 'annule').getByRole('button')).toHaveCount(0);
+  await expect(carte(page, 'annule').getByRole('button')).toHaveCount(1); // plus d'annulation possible ; seule la relance « Effacer à nouveau » est proposée
+  await expect(carte(page, 'annule').getByRole('button', { name: /Effacer à nouveau/ })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: new RegExp(ALPHA) })).toBeVisible();
   expect(server.admin.unerase(uid).size).toBe(1);
   expect(erreurs.filter((e) => !/Failed to load resource/.test(e))).toEqual([]);
