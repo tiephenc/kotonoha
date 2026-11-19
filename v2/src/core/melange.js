@@ -42,6 +42,7 @@ export function melangerOptions(item, graine) {
 
 /** Mélange l'affichage d'un item d'exercice, quel que soit son type (QCM : options ; phrase à ordonner : segments). */
 export function melangerItem(item, graine) {
+  if (item.type === 'trace') return item; // écriture : rien à mélanger
   return item.type === 'ordonner' ? { ...item, ordre: melangerSegments(item.segments, `${graine}|${item.id}`) } : melangerOptions(item, graine);
 }
 

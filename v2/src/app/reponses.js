@@ -8,10 +8,12 @@
 import { facetSubject } from '../core/consolidation.js';
 
 /** Niveau de preuve par format (02 §12.1) : reconnaissance (PRV-2) ; question sur un texte, un audio ou une phrase à ordonner (PRV-3). [Hyp] */
-export const PREUVE = Object.freeze({ qcm: { fmt: 'qcm', prv: 2 }, texte: { fmt: 'qcm-texte', prv: 3 }, ordonner: { fmt: 'ordonner', prv: 3 } });
+export const PREUVE = Object.freeze({ qcm: { fmt: 'qcm', prv: 2 }, texte: { fmt: 'qcm-texte', prv: 3 }, ordonner: { fmt: 'ordonner', prv: 3 },
+  // Écriture d'un kana : rappel productif depuis la lecture (PRV-4) ; copie d'un signe montré dans l'énoncé (PRV-3). [Hyp]
+  trace: { fmt: 'trace', prv: 4 }, traceCopie: { fmt: 'trace-copie', prv: 3 } });
 
 /** Format de preuve d'un item d'exercice. */
-export const formatDe = (item) => (item.type === 'ordonner' ? PREUVE.ordonner : item.source === 'lecture' || item.source === 'ecoute' ? PREUVE.texte : PREUVE.qcm);
+export const formatDe = (item) => (item.type === 'trace' ? (item.copie ? PREUVE.traceCopie : PREUVE.trace) : item.type === 'ordonner' ? PREUVE.ordonner : item.source === 'lecture' || item.source === 'ecoute' ? PREUVE.texte : PREUVE.qcm);
 
 /** Sujet de l'opération pour un item. @param {{id: string, element?: string, facette?: string}} item */
 export function sujetReponse(item) {
@@ -21,13 +23,14 @@ export function sujetReponse(item) {
 
 /**
  * Enregistre une réponse. Refuse (code `blocked`) tant que des actions précédentes ne sont ni enregistrées ni exportées (08 §10.7).
- * @param {any} journal @param {any} item @param {{ok: boolean, ms?: number, ctx?: string}} r
+ * @param {any} journal @param {any} item @param {{ok: boolean, ms?: number, ctx?: string, aid?: 'partielle'|'decisive'}} r
  * @returns {Promise<{op: any, saved: boolean}>} `saved` faux : l'opération est dans le tampon, elle n'est pas perdue.
  */
-export async function enregistrerReponse(journal, item, { ok, ms, ctx = 'pratique' }) {
+export async function enregistrerReponse(journal, item, { ok, ms, ctx = 'pratique', aid }) {
   if (!journal.canStartActivity()) { const e = new Error('des actions précédentes ne sont pas encore enregistrées'); e.code = 'blocked'; throw e; }
   const { fmt, prv } = formatDe(item);
   const payload = { ok: ok === true, ctx, item: `kc:${item.id}`, fmt, prv };
   if (Number.isSafeInteger(ms) && ms >= 0) payload.ms = ms;
+  if (aid === 'partielle' || aid === 'decisive') payload.aid = aid; // aide reçue (modèle montré avant de tracer) : une réussite aidée ne fait pas avancer la facette (RT-1)
   return journal.record('answer', sujetReponse(item), payload);
 }

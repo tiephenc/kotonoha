@@ -13,6 +13,9 @@ export function analyser(hash) {
   if (p.length === 1 && p[0] === 'reglages') return { vue: 'reglages' };
   if (p.length === 1 && p[0] === 'kana') return { vue: 'kana' };
   if (p.length === 2 && p[0] === 'kana' && /^(g\d{2}|longueurs)$/.test(p[1])) return { vue: 'kana', groupe: p[1] };
+  // Écriture interactive des kana : `#/kana/ecrire` (liste) et `#/kana/ecrire/g01` (un groupe).
+  if (p.length === 2 && p[0] === 'kana' && p[1] === 'ecrire') return { vue: 'kana', mode: 'ecrire' };
+  if (p.length === 3 && p[0] === 'kana' && p[1] === 'ecrire' && /^g\d{2}$/.test(p[2])) return { vue: 'kana', mode: 'ecrire', groupe: p[2] };
   if (p.length === 1 && (p[0] === 'revision' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'effacement')) return { vue: p[0] };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
@@ -20,6 +23,9 @@ export function analyser(hash) {
   }
   return { vue: 'introuvable' };
 }
+
+/** Adresse de l'écriture des kana : sans argument la liste, sinon un groupe (`g01`). */
+export const hashEcriture = (groupe) => (groupe ? `#/kana/ecrire/${groupe}` : '#/kana/ecrire');
 
 /** Adresse (hash) d'une vue. @param {string} vue @param {number|string} [numero] (pour `kana` : identifiant du groupe) */
 export function hashPour(vue, numero) {

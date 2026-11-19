@@ -50,6 +50,7 @@ export function preparer(pool, { n = NB_EXERCICES, graine = 0, personnel = false
 
 /** Juste ? QCM : index de l'option ; phrase à ordonner : positions d'affichage (`ordre` mélangé) dont les segments, mis bout à bout, redonnent la phrase. */
 function estJuste(q, choix) {
+  if (q.type === 'trace') return choix?.reussi === true;
   if (q.type !== 'ordonner') return choix === q.reponse;
   const affiche = (q.ordre ?? q.segments.map((_, k) => k)).map((k) => q.segments[k]);
   return choix.map((p) => affiche[p]).join('\u0000') === q.segments.join('\u0000');
@@ -69,6 +70,7 @@ export function creerSession(items) {
     evaluer(choix) {
       const q = items[i];
       if (!q) throw new Error('aucune question en attente de réponse');
+      if (q.type === 'trace') { if (typeof choix?.reussi !== 'boolean') throw new RangeError('choix invalide'); return choix.reussi; }
       if (q.type === 'ordonner') {
         const n = q.segments.length;
         if (!Array.isArray(choix) || choix.length !== n || new Set(choix).size !== n || !choix.every((p) => Number.isInteger(p) && p >= 0 && p < n)) throw new RangeError('choix invalide');
@@ -81,6 +83,7 @@ export function creerSession(items) {
     repondre(choix) {
       const q = items[i];
       if (!q || reponses.length > i) throw new Error('aucune question en attente de réponse');
+      if (q.type === 'trace') { if (typeof choix?.reussi !== 'boolean') throw new RangeError('choix invalide'); reponses.push(choix); return { juste: choix.reussi, bonne: null, explication: q.explication }; }
       if (q.type === 'ordonner') {
         // choix : positions d'affichage prises dans l'ordre ; juste si le texte reconstitué est celui de la phrase
         const n = q.segments.length;
