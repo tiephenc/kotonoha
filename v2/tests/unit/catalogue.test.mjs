@@ -102,7 +102,7 @@ test('identifiants bloqués : ouverture protégée — réservation effective, a
   assert.equal(c.nombre, 210);
   assert.equal(isReserved('TRY-N3-YATTE-G050-A-Q04'), true);
   assert.equal(isReserved('C3-V167-SKMN3-P120-EX1-Q01'), true);
-  assert.equal(new Set(identifiantsDuCatalogue(c)).size, 9541); // 210 leçons, 6 908 éléments, 628 points de grammaire, 1 795 remises en ordre
+  assert.equal(new Set(identifiantsDuCatalogue(c)).size, 9883); // 210 leçons, 6 908 éléments, 628 points de grammaire, 1 795 remises en ordre, + 114 nuances et 228 productions (N3, N2 ; cycle 22)
   // Manifeste altéré : ouverture refusée.
   await assert.rejects(chargerCatalogueServi({ base, manifesteBloques: man, fetch: fauxFetch((n, t) => n.endsWith('.tsv') ? t.replace('\nC3-', '\nC4-') : t) }), /altéré/);
 });

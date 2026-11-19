@@ -4,7 +4,7 @@
 
 /** Sections que l'apprenant peut marquer, dans la nomenclature des champs V1 (`ordreChamps`). */
 export const SECTIONS = Object.freeze({
-  intro: 'Introduction', grammar: 'Grammaire', vocab: 'Vocabulaire', kanji: 'Kanji', reading: 'Lecture', listen: 'Écoute',
+  intro: 'Introduction', grammar: 'Grammaire', nuance: 'Nuances', prod: 'Production', vocab: 'Vocabulaire', kanji: 'Kanji', reading: 'Lecture', listen: 'Écoute',
 });
 export const sujetSection = (n, cle) => `etude.l${n}.${cle}`;
 export const sujetLecon = (n) => `etude.l${n}`;
@@ -12,6 +12,8 @@ export const sujetLecon = (n) => `etude.l${n}`;
 const present = {
   intro: (l) => typeof l.champs?.intro === 'string' && l.champs.intro.length > 0,
   grammar: (l) => l.grammaire.length > 0,
+  nuance: (l) => typeof l.champs?.nuance === 'string' && l.champs.nuance.length > 0,
+  prod: (l) => Array.isArray(l.champs?.prod) && l.champs.prod.length > 0,
   vocab: (l) => l.vocabulaire.length > 0,
   kanji: (l) => l.kanji.length > 0,
   reading: (l) => !!l.lecture,
