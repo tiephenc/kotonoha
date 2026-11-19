@@ -10,6 +10,9 @@
 import { h, brut } from './dom.js';
 import { note, caseACocher } from './composants-app.js';
 import { EFF } from '../../infra/effacement-etat.js';
+
+/** Choix « garder masqué pour l'instant » d'une annulation faite ailleurs : méta du magasin, survit au rechargement et ne démasque rien. */
+const GARDE = 'eff:garde:';
 import { presenter, RANG, nbTextes, DELAI_HEURES } from './effacement-etats.js';
 
 const NB = ' ';
@@ -24,8 +27,8 @@ export function vueEffacement(ctx) {
   const zoneChoix = h('div', {});
   const titreListe = h('h2', { id: 'eff-liste-titre', tabindex: '-1' }, 'Effacements en cours et passés');
   const liste = h('ul', { class: 'eff-liste', 'aria-labelledby': 'eff-liste-titre' });
-  const choisis = new Set(), maintenus = new Set(); // sélection ; demandes laissées en attente (pour cette ouverture de l'écran seulement)
-  let signature = '', enCours = 0;
+  const choisis = new Set(), maintenus = new Set(), abandons = new Set(); // sélection ; demandes « gardées masquées » (persistées, GARDE) ; abandons en attente de confirmation
+  let signature = '', enCours = 0, enMaj = null, rejouer = false, fini = false, enEnvoi = false;
 
   const dire = (type, texte) => retour.replaceChildren(note({ type, texte }));
   const rafraichirTout = async () => { await maj(); ctx.effacementChange?.(); };
@@ -46,22 +49,26 @@ export function vueEffacement(ctx) {
   });
   non.addEventListener('click', fermer);
   oui.addEventListener('click', async () => {
+    if (enEnvoi) return; // une seule soumission : le drapeau précède la fermeture, la sélection est copiée de façon synchrone
     const ids = [...choisis]; if (!ids.length || !dlgCase.input.checked) return;
+    enEnvoi = true; oui.disabled = true;
     fermer(); retour.replaceChildren();
     try {
       const r = await j.erase(ids);
       choisis.clear();
-      ctx.confirmer(r, `Effacement préparé${NB}: ${nbTextes(ids.length)} masqué${ids.length > 1 ? 's' : ''}. Il deviendra définitif dans ${DELAI_HEURES}${NB}heures sauf annulation.`);
+      ctx.confirmer(r, `Effacement préparé${NB}: ${nbTextes(ids.length)} masqué${ids.length > 1 ? 's' : ''}. Le délai de ${DELAI_HEURES}${NB}heures court à partir de l’acceptation par le serveur ; vous pouvez annuler jusque-là.`);
     } catch (e) { ctx.echec(e); }
-    await maj();
-    titreListe.focus();
-    await cycler();
+    try {
+      await maj();
+      titreListe.focus();
+      await cycler();
+    } finally { enEnvoi = false; }
   });
 
   function ouvrirDialogue() {
     const n = choisis.size;
     dlgTexte.replaceChildren(
-      h('p', {}, `Vous allez effacer ${nbTextes(n)}. Ils seront masqués tout de suite, sur cet appareil et sur ceux de votre compte.`),
+      h('p', {}, `Vous allez effacer ${nbTextes(n)}. Ils seront masqués tout de suite sur cet appareil, puis sur vos autres appareils dès qu’ils se connectent.`),
       h('ul', {}, h('li', {}, `Pendant ${DELAI_HEURES}${NB}heures, vous pouvez annuler : les textes redeviennent visibles.`),
         h('li', {}, 'Passé ce délai, mesuré sur l’heure du serveur, l’effacement est définitif : les copies sont détruites et KOTONOHA ne pourra pas les rétablir.'),
         h('li', {}, 'Vos exports et sauvegardes faits avant ce moment contiennent encore ces textes.')));
@@ -71,13 +78,12 @@ export function vueEffacement(ctx) {
   }
 
   // ——— Choix des textes à effacer ———
-  async function majChoix() {
+  function majChoix(snap) {
     if (!actif) {
       zoneChoix.replaceChildren(note({ type: 'info', texte: 'L’effacement définitif passe par votre compte : sans lui, rien ne peut être détruit de façon sûre sur vos appareils. Aucun compte n’est configuré ici ; vos textes restent donc intacts. Créez une sauvegarde dans les réglages si besoin.' }));
       return;
     }
-    const masques = await er.masque();
-    const objets = (await j.objects()).filter((o) => !masques.has(o.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const objets = snap.objets.filter((o) => !snap.masques.has(o.id)).sort((a, b) => (a.id < b.id ? -1 : 1));
     for (const id of [...choisis]) if (!objets.some((o) => o.id === id)) choisis.delete(id);
     if (!objets.length) { zoneChoix.replaceChildren(h('p', { id: 'eff-aucun' }, 'Aucun texte enregistré sur cet appareil.')); return; }
     const btn = h('button', { type: 'button', id: 'eff-lancer', class: 'btn btn-principal', disabled: !choisis.size, on: { click: () => ouvrirDialogue() } }, 'Effacer les textes choisis…');
@@ -95,12 +101,14 @@ export function vueEffacement(ctx) {
     const recs = new Map((await j.store.listMeta(EFF)).map((r) => [r.id, r]));
     const pendants = new Map(j.pendingErases().map((p) => [p.id, p]));
     const distants = new Set((await er.annulationsDistantes()).map((d) => d.id));
+    const gardes = new Set((await j.store.listMeta(GARDE)).filter((g) => g && g.on).map((g) => g.id));
+    maintenus.clear(); for (const g of gardes) maintenus.add(g);
     const sortie = [];
     for (const id of [...new Set([...recs.keys(), ...pendants.keys()])].sort()) {
       const rec = recs.get(id) || null, desc = await er.decrire(id);
       if (desc.sub === 'inconnu') continue;
       const objs = rec?.objs ?? pendants.get(id)?.objs ?? [];
-      sortie.push({ id, n: objs.length, distant: distants.has(id), ...presenter(desc, rec) });
+      sortie.push({ id, n: objs.length, distant: distants.has(id), origineLocale: desc.origineLocale, ...presenter(desc, rec) });
     }
     return sortie.sort((a, b) => RANG[a.cle] - RANG[b.cle] || (a.id < b.id ? -1 : 1));
   }
@@ -121,6 +129,7 @@ export function vueEffacement(ctx) {
     retour.replaceChildren();
     try {
       const r = await er.confirmerAnnulationDistante(id);
+      if (r) await j.store.setMeta(GARDE + id, { id, on: false });
       if (r) ctx.notifier('Annulation confirmée : les textes redeviennent visibles et sont renvoyés à votre compte.', 'succes');
       else dire('info', 'Cette demande n’est plus en attente.');
     } catch (e) { dire('erreur', `La confirmation a échoué${NB}: ${e.message}. Le texte reste masqué ; réessayez.`); }
@@ -128,21 +137,30 @@ export function vueEffacement(ctx) {
     await cycler();
   }
 
+  const reactiver = async (e, f) => { const b = e.currentTarget; b.disabled = true; try { await f(); } finally { if (b.isConnected) b.disabled = false; } }; // le bouton ne reste pas figé après un échec
+  const garder = async (id, oui) => {
+    try { await j.store.setMeta(GARDE + id, { id, on: oui }); } catch (e) { dire('erreur', `Le choix n’a pas pu être enregistré${NB}: ${e.message}. Le texte reste masqué.`); }
+    await maj();
+  };
   function demande(it, k) {
     const idT = `eff-d-${k}-t`;
     if (maintenus.has(it.id)) {
       return h('div', { class: 'eff-demande', role: 'group', 'aria-labelledby': idT },
-        h('p', { id: idT }, h('strong', {}, 'Effacement maintenu pour l’instant')),
-        h('p', {}, 'Le texte reste masqué sur cet appareil et n’est pas renvoyé. L’annulation demandée ailleurs reste enregistrée sur le serveur : le module n’a pas de commande pour la rejeter, la demande reste donc en attente de votre décision.'),
-        h('div', { class: 'barre-actions' }, h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'revoir', on: { click: () => { maintenus.delete(it.id); maj(); } } }, 'Revoir la demande')));
+        h('p', { id: idT }, h('strong', {}, 'Texte gardé masqué ici ; l’effacement n’aura pas lieu')),
+        h('p', {}, 'L’effacement a été annulé sur votre compte. Ce texte n’est pas détruit ; il peut encore exister sur le serveur et sur vos autres appareils. Il reste masqué ici tant que vous n’avez pas confirmé. Si cette annulation n’est pas de vous, changez votre mot de passe. Pour effacer réellement : confirmez l’annulation, puis relancez un effacement.'),
+        h('div', { class: 'barre-actions' },
+          h('button', { type: 'button', class: 'btn btn-principal', 'data-act': 'confirmer', on: { click: (e) => reactiver(e, () => confirmer(it.id)) } }, 'Confirmer l’annulation'),
+          h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'revoir', on: { click: () => garder(it.id, false) } }, 'Revoir la demande')));
     }
     return h('div', { class: 'eff-demande', role: 'group', 'aria-labelledby': idT },
       h('p', { id: idT }, h('strong', {}, 'Confirmation demandée sur cet appareil')),
-      h('p', {}, `Un autre appareil a demandé l’annulation de cet effacement (${nbTextes(it.n)}). Ce texte reste masqué ici : il n’est ni réaffiché ni renvoyé tant que vous n’avez pas confirmé.`),
+      h('p', {}, it.origineLocale === false
+        ? `Une annulation de cet effacement existe sur le serveur ; nous ne pouvons pas dire quel appareil l’a faite (${nbTextes(it.n)}). Ce texte reste masqué ici : il n’est ni réaffiché ni renvoyé tant que vous n’avez pas confirmé.`
+        : `Un autre appareil a demandé l’annulation de cet effacement (${nbTextes(it.n)}). Ce texte reste masqué ici : il n’est ni réaffiché ni renvoyé tant que vous n’avez pas confirmé.`),
       h('p', { class: 'aide-courte' }, 'Confirmer rend le texte de nouveau visible et le renvoie à votre compte. Il n’y a pas de date limite de ce côté : le serveur a accepté l’annulation avant le terme, donc l’effacement n’aboutira pas même si vous confirmez plus tard. Si l’annulation avait été demandée après le terme, le serveur l’aurait refusée et l’effacement serait resté définitif.'),
       h('div', { class: 'barre-actions' },
-        h('button', { type: 'button', class: 'btn btn-principal', 'data-act': 'confirmer', on: { click: (e) => { e.currentTarget.disabled = true; confirmer(it.id); } } }, 'Confirmer l’annulation'),
-        h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'maintenir', on: { click: () => { maintenus.add(it.id); maj(); } } }, 'Maintenir l’effacement')));
+        h('button', { type: 'button', class: 'btn btn-principal', 'data-act': 'confirmer', on: { click: (e) => reactiver(e, () => confirmer(it.id)) } }, 'Confirmer l’annulation'),
+        h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'maintenir', on: { click: () => garder(it.id, true) } }, 'Garder masqué pour l’instant')));
   }
 
   function carte(it, k) {
@@ -153,7 +171,13 @@ export function vueEffacement(ctx) {
       h('p', {}, it.detail),
       it.annulationEnAttente ? h('p', { class: 'aide-courte' }, 'Votre demande d’annulation est enregistrée ; elle sera envoyée dès que la connexion le permet. Le texte reste masqué en attendant.') : null,
       it.cle === 'distant' ? demande(it, k) : null,
-      it.annulable ? h('div', { class: 'barre-actions' }, h('button', { type: 'button', class: 'btn btn-secondaire', 'aria-describedby': idT, 'data-act': 'annuler', on: { click: (e) => { e.currentTarget.disabled = true; annuler(it.id); } } }, it.cle === 'refuse' ? 'Abandonner cet effacement' : 'Annuler l’effacement')) : null);
+      it.annulable ? (it.cle === 'refuse' && abandons.has(it.id)
+        ? h('div', { class: 'eff-demande', role: 'group', 'aria-describedby': idT },
+          h('p', {}, 'Abandonner cet effacement rend les textes concernés de nouveau visibles sur cet appareil. Confirmer ?'),
+          h('div', { class: 'barre-actions' },
+            h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'annuler', on: { click: (e) => reactiver(e, () => { abandons.delete(it.id); return annuler(it.id); }) } }, 'Oui, abandonner et rendre les textes visibles'),
+            h('button', { type: 'button', class: 'btn btn-principal', 'data-act': 'garder-refuse', on: { click: () => { abandons.delete(it.id); maj(); } } }, 'Non, garder masqués')))
+        : h('div', { class: 'barre-actions' }, h('button', { type: 'button', class: 'btn btn-secondaire', 'aria-describedby': idT, 'data-act': 'annuler', on: { click: (e) => (it.cle === 'refuse' ? (abandons.add(it.id), maj()) : reactiver(e, () => annuler(it.id))) } }, it.cle === 'refuse' ? 'Abandonner et rendre les textes visibles' : 'Annuler l’effacement'))) : null);
   }
 
   function texteEtat() {
@@ -165,31 +189,44 @@ export function vueEffacement(ctx) {
     return er.state === 'a-jour' ? 'Effacements à jour avec le serveur.' : 'Synchronisation des effacements en attente.';
   }
 
-  async function maj() {
+  // Rendu en deux temps : un instantané unique (objets AVANT masque, puis le reste), puis un rendu synchrone. Les appels concurrents sont
+  // sérialisés (un seul rendu à la fois, rejoué si une demande est arrivée entre-temps) ; un rendu périmé n'écrit jamais dans le DOM.
+  async function instantane() {
+    const objets = actif ? await j.objects() : [], masques = actif ? await er.masque() : new Set();
+    const distants = actif ? await er.annulationsDistantes() : [];
+    for (const d of distants) for (const id of d.objs) masques.add(id); // défense en profondeur : une annulation non confirmée ne démasque rien
+    return { objets, masques, items: await lister() };
+  }
+  async function rendre() {
     const mon = ++enCours;
-    const items = await lister();
-    const choix = actif ? `${[...(await er.masque())].sort().join(',')}|${(await j.objects()).map((o) => o.id).sort().join(',')}` : 'sans-compte';
-    if (mon !== enCours) return;
-    const sig = JSON.stringify([items, [...maintenus], texteEtat(), choix]);
+    const snap = await instantane();
+    if (mon !== enCours || fini) return;
+    const choix = actif ? `${[...snap.masques].sort().join(',')}|${snap.objets.map((o) => o.id).sort().join(',')}` : 'sans-compte';
+    const sig = JSON.stringify([snap.items, [...maintenus], [...abandons], texteEtat(), choix]);
     if (sig === signature) return;
-    signature = sig;
     const actuel = document.activeElement, sousFocus = racine.contains(actuel) && actuel !== racine ? actuel : null;
     const cle = sousFocus?.closest?.('[data-eff]')?.dataset.eff, act = sousFocus?.dataset?.act, idFocus = sousFocus?.id;
     etat.replaceChildren(h('strong', {}, texteEtat()));
-    await majChoix();
-    liste.replaceChildren(...(items.length ? items.map(carte) : [h('li', { class: 'eff-vide' }, 'Aucun effacement pour le moment.')]));
+    majChoix(snap);
+    liste.replaceChildren(...(snap.items.length ? snap.items.map(carte) : [h('li', { class: 'eff-vide' }, 'Aucun effacement pour le moment.')]));
+    signature = sig; // posée seulement une fois le rendu achevé
     if (sousFocus && !sousFocus.isConnected && !dlg.open) { // le nœud a été remplacé : le focus ne se perd pas
       const retrouve = (cle && act && liste.querySelector(`[data-eff="${CSS.escape(cle)}"] [data-act="${act}"]`)) || (idFocus && document.getElementById(idFocus)) || titreListe;
       retrouve.focus?.();
     }
   }
+  function maj() {
+    if (enMaj) { rejouer = true; return enMaj; }
+    enMaj = (async () => { try { do { rejouer = false; await rendre(); } while (rejouer && !fini); } finally { enMaj = null; } })();
+    return enMaj;
+  }
 
   racine.append(h('h1', { tabindex: '-1' }, 'Effacement définitif'),
-    h('p', {}, `Effacer définitivement un texte le masque tout de suite sur tous vos appareils. Pendant ${DELAI_HEURES}${NB}heures, vous pouvez annuler ; ensuite, l’effacement est définitif et irréversible.`),
+    h('p', {}, `Effacer définitivement un texte le masque tout de suite sur cet appareil, puis sur vos autres appareils dès qu’ils se connectent. Pendant ${DELAI_HEURES}${NB}heures, vous pouvez annuler ; ensuite, l’effacement est définitif et irréversible.`),
     etat, retour,
     h('section', { class: 'carte', 'aria-labelledby': 'eff-choix-titre' }, h('h2', { id: 'eff-choix-titre' }, 'Effacer des textes'), zoneChoix),
     h('section', { 'aria-labelledby': 'eff-liste-titre', class: 'eff-section' }, titreListe, liste), dlg);
-  maj();
-  const off = ctx.surEffacement?.(() => { maj(); });
-  return { titre: 'Effacement définitif', element: racine, maj, fin: () => { off?.(); fermer(); } };
+  maj().catch(() => { /* l'état du module le dit */ });
+  const off = ctx.surEffacement?.(() => { maj().catch(() => {}); });
+  return { titre: 'Effacement définitif', element: racine, maj, fin: () => { fini = true; off?.(); fermer(); } };
 }

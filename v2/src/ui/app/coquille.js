@@ -4,6 +4,7 @@
 import { openLocal } from '../../app/open.js';
 import { createSync } from '../../infra/sync.js';
 import { createErasure } from '../../infra/effacement.js';
+import { createAccountDeletion } from '../../infra/suppression-compte.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { backupJournal } from '../../infra/backup.js';
 import { MANIFESTE } from '../../core/catalogue.js';
@@ -103,20 +104,23 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   alertesJournal();
 
   // ——— C-SYNC branché sur le module de synchronisation ———
-  const sync = createSync({ journal, remote });
+  // Suppression du compte (08 §19.11) : si le port distant sait la lire, le gel arrête la synchronisation ET les effacements (ET-19).
+  const suppression = remote && typeof remote.getDeletion === 'function' ? createAccountDeletion({ remote }) : null;
+  const halt = suppression ? async () => { try { return await suppression.gele(); } catch { return false; } } : null;
+  const sync = createSync({ journal, remote, halt });
   ctx.sync = sync;
   // ——— Effacement définitif (PH-2, L20-01) : le cycle du module suit chaque cycle de synchronisation ———
   // Le port distant d'un essai peut ne pas porter les méthodes d'effacement : sans elles, aucun effacement n'est envoyé ni proposé.
   ctx.effacementDistant = !!remote && typeof remote.listEraseLots === 'function';
-  ctx.effacement = createErasure({ journal, remote: ctx.effacementDistant ? remote : null });
+  ctx.effacement = createErasure({ journal, remote: ctx.effacementDistant ? remote : null, halt });
   const ecouteursEff = new Set();
   ctx.surEffacement = (f) => { ecouteursEff.add(f); return () => ecouteursEff.delete(f); };
   async function majBanniereEffacement() {
     try {
-      const n = (await ctx.effacement.annulationsDistantes()).length;
+      const att = await ctx.effacement.annulationsDistantes(), n = att.length;
       if (!n) { $('banniere-effacement')?.remove(); return; }
       if ($('banniere-effacement')) return; // une seule annonce, pas de répétition à chaque rafraîchissement
-      KDS.banniere($('bannieres'), { id: 'banniere-effacement', type: 'avertissement', texte: fr('Un autre appareil a demandé l’annulation d’un effacement. Les textes concernés restent masqués ici tant que vous ne l’avez pas confirmée.'), actions: [{ libelle: 'Examiner', run: () => { location.hash = hashPour('effacement'); } }] });
+      KDS.banniere($('bannieres'), { id: 'banniere-effacement', type: 'avertissement', texte: fr(att.every((d) => d.origineLocale) ? 'Un autre appareil a demandé l’annulation d’un effacement. Les textes concernés restent masqués ici tant que vous ne l’avez pas confirmée.' : 'Une annulation d’un effacement existe sur le serveur ; nous ne pouvons pas dire quel appareil l’a faite. Les textes concernés restent masqués ici tant que vous ne l’avez pas confirmée.'), actions: [{ libelle: 'Examiner', run: () => { location.hash = hashPour('effacement'); } }] });
     } catch { /* la bannière est une aide : l'écran dédié dit l'état */ }
   }
   ctx.effacementChange = () => { majBanniereEffacement(); for (const f of ecouteursEff) f(); };
@@ -129,7 +133,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     clearTimeout(minuteur);
     if (!remote) return;
     const r = await sync.cycle();
-    if (ctx.effacementDistant) { await ctx.effacement.cycle(); ctx.effacementChange(); }
+    if (ctx.effacementDistant) { try { await ctx.effacement.cycle(); } catch { /* l'état du module le dit ; la reprise ci-dessous reste programmée */ } ctx.effacementChange(); }
     if (retryAuto && r?.retryIn) minuteur = setTimeout(cycle, r.retryIn);
   };
   ctx.cycle = cycle;
