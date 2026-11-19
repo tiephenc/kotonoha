@@ -21,7 +21,7 @@ test('lot d’effacement : création seule, liste d’objets, horodatage serveur
   assert.deepEqual(w.updateTransforms, [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]);
   assert.deepEqual(Object.keys(w.update.fields), ['objIds'], 'les seuls champs permis par les règles : createdAt (serveur) et objIds');
   assert.deepEqual(w.update.fields.objIds, { arrayValue: { values: [{ stringValue: OBJ }] } });
-  assert.ok(w.update.name.endsWith('/users/abcUID123/erase-lot/' + encodeURIComponent(ERA)));
+  assert.ok(w.update.name.endsWith('/users/abcUID123/erase-lot/' + ERA));
 });
 
 test('unerase/ et marqueur : unerase ne porte que createdAt ; le marqueur que eraseId, sans horodatage ; remplacement par masque de champ', async () => {
@@ -43,7 +43,7 @@ test('suppression d’un objet : un delete ; refusé par les règles → code de
   const { f, calls } = fakeFetch((c) => (c.url.includes(':runQuery') ? { status: 200, json: [{ readTime: '2026-11-18T10:00:00.5Z' }] } : mode === 'ok' ? { status: 200, json: { writeResults: [{}] } } : { status: 403, json: { error: { status: 'PERMISSION_DENIED' } } }));
   const r = mk(f);
   await r.deleteObj(OBJ);
-  assert.ok(calls[0].body.writes[0].delete.endsWith('/users/abcUID123/obj/' + encodeURIComponent(OBJ)));
+  assert.ok(calls[0].body.writes[0].delete.endsWith('/users/abcUID123/obj/' + OBJ));
   mode = 'refuse';
   await assert.rejects(r.deleteObj(OBJ), (e) => e.code === 'denied');
   assert.equal(await r.serverTime(), Date.parse('2026-11-18T10:00:00.5Z'));
@@ -69,5 +69,5 @@ test('suppression du compte : deletion/{uid} en création seule, requestedAt pos
   assert.ok(calls[1].body.writes[0].delete.endsWith('/documents/deletion/abcUID123'));
   assert.deepEqual(await r.listDocIds('lots'), ['lot:a']);
   await r.purgeDelete('erase-lot', ERA);
-  assert.ok(calls[3].body.writes[0].delete.endsWith('/users/abcUID123/erase-lot/' + encodeURIComponent(ERA)));
+  assert.ok(calls[3].body.writes[0].delete.endsWith('/users/abcUID123/erase-lot/' + ERA));
 });

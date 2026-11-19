@@ -1,12 +1,18 @@
-# Tests Firebase réels (en attente de P-11)
+# Tests Firebase (émulateur exécuté ; projet réel en attente de P-11)
 
-**État : préparés, jamais exécutés.** Aucun émulateur n'est installé (Q-39) et le projet de test (P-11) n'existe pas. Rien ici ne valide les règles de `v2/firebase/firestore.rules` ni l'adaptateur `remote-firestore.js` tant qu'une exécution n'a pas eu lieu et n'a pas été relue. Les tests de `tests/unit/` utilisent un serveur factice : ils éprouvent la logique du client, jamais le fournisseur.
+**État (2026-11-19) : exécutés sur l'ÉMULATEUR Firestore local** (projet de démonstration `demo-kotonoha-v2`, firebase-tools 15.37.0, Temurin 21.0.13) : 19 tests, 12 réussis, 0 échec, 7 sautés avec motif (voir « Ce qui est sauté »). Preuves : `preuves/20261119-emulateur/`. Relance reproductible : `node v2/tools/emulateur-firebase.mjs --preuves=<dossier>` (outils attendus hors dépôt, dans `KOTONOHA/outils/`). **Un test sur émulateur n'est pas une validation en conditions réelles** : l'émulateur n'est pas le service ; **rien n'a été exécuté sur un projet réel** (P-11 inexistant), ni avec les délais de 72 h, ni pour l'authentification (V-AUTH-01, 02), ni pour la région, les sauvegardes ou les limites de `get()`. Ce n'est pas une revue de sécurité des règles.
+
+**Défaut trouvé par la première exécution (adaptateur, pas les règles).** `remote-firestore.js` encodait l'identifiant (`encodeURIComponent`) dans le nom de ressource du corps des `commit` : le document était alors nommé `lot%3A…`, la règle `lotId.matches('^lot:…')` le refusait et un document créé ainsi n'aurait pas été relu par l'URL. Les 6 premiers échecs en découlaient (les tests de refus passaient pour une mauvaise raison). Correction : nom brut dans le corps, encodé seulement dans les URL (`resName`/`docName`) ; les assertions de la suite unitaire qui figeaient l'ancienne forme ont été alignées sur la bonne. Les règles n'ont pas été modifiées. Constaté sur l'émulateur ; à reconfirmer sur le projet réel.
+
+Hypothèse du test confirmée : l'émulateur accepte les jetons d'identité non signés (`alg: none`).
+
+Trois cas d'autorisation ont été ajoutés (accès sans jeton et contrôle positif, hors schéma, confidentialité entre comptes et `deletion/`).
 
 ## Prérequis
 
 Aucun paquet n'est ajouté au dépôt. Node 20 ou plus (`fetch` intégré).
 
-- **Mode `emulateur`.** L'émulateur Firestore de `firebase-tools` (installé hors du dépôt), lancé sans les règles : le test les charge lui-même par l'API de l'émulateur à partir de `v2/firebase/firestore.rules`. Variables : `FIRESTORE_EMULATOR_HOST` (défaut `127.0.0.1:8080`), `KX_FIREBASE_PROJET` (défaut `demo-kotonoha-v2`). Les jetons d'identité sont des jetons **non signés** (même principe que `@firebase/rules-unit-testing`) : à confirmer à la première exécution.
+- **Mode `emulateur`.** L'émulateur Firestore de `firebase-tools` (installé hors du dépôt), lancé sans les règles : le test les charge lui-même par l'API de l'émulateur à partir de `v2/firebase/firestore.rules`. Variables : `FIRESTORE_EMULATOR_HOST` (défaut `127.0.0.1:8080`), `KX_FIREBASE_PROJET` (défaut `demo-kotonoha-v2`). Les jetons d'identité sont des jetons **non signés** (même principe que `@firebase/rules-unit-testing`) : confirmé à l'exécution du 2026-11-19.
 - **Mode `projet`.** Un projet de test **dédié à la V2** (jamais celui de la V1, refusé par le test) et deux comptes de test. Mêmes variables d'environnement que `tools/verif-fournisseur.mjs` : `KOTONOHA_V2_PROJET`, `KOTONOHA_V2_CLE_API`, `KOTONOHA_V2_A_COURRIEL`, `KOTONOHA_V2_A_MDP`, `KOTONOHA_V2_B_COURRIEL`, `KOTONOHA_V2_B_MDP`. Les lots y sont en création seule : les documents de test ne se suppriment pas.
 
 ## Commande (depuis la racine du dépôt)
