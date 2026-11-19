@@ -116,7 +116,9 @@ export function monterFocus(racine, opts = {}) {
   const principal = h('button', { type: 'button', class: 'btn btn-principal', id: id('principal') });
   const suite = h('button', { type: 'button', class: 'btn btn-secondaire', id: id('suite') });
   const stop = h('button', { type: 'button', class: 'btn btn-discret', id: id('arreter') }, 'Arrêter');
-  const commandes = h('div', { class: 'foc-commandes', role: 'group', 'aria-label': 'Commandes du minuteur' }, principal, suite, stop);
+  const masquer = h('button', { type: 'button', class: 'btn btn-discret', id: id('masquer-temps'), 'aria-pressed': 'false' }, 'Masquer le temps');
+  masquer.addEventListener('click', () => { const m = masquer.getAttribute('aria-pressed') !== 'true'; masquer.setAttribute('aria-pressed', String(m)); masquer.textContent = m ? 'Afficher le temps' : 'Masquer le temps'; temps.classList.toggle('kds-masque', m); });
+  const commandes = h('div', { class: 'foc-commandes', role: 'group', 'aria-label': 'Commandes du minuteur' }, principal, suite, stop, masquer);
   const annonce = h('p', { class: 'foc-annonce', id: id('annonce'), role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const message = h('p', { class: 'foc-message', id: id('message'), role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
 
@@ -131,7 +133,7 @@ export function monterFocus(racine, opts = {}) {
     return { input, champ: h('div', { class: 'fld' }, h('label', { class: 'fld-label', for: id(cle) }, `${libelle} (${b.min} à ${b.max}${NBSP}min)`), input) };
   };
   const sT = saisie('travail', 'Durée du bloc', F.BORNES.travail), sP = saisie('pause', 'Durée de la pause', F.BORNES.pause);
-  const aideDurees = h('p', { class: 'fld-aide', id: id('aide-durees') }, 'Les durées se règlent entre deux blocs.');
+  const aideDurees = h('p', { class: 'fld-aide', id: id('aide-durees') }, 'Les durées se règlent entre deux blocs. Ces durées sont des conventions, sans effet démontré sur la concentration : le préréglage 90/15 et les blocs de plus de 50 minutes n’ont pas de fondement expérimental.');
   const durees = h('fieldset', { class: 'chk-groupe foc-groupe', id: id('durees') },
     h('legend', { class: 'fld-label' }, 'Durées'), ...radios.map((r) => r.label), sT.champ, sP.champ, aideDurees);
 
@@ -143,8 +145,8 @@ export function monterFocus(racine, opts = {}) {
     bouton.addEventListener('click', () => { if (bouton.getAttribute('aria-disabled') === 'true') return; onChange(bouton.getAttribute('aria-checked') !== 'true'); });
     return { bouton, set, bloc: h('div', { class: 'foc-interrupteur' }, bouton, h('p', { class: 'fld-aide', id: id(cle + '-aide') }, aideTxt)) };
   };
-  const swCarillon = interrupteur('carillon', 'Carillon à la fin', 'Un court son à la fin d’un bloc ou d’une pause. Désactivé par défaut.', (on) => regCarillon(on));
-  const swNotif = interrupteur('notification', 'Notification du navigateur', 'Seulement si l’onglet est en arrière-plan, et seulement si vous l’autorisez.', (on) => regNotif(on));
+  const swCarillon = interrupteur('carillon', 'Carillon à la fin', 'Un court son à la fin d’un bloc ou d’une pause. Désactivé par défaut. Seulement quand la page Focus est affichée et le navigateur ouvert ; sur téléphone, un écran verrouillé suspend le minuteur.', (on) => regCarillon(on));
+  const swNotif = interrupteur('notification', 'Notification du navigateur', 'Seulement si l’onglet est en arrière-plan, et seulement si vous l’autorisez. Seulement quand la page Focus est affichée et le navigateur ouvert ; sur téléphone, un écran verrouillé suspend le minuteur.', (on) => regNotif(on));
   if (!Notif) { swNotif.bouton.setAttribute('aria-disabled', 'true'); swNotif.bloc.querySelector('.fld-aide').textContent = 'Indisponible dans ce navigateur.'; }
   const alertes = h('fieldset', { class: 'foc-groupe' }, h('legend', { class: 'fld-label' }, 'À la fin d’un bloc'), swCarillon.bloc, swNotif.bloc);
 
@@ -255,8 +257,10 @@ export function monterFocus(racine, opts = {}) {
   }, (a, b) => b.phase === 'brk' && a.phase === 'wdone' ? TEXTES.annonce.debutPause(b) : b.phase === 'work' && a.phase !== 'work' ? TEXTES.annonce.debutTravail(b) : F.enSuspens(b) ? TEXTES.annonce.pause : TEXTES.annonce.reprise);
   const surSuite = commande((e, n) => (e.phase === 'wdone' ? F.demarrer(e, n) : F.passer(e, n)), (a, b) => (b.phase === 'work' ? TEXTES.annonce.debutTravail(b) : b.phase === 'wdone' ? 'Bloc terminé.' : null));
   const surArret = () => { commande((e) => F.arreter(e), TEXTES.annonce.arret)(); arreterSons(); };
-  principal.addEventListener('click', surPrincipal);
-  suite.addEventListener('click', surSuite);
+  // Geste de l'apprenant : le contexte audio du carillon restauré après rechargement se crée ici, pas sans geste.
+  const preparerCarillon = () => { if (!carillonOn) return; try { contexte = contexte || creerContexte(); if (contexte && contexte.state === 'suspended') sansRejet(contexte.resume()); } catch (e) { contexte = null; } };
+  principal.addEventListener('click', () => { preparerCarillon(); surPrincipal(); });
+  suite.addEventListener('click', () => { preparerCarillon(); surSuite(); });
   stop.addEventListener('click', surArret);
 
   // Durées

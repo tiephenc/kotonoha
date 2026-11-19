@@ -196,7 +196,7 @@ npx --no-install playwright test -c v2/playwright.ecrans.config.mjs --output=<do
 - Le rattachement des items V1 à des éléments et facettes n'est pas décidé : l'entraînement ne nourrit pas encore FSRS ni les facettes.
 - Estimation de niveau du positionnement, ET-11, F-B05 ; compte réel (formulaire, mots de passe) ; examen blanc chronométré ; bilan N4 par compétence (exigent des items à niveau vérifié).
 - Pas de thème nuit sélectionnable à l'écran (les jetons existent, `data-theme="nuit"` est testé), pas de service worker V2 (hors ligne), polices non embarquées, `frame-ancestors` impossible en meta.
-- L'interface d'effacement (branche `m2/ph2-effacement`) et l'intégration du Focus (`m2/ph7-focus`) ne sont pas intégrées ici : aucune fusion.
+- L'interface d'effacement et le Focus sont intégrés depuis (voir §12 et la sous-section « Accès depuis l'application »). Les ambiances sonores du Focus sont copiées dans `v2/sons/` (copie de `sons/` à la racine, que la V1 utilise toujours ; crédits et licences affichés dans la vue Focus). Le catalogue des leçons n'est chargé que lorsqu'une vue qui en dépend est affichée.
 - Les entrées hors périmètre (N3, N2, examens) sont absentes de la navigation, pas désactivées.
 - WebKit non essayé (instable sous Windows).
 
