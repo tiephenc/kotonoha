@@ -164,7 +164,7 @@
     "consonne doublée",
     "tch"
    ],
-   "note": "Incertain AC-2 résolu : lecture française « tenue brève avant la consonne suivante : きって = kitté » (le mot « pause » est retiré). `romanisation` nulle : pas de lecture isolée (décision D1, 18/11/2026)."
+   "note": "Incertain AC-2 résolu : lecture française « tient la consonne suivante pendant une mora entière : きって = kit-té » (le mot « pause » est retiré). `romanisation` nulle : pas de lecture isolée (décision D1, 18/11/2026)."
   },
   {
    "id": "P11",
@@ -240,7 +240,7 @@
    "retenu": "macron pour aa, uu, ee, oo, おう et ー ; ii reste ii (ī seulement pour ー) ; えい = ei, jamais ē ; voyelles séparées à la frontière de morphème (omou, kuu, iu, haiiro, mizuumi)",
    "alternatives": [
     "voyelle doublée (aa, uu, ee, oo)",
-    "ô pour おう (Kunrei-shiki) ; ou pour おう, ei pour えい (saisie au clavier) : variantes jamais affichées comme forme apprise"
+    "ô pour おう (Kunrei-shiki) ; ou pour おう (saisie au clavier) : variantes jamais affichées comme forme apprise"
    ],
    "note": "Décision D1 bis (registre PROJET-ADDENDUM-11 §9.8) : い + い dans un même morphème s’écrit « ii » (jamais ī) ; ī n’existe que pour ー (ビール = bīru) ; ミイラ = miira. Kunrei-shiki écrit ô pour おう ; « ou » est une saisie au clavier, non un système."
   },
@@ -5408,7 +5408,7 @@
   "sokuon": "っ double la consonne suivante (kitte, sakka, baggu) ; devant sh ou ts seule la première lettre est doublée (zasshi, mittsu) ; tch devant ch (matcha)",
   "voyellesLongues": "macron : aa = ā, uu = ū, ee = ē, oo = ō, おう = ō dans un même morphème ; ー = macron sur la voyelle précédente (ā ī ū ē ō) ; ii reste ii (ī seulement pour ー : ビール = bīru, mais ミイラ = miira) ; えい = ei (jamais ē) ; à la frontière de morphème les voyelles restent séparées (omou, kuu, iu, haiiro, mizuumi)",
   "variantes": "Kunrei-shiki (ô pour おう), Nihon-shiki et saisie au clavier (« ou ») : informations seulement, nommées dans `variantesSystemes`, jamais affichées comme forme apprise ; une seule convention d’affichage : Hepburn",
-  "particules": "は = wa, へ = e, を = o quand ce sont des particules ; hors particule : ha, he, o (は ha, へ he)"
+  "particules": "は = wa, へ = e, を = o quand ce sont des particules (y compris dans では, には, とは) ; は reste wa dans les salutations figées こんにちは (konnichiwa) et こんばんは (konbanwa) ; ailleurs : は ha, へ he"
  },
  "types": {
   "gojuon": "table de base",
