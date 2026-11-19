@@ -27,8 +27,8 @@ export function vueEffacement(ctx) {
   const zoneChoix = h('div', {});
   const titreListe = h('h2', { id: 'eff-liste-titre', tabindex: '-1' }, 'Effacements en cours et passés');
   const liste = h('ul', { class: 'eff-liste', 'aria-labelledby': 'eff-liste-titre' });
-  const choisis = new Set(), maintenus = new Set(), abandons = new Set(); // sélection ; demandes « gardées masquées » (persistées, GARDE) ; abandons en attente de confirmation
-  let signature = '', enCours = 0, enMaj = null, rejouer = false, fini = false, enEnvoi = false;
+  const choisis = new Set(), maintenus = new Set(), abandons = new Set(), reeff = new Map(); // `reeff` : effacements annulés en cours de relance (identifiant → vrai) ; // sélection ; demandes « gardées masquées » (persistées, GARDE) ; abandons en attente de confirmation
+  let signature = '', enCours = 0, enMaj = null, rejouer = false, fini = false, enEnvoi = false, cible = null; // cible : { ids, depuis } ; `depuis` = identifiant de l'effacement annulé relancé, ou null
 
   const dire = (type, texte) => retour.replaceChildren(note({ type, texte }));
   const rafraichirTout = async () => { await maj(); ctx.effacementChange?.(); };
@@ -50,14 +50,18 @@ export function vueEffacement(ctx) {
   non.addEventListener('click', fermer);
   oui.addEventListener('click', async () => {
     if (enEnvoi) return; // une seule soumission : le drapeau précède la fermeture, la sélection est copiée de façon synchrone
-    const ids = [...choisis]; if (!ids.length || !dlgCase.input.checked) return;
+    const c = cible; if (!c || !c.ids.length || !dlgCase.input.checked) return;
     enEnvoi = true; oui.disabled = true;
     fermer(); retour.replaceChildren();
+    if (c.depuis) { reeff.set(c.depuis, true); majSansAttendre(); } // état « en cours » visible tout de suite, jamais « effacé »
     try {
-      const r = await j.erase(ids);
-      choisis.clear();
-      ctx.confirmer(r, `Effacement préparé${NB}: ${nbTextes(ids.length)} masqué${ids.length > 1 ? 's' : ''}. Le délai de ${DELAI_HEURES}${NB}heures court à partir de l’acceptation par le serveur ; vous pouvez annuler jusque-là.`);
-    } catch (e) { ctx.echec(e); }
+      const r = c.depuis ? await er.reeffacer(c.depuis) : await j.erase(c.ids); // à nouveau : les objets sont relus au moment de l'écriture
+      if (!c.depuis) choisis.clear();
+      const n = c.depuis ? (r.objs?.length ?? c.ids.length) : c.ids.length;
+      ctx.confirmer(r, `Effacement préparé${NB}: ${nbTextes(n)} masqué${n > 1 ? 's' : ''}. Le délai de ${DELAI_HEURES}${NB}heures court à partir de l’acceptation par le serveur ; vous pouvez annuler jusque-là.`);
+    } catch (e) {
+      if (e.code === 'rien-a-effacer') dire('erreur', e.message); else { ctx.echec(e); if (c.depuis) dire('erreur', `L’effacement n’a pas pu être relancé${NB}: ${e.message}. Rien n’a été effacé ; vous pouvez réessayer.`); }
+    } finally { if (c.depuis) reeff.delete(c.depuis); }
     try {
       await maj();
       titreListe.focus();
@@ -65,10 +69,11 @@ export function vueEffacement(ctx) {
     } finally { enEnvoi = false; }
   });
 
-  function ouvrirDialogue() {
-    const n = choisis.size;
+  function ouvrirDialogue(ids = [...choisis], depuis = null) {
+    const n = ids.length;
+    cible = { ids: [...ids], depuis };
     dlgTexte.replaceChildren(
-      h('p', {}, `Vous allez effacer ${nbTextes(n)}. Ils seront masqués tout de suite sur cet appareil, puis sur vos autres appareils dès qu’ils se connectent.`),
+      h('p', {}, depuis ? `Cet effacement avait été annulé. Vous allez effacer de nouveau ${nbTextes(n)}, avec un nouveau délai. Ils seront` : `Vous allez effacer ${nbTextes(n)}. Ils seront masqués tout de suite sur cet appareil, puis sur vos autres appareils dès qu’ils se connectent.`),
       h('ul', {}, h('li', {}, `Pendant ${DELAI_HEURES}${NB}heures, vous pouvez annuler : les textes redeviennent visibles.`),
         h('li', {}, 'Passé ce délai, mesuré sur l’heure du serveur, l’effacement est définitif : les copies sont détruites et KOTONOHA ne pourra pas les rétablir.'),
         h('li', {}, 'Vos exports et sauvegardes faits avant ce moment contiennent encore ces textes.')));
@@ -108,7 +113,8 @@ export function vueEffacement(ctx) {
       const rec = recs.get(id) || null, desc = await er.decrire(id);
       if (desc.sub === 'inconnu') continue;
       const objs = rec?.objs ?? pendants.get(id)?.objs ?? [];
-      sortie.push({ id, n: objs.length, distant: distants.has(id), origineLocale: desc.origineLocale, ...presenter(desc, rec) });
+      const pres = presenter(desc, rec), reef = pres.cle === 'annule' ? await er.reeffacables(id) : [];
+      sortie.push({ id, n: objs.length, distant: distants.has(id), origineLocale: desc.origineLocale, reef, enRelance: reeff.has(id), ...pres });
     }
     return sortie.sort((a, b) => RANG[a.cle] - RANG[b.cle] || (a.id < b.id ? -1 : 1));
   }
@@ -137,6 +143,7 @@ export function vueEffacement(ctx) {
     await cycler();
   }
 
+  const majSansAttendre = () => { maj().catch(() => {}); };
   const reactiver = async (e, f) => { const b = e.currentTarget; b.disabled = true; try { await f(); } finally { if (b.isConnected) b.disabled = false; } }; // le bouton ne reste pas figé après un échec
   const garder = async (id, oui) => {
     try { await j.store.setMeta(GARDE + id, { id, on: oui }); } catch (e) { dire('erreur', `Le choix n’a pas pu être enregistré${NB}: ${e.message}. Le texte reste masqué.`); }
@@ -147,7 +154,7 @@ export function vueEffacement(ctx) {
     if (maintenus.has(it.id)) {
       return h('div', { class: 'eff-demande', role: 'group', 'aria-labelledby': idT },
         h('p', { id: idT }, h('strong', {}, 'Texte gardé masqué ici ; l’effacement n’aura pas lieu')),
-        h('p', {}, 'L’effacement a été annulé sur votre compte. Ce texte n’est pas détruit ; il peut encore exister sur le serveur et sur vos autres appareils. Il reste masqué ici tant que vous n’avez pas confirmé. Si cette annulation n’est pas de vous, changez votre mot de passe. Pour effacer réellement : confirmez l’annulation, puis relancez un effacement.'),
+        h('p', {}, 'L’effacement a été annulé sur votre compte. Ce texte n’est pas détruit ; il peut encore exister sur le serveur et sur vos autres appareils. Il reste masqué ici tant que vous n’avez pas confirmé. Si cette annulation n’est pas de vous, changez votre mot de passe. Pour effacer réellement : confirmez l’annulation, puis utilisez « Effacer à nouveau ».'),
         h('div', { class: 'barre-actions' },
           h('button', { type: 'button', class: 'btn btn-principal', 'data-act': 'confirmer', on: { click: (e) => reactiver(e, () => confirmer(it.id)) } }, 'Confirmer l’annulation'),
           h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'revoir', on: { click: () => garder(it.id, false) } }, 'Revoir la demande')));
@@ -163,6 +170,13 @@ export function vueEffacement(ctx) {
         h('button', { type: 'button', class: 'btn btn-secondaire', 'data-act': 'maintenir', on: { click: () => garder(it.id, true) } }, 'Garder masqué pour l’instant')));
   }
 
+  /** « Effacer à nouveau » : seulement pour un effacement annulé dont des textes sont visibles ici ; la confirmation explicite suit. */
+  function relance(it, idT) {
+    if (it.enRelance) return h('p', { class: 'aide-courte', 'data-eff-relance': 'cours' }, 'Nouvel effacement en cours de préparation… Rien n’est confirmé tant que le serveur n’a pas répondu.');
+    if (!it.reef.length) return null;
+    return h('div', { class: 'barre-actions' }, h('button', { type: 'button', class: 'btn btn-secondaire', 'aria-describedby': idT, 'data-act': 'reeffacer', disabled: enEnvoi, on: { click: () => ouvrirDialogue(it.reef, it.id) } }, `Effacer à nouveau (${nbTextes(it.reef.length)})…`));
+  }
+
   function carte(it, k) {
     const idT = `eff-i-${k}-t`;
     return h('li', { class: 'carte eff-item', dataset: { eff: it.id, etat: it.cle } },
@@ -171,6 +185,7 @@ export function vueEffacement(ctx) {
       h('p', {}, it.detail),
       it.annulationEnAttente ? h('p', { class: 'aide-courte' }, 'Votre demande d’annulation est enregistrée ; elle sera envoyée dès que la connexion le permet. Le texte reste masqué en attendant.') : null,
       it.cle === 'distant' ? demande(it, k) : null,
+      it.cle === 'annule' ? relance(it, idT) : null,
       it.annulable ? (it.cle === 'refuse' && abandons.has(it.id)
         ? h('div', { class: 'eff-demande', role: 'group', 'aria-describedby': idT },
           h('p', {}, 'Abandonner cet effacement rend les textes concernés de nouveau visibles sur cet appareil. Confirmer ?'),
