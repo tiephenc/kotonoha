@@ -7,7 +7,7 @@ import { marquerEtude, reglerPref, lirePref } from '../../app/etude.js';
 import { label } from '../../core/statut-niveau.js';
 import { sansFurigana } from '../../core/catalogue.js';
 import { poolComplet, poolSpecial } from '../../core/exercices.js';
-import { selectionner } from '../../core/selection-evaluation.js';
+import { selectionnerExamen } from '../../core/selection-evaluation.js';
 import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices } from './vue-exercices.js';
 import { voixJaponaise, surVoix, lire } from './voix.js';
@@ -105,7 +105,7 @@ function sectionsMethode(ctx, l) {
     sec('ecoutes', 'Écoutes d’entraînement', ...conseils(), ...blocs);
     exercices(poolSpecial(l));
   } else if (c.kind === 'examen') {
-    const examen = selectionner(poolDeTout(ctx), { mode: 'examen', n: 30, graine: l.numero });
+    const examen = selectionnerExamen(poolDeTout(ctx), { n: 30, graine: l.numero });
     sec('examen', 'Examen blanc', h('p', {}, melange(c.intro)),
       note({ type: 'info', texte: 'L’examen blanc chronométré n’est pas proposé dans cette version : un examen n’admet que des questions dont le niveau est vérifié par deux repères indépendants, et aucun item estimé n’est ajouté pour le compléter.' }),
       h('p', { class: 'aide-courte' }, `Motif : ${examen.rapport.motif ?? 'aucun'}.`));

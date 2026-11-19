@@ -53,14 +53,16 @@ function melanger(items, graine) {
 export const maxPlafonnes = (total, plafond) => Math.floor(plafond * total + 1e-9);
 
 /**
+ * Mode `personnel` (L21-A, étude personnelle activée par l'apprenant) : admet les estimés sans plafond, jamais `non-disponible`, jamais en examen ;
+ * l'appelant d'un examen passe par `selectionnerExamen`, qui le refuse. Le plafond de 10 % de l'entraînement n'est pas modifié.
  * @param {{id: string, statut: string}[]} items
- * @param {{mode: 'examen'|'entrainement', n: number, graine?: number|string}} o
+ * @param {{mode: 'examen'|'entrainement'|'personnel', n: number, graine?: number|string}} o
  */
 export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
   const inconnues = Object.keys(autres);
   if (inconnues.length) throw new Error(`option inconnue : ${inconnues.join(', ')} (le plafond de 10 % porte sur tous les statuts estimés et n'est pas réglable)`);
   const plafond = PLAFOND;
-  if (mode !== 'examen' && mode !== 'entrainement') throw new Error(`mode invalide : ${mode}`);
+  if (mode !== 'examen' && mode !== 'entrainement' && mode !== 'personnel') throw new Error(`mode invalide : ${mode}`);
   if (!Number.isInteger(n) || n < 0) throw new Error(`nombre demandé invalide : ${n}`);
   const plafonnes = new Set(PLAFONNES);
 
@@ -80,9 +82,9 @@ export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
 
   const ordre = melanger(admissibles, graine), retenus = [];
   let motif = null, plafondApplique = null;
-  if (mode === 'examen') {
+  if (mode === 'examen' || mode === 'personnel') {
     for (const it of ordre) (retenus.length < n ? retenus.push(it) : exclure(it, 'non-tire'));
-    if (retenus.length < n) motif = `examen incomplet : ${retenus.length} item(s) de niveau vérifié disponible(s) pour ${n} demandé(s) ; aucun item estimé n’est ajouté`;
+    if (retenus.length < n) motif = mode === 'personnel' ? `étude personnelle : ${retenus.length} item(s) disponible(s) pour ${n} demandé(s)` : `examen incomplet : ${retenus.length} item(s) de niveau vérifié disponible(s) pour ${n} demandé(s) ; aucun item estimé n’est ajouté`;
   } else {
     const nbP = ordre.filter((it) => plafonnes.has(it.statut)).length, nbL = ordre.length - nbP;
     // Total atteignable le plus grand tel que les plafonnés restent <= plafond du total retenu.
@@ -112,7 +114,7 @@ export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
     items: retenus,
     rapport: {
       mode, demande: n, retenus: retenus.length, complet: retenus.length === n, motif, graine,
-      statutsPlafonnes: [...plafonnes], plafond: mode === 'examen' ? null : plafond, plafondApplique,
+      statutsPlafonnes: [...plafonnes], plafond: mode === 'entrainement' ? plafond : null, plafondApplique,
       parStatut,
       partEstimee: retenus.length ? estimes.length / retenus.length : 0,
       partPlafonnee: retenus.length ? nbPlafonnes / retenus.length : 0,
@@ -120,4 +122,10 @@ export function selectionner(items, { mode, n, graine = 0, ...autres } = {}) {
       exclusions, parRaison,
     },
   };
+}
+
+/** Sélection pour un examen noté ou une simulation : le mode `personnel` y est refusé, sans exception. */
+export function selectionnerExamen(items, o = {}) {
+  if (o.mode !== undefined && o.mode !== 'examen') throw new Error(`un examen n'accepte que des items de niveau vérifié : mode ${o.mode} refusé`);
+  return selectionner(items, { ...o, mode: 'examen' });
 }

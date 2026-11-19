@@ -8,6 +8,8 @@ import { melangerItem } from '../../core/melange.js';
 import { jouerSerie } from './vue-exercices.js';
 import { graineSession } from './graine.js';
 import { hashPour } from './routeur.js';
+import { lirePref } from '../../app/etude.js';
+import { poolComplet, rattacherPerso } from '../../core/exercices.js';
 
 const phraseEcheance = (p) => (p === null
   ? 'Aucune révision n’est prévue pour l’instant : elles apparaissent quand vous avez répondu à des exercices dont le contenu est vérifié.'
@@ -20,8 +22,10 @@ export function vueRevision(ctx) {
   let serie = 0, actif = true;
   const afficher = (...n) => zone.replaceChildren(...n);
 
+  const perso = () => lirePref(ctx.journal, 'etude.personnel', false) === true;
+  const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : perso() ? ctx.cat.lecons().filter((x) => x.niveau === 'N4').flatMap((x) => poolComplet(x)).map(rattacherPerso) : []);
   function calculer() {
-    try { return preparerRevision({ derived: ctx.journal.derived, banque: ctx.itemsRevision ? ctx.itemsRevision() : [], maintenant: ctx.maintenant() }); } catch (e) { return { etat: 'erreur', erreur: e }; }
+    try { return preparerRevision({ derived: ctx.journal.derived, banque: banque(), personnel: perso(), maintenant: ctx.maintenant() }); } catch (e) { return { etat: 'erreur', erreur: e }; }
   }
   function rendre() {
     zone.removeAttribute('aria-busy');
@@ -40,6 +44,7 @@ export function vueRevision(ctx) {
     }
     if (r.etat === 'indisponible') {
       afficher(note({ type: 'info', texte: 'Des éléments sont à revoir, mais aucun contenu de révision n’est disponible : un exercice n’est proposé que si son niveau est vérifié par deux repères indépendants.' }),
+        perso() ? null : h('p', {}, 'Vous pouvez activer l’étude personnelle dans ', lien('#/reglages', 'les réglages'), '.'),
         h('p', { class: 'aide-courte' }, `${r.sansContenu} élément${r.sansContenu > 1 ? 's' : ''} sans contenu admissible. Ils restent à revoir, sans retard compté.`),
         h('p', {}, lien(hashPour('parcours'), 'Retour au parcours', 'btn btn-secondaire')));
       return;

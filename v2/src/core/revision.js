@@ -21,12 +21,12 @@ export const dateDuJour = (jour) => new Date(jour * 864e5).toLocaleDateString('f
  * @returns {{etat: 'vide'|'a-reviser'|'indisponible', file: {subject: string, facette: string, item: any}[], dues: number, reportees: number,
  *   sansContenu: number, minutes: number, prochaine: number|null, anomalies: string[], rapport: any}}
  */
-export function preparerRevision({ derived, banque = [], maintenant, budgetSec = BUDGET_SEC, graine = 0 }) {
+export function preparerRevision({ derived, banque = [], maintenant, budgetSec = BUDGET_SEC, graine = 0, personnel = false }) {
   const jour = jourLocal(maintenant);
   const { facets, anomalies } = consolidate(derived, { dayOf: jourLocal });
   const p = plan(facets, jour, { budgetSec });
   // Q-12 : seuls les items admis par la sélection en entraînement peuvent être servis.
-  const sel = banque.length ? selectionner(banque, { mode: 'entrainement', n: banque.length, graine }) : null;
+  const sel = banque.length ? selectionner(banque, { mode: personnel ? 'personnel' : 'entrainement', n: banque.length, graine }) : null;
   const admis = sel ? sel.items : [];
   const file = []; let sansContenu = 0;
   for (const row of p.due) {
