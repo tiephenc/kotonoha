@@ -71,8 +71,8 @@ for (const [nom, hash, sorte] of VUES) {
   });
 }
 
-test('adresse inconnue ou leçon hors périmètre (N4 seulement) : page introuvable avec retour à l’accueil', async ({ page }) => {
-  for (const hash of ['#/nimportequoi', '#/lecon/56', '#/lecon/0', '#/lecon/abc']) {
+test('adresse inconnue ou leçon hors périmètre (unités 1 à 210) : page introuvable avec retour à l’accueil', async ({ page }) => {
+  for (const hash of ['#/nimportequoi', '#/lecon/211', '#/lecon/0', '#/lecon/abc']) {
     await ouvrir(page, null, hash);
     await expect(h1(page)).toHaveText('Page introuvable');
     expect(await axe(page), hash).toEqual([]);
