@@ -142,3 +142,10 @@ test('parcours N3 et N2 : 74 et 81 leçons du corpus V1, modules propres, ordre 
   for (const g of [...n3, ...n2]) { assert.ok(g.nom && !/^Module \d+$/.test(g.nom), `nom du module ${g.module}`); assert.ok(g.lecons.every((l) => l.statutNiveau === 'estime-v1')); }
   assert.equal(new Set([...n3, ...n2].map((g) => g.module)).size, n3.length + n2.length); // aucun module partagé entre niveaux
 });
+
+test('N3, N2 : sections « Nuances » et « Production » du corpus V1 suivies dans l’ordre V1 (114 unités), absentes du N4', () => {
+  assert.deepEqual(sectionsDeLecon(cat.lecon(57)).map((s) => s.cle), ['intro', 'grammar', 'nuance', 'prod', 'vocab', 'kanji', 'reading', 'listen']);
+  const avec = cat.lecons().filter((l) => sectionsDeLecon(l).some((s) => s.cle === 'prod'));
+  assert.equal(avec.length, 114);
+  assert.ok(avec.every((l) => l.niveau === 'N3' || l.niveau === 'N2'));
+});

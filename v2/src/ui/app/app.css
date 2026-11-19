@@ -162,3 +162,11 @@ dialog.dlg h2 { margin: 0; }
 .carte .kana-paires { padding-left: 0; }
 .kana-paire { padding: var(--space-2) 0; border-top: var(--border-hair) solid var(--color-border); }
 .kana-paire:first-child { border-top: 0; }
+
+/* Production (N3, N2) : phrase française à rendre en japonais, modèle à comparer (cycle 22). */
+.production { display: grid; gap: var(--space-4); padding-left: 1.4em; max-width: var(--measure-fr); }
+.prod-item { display: grid; gap: var(--space-2); }
+.prod-consigne { font: var(--type-body); }
+.prod-saisie { width: 100%; box-sizing: border-box; font: var(--type-body-ja); color: var(--color-text); background: var(--color-surface); border: var(--border-hair) solid var(--color-field-border); border-radius: 4px; padding: var(--space-2); resize: vertical; }
+.prod-saisie:focus-visible { outline: var(--border-focus) solid var(--focus-color, var(--color-focus)); outline-offset: 2px; }
+.prod-modele { border-left: 3px solid var(--color-action); padding-left: var(--space-3); }
