@@ -5,4 +5,9 @@
 2. Dans Réglages, activez « Étude personnelle » pour avoir les exercices et les révisions.
 3. Progression : enregistrée dans ce navigateur, sur ce PC (IndexedDB). Aucun compte n'est nécessaire. Gardez le même navigateur et la même adresse (port 8790).
 4. Sauvegarde : Réglages, « Créer une sauvegarde » télécharge un fichier ; « Restaurer depuis un fichier » le reprend.
-5. Limites : niveau des exercices seulement estimé, non certifié ; parcours N4 uniquement ; pas de synchronisation entre appareils ; pas d'examen blanc.
+5. Ce que vous trouvez (cycle 22) :
+   - Parcours N4, N3 et N2 : 210 leçons du corpus V1 (onglets « Niveau » dans Parcours). Les leçons N3 et N2 ont en plus « Nuances » et « Production » : écrivez la phrase, puis « Comparer avec un modèle » (rien n'est noté).
+   - Révisions : les éléments réussis reviennent à échéance ; un élément manqué revient le lendemain, avec un lien vers la leçon à relire.
+   - Kana : « Écrire les kana » (#/kana/ecrire), tracé au doigt ou à la souris, corrigé trait par trait ; les signes ratés reviennent dans la séance et en révision.
+   - Focus : à la fin d'un bloc, « Lancer la pause » ouvre un écran de pause calme ; « Reprendre l'étude » vous ramène où vous étiez.
+6. Limites : niveau des exercices seulement estimé, non certifié ; pas de N5 ni de N1 ; pas de synchronisation entre appareils ; pas d'examen blanc ; correction des tracés approximative (seuils provisoires).
