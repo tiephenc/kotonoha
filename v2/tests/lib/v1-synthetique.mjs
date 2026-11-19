@@ -172,6 +172,33 @@ export const CAS = {
     S.core.c['1500000006'] = { s: 2, st: 25, df: 4, iv: 25, r: 8, lr: BASE - 3 * DAY, extra: { a: 1 }, nouveau: 'x' };   // champs inconnus
     return e;
   },
+  /**
+   * Très grosse base synthétique (PH-5, rapport à blanc) : 210 unités, 30 000 cartes SM-2, 10 000 cartes Core,
+   * 8 000 cartes Anki, 2 000 kanji importés, 500 mots, 50 000 lignes de journal. Une graine, un export, octet pour octet.
+   */
+  grosseBase: () => genererExportV1({ graine: 20, unites: 210, cartes: 30000, core: 10000, anki: 8000, kanjis: 2000, mots: 500, journal: 50000, erreurs: 500 }),
+  /**
+   * Grille SM-2 extrême : facilité, intervalle, répétitions et échéance pris à leurs valeurs limites (nulle, minimale,
+   * usuelle, démesurée, hors plage), 4 × 5 × 5 × 4 = 400 cartes. Rien ne doit produire d'opération invalide.
+   */
+  sm2Extremes: () => {
+    const e = genererExportV1({ graine: 21, unites: 3, cartes: 0, core: 0, anki: 0, kanjis: 0, mots: 0, journal: 0, erreurs: 0 });
+    e.state.srs = {}; let n = 0;
+    for (const ease of [0, 1.3, 2.5, 1000]) for (const iv of [0, 1, 6, 365, 1e5]) for (const rep of [0, 1, 2, 3, 50]) for (const d of [0, BASE - 400 * DAY, BASE, BASE + 10000 * DAY]) {
+      n++; e.state.srs[`v${1 + (n % 3)}-${n}`] = { e: ease, i: iv, r: rep, d, seen: 1, l: n % 7 };
+    }
+    return e;
+  },
+  /** Doublons massifs : 300 cartes Anki présentes à la fois dans `srs` (SM-2, « @nid ») et dans `core.c` (FSRS V1, « nid »). */
+  doublonsMassifs: () => {
+    const e = genererExportV1({ graine: 22, unites: 3, cartes: 0, core: 0, anki: 0, kanjis: 0, mots: 0, journal: 0, erreurs: 0 });
+    for (let i = 1; i <= 300; i++) {
+      const nid = String(1342800000 + i * 17);
+      e.state.srs['@' + nid] = { e: 2.5, i: 5 + (i % 40), r: 2 + (i % 6), d: BASE + (i % 30) * DAY, seen: 1 };
+      e.state.core.c[nid] = { s: 2, due: BASE + (i % 20) * DAY, st: 3 + (i % 50), df: 4, iv: 3 + (i % 50), r: 2 + (i % 5), l: 0, lr: BASE - (i % 60) * DAY, ok: 3, ko: 0, h: '1', la: BASE - (i % 60) * DAY };
+    }
+    return e;
+  },
   /** Export sans enveloppe : l'état nu, que l'import V1 accepte aussi (l. 10553). */
   etatNu: () => genererExportV1({ graine: 8, unites: 5, cartes: 6, core: 3, anki: 1, kanjis: 1, mots: 1, journal: 4 }).state,
 };
