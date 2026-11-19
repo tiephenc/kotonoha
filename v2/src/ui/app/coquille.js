@@ -160,9 +160,11 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   globalThis.addEventListener('online', () => { cycle(); });
 
   // ——— Navigation et vues ———
-  const cat = { statut: 'chargement', erreur: null };
+  // Différé (D-2) : le catalogue (≈ 4 Mo) n'est demandé que lorsqu'une vue qui en dépend est affichée, puis gardé en mémoire.
+  const cat = { statut: 'inactif', erreur: null };
   let courante = null, premier = true;
   const nav = document.querySelectorAll('#nav-principale a');
+  const besoinCatalogue = () => !SANS_CATALOGUE.includes(analyser(location.hash).vue);
   async function chargerCatalogueEtModules() {
     cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
     try {
@@ -199,23 +201,23 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
     else if (r.vue === 'effacement') v = vueEffacement(ctx);
-    else if (cat.statut === 'chargement') v = ecranChargement();
+    else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
-    vue.setAttribute('aria-busy', String(cat.statut === 'chargement' && !SANS_CATALOGUE.includes(r.vue)));
+    vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && !SANS_CATALOGUE.includes(r.vue)));
     document.title = `${v.titre} · KOTONOHA`;
     const cur = entreeCourante(r);
     for (const a of nav) { if (a.dataset.vue === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
   }
-  window.addEventListener('hashchange', () => rendre({ focus: true }));
+  window.addEventListener('hashchange', () => { rendre({ focus: true }); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;
-  await chargerCatalogueEtModules();
+  if (besoinCatalogue()) await chargerCatalogueEtModules();
   if (remote) cycle();
   html.dataset.pret = '1';
   return { ctx, sync, journal, cycle };
