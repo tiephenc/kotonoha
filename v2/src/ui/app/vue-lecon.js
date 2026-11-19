@@ -125,7 +125,27 @@ function sectionsMethode(ctx, l) {
   return { sections: out, majs };
 }
 
-const CONTENU = { intro: sectionIntro, grammar: sectionGrammaire, vocab: sectionVocabulaire, kanji: sectionKanji, reading: sectionLecture };
+/** Nuances (V1, N3 et N2) : texte explicatif qui distingue des formes proches. */
+function sectionNuance(ctx, l) {
+  return [h('p', { class: 'texte' }, melange(l.champs.nuance)), meta(ctx, `${l.loc}#nuance`)];
+}
+/** Production (V1, N3 et N2) : phrase française à rendre en japonais ; un modèle se compare, sans note (aucune correction automatique d'une phrase libre). */
+function sectionProduction(ctx, l) {
+  return [h('p', { class: 'aide-courte' }, `Écrivez la phrase en japonais, puis comparez-la avec un modèle${NB}: plusieurs formulations peuvent être justes. Vérifiez surtout la forme indiquée entre parenthèses. Rien n’est noté.`),
+    h('ol', { class: 'production' }, ...l.champs.prod.map((p, i) => {
+      const id = `prod-${l.numero}-${i}`;
+      const modele = h('div', { class: 'prod-modele', id: `${id}-modele`, hidden: true },
+        h('p', { class: 'sous-rubrique' }, 'Un modèle de réponse'), jaFurigana(p[1], 'p', { class: 'ex-jp' }), meta(ctx, `${l.loc}#prod${i}`));
+      const btn = h('button', { type: 'button', class: 'btn btn-secondaire', 'aria-expanded': 'false', 'aria-controls': `${id}-modele`, on: { click: () => {
+        const ouvrir = modele.hidden; modele.hidden = !ouvrir; btn.setAttribute('aria-expanded', String(ouvrir)); btn.textContent = ouvrir ? 'Masquer le modèle' : 'Comparer avec un modèle';
+      } } }, 'Comparer avec un modèle');
+      return h('li', { class: 'prod-item' }, h('label', { for: `${id}-saisie`, class: 'prod-consigne' }, melange(p[0])),
+        h('textarea', { id: `${id}-saisie`, class: 'prod-saisie', lang: 'ja', rows: '2', autocomplete: 'off', spellcheck: 'false' }),
+        h('div', { class: 'barre-actions' }, btn), modele);
+    }))];
+}
+
+const CONTENU = { intro: sectionIntro, grammar: sectionGrammaire, nuance: sectionNuance, prod: sectionProduction, vocab: sectionVocabulaire, kanji: sectionKanji, reading: sectionLecture };
 
 export function vueLecon(ctx, { numero }) {
   const l = ctx.cat.lecon(numero);

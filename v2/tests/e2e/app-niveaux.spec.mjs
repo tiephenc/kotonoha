@@ -102,3 +102,28 @@ test('étude personnelle au N3 : série de la leçon 56, réponses au journal, �
   await expect(zone.getByRole('link', { name: 'leçon 57' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+test('leçon 56 : nuances et production (saisie libre, modèle à comparer, rien n’est noté), section marquée', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/56');
+  const nu = page.locator('#s-nuance');
+  await expect(nu.getByRole('heading', { level: 2, name: 'Nuances' })).toBeVisible();
+  await expect(nu).toContainText('うちに');
+  const pr = page.locator('#s-prod');
+  await expect(pr.getByRole('heading', { level: 2, name: 'Production' })).toBeVisible();
+  const saisie = pr.getByRole('textbox').first();
+  await saisie.fill('新鮮なうちに、ケーキを食べて。');
+  const btn = pr.getByRole('button', { name: 'Comparer avec un modèle' }).first();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(pr.locator('.prod-modele').first()).toBeHidden();
+  await btn.click();
+  await expect(pr.locator('.prod-modele').first()).toBeVisible();
+  await expect(pr.locator('.prod-modele').first()).toContainText('新鮮');
+  await expect(pr.getByRole('button', { name: 'Masquer le modèle' }).first()).toHaveAttribute('aria-expanded', 'true');
+  await expect(saisie).toHaveValue('新鮮なうちに、ケーキを食べて。');
+  await pr.getByRole('checkbox', { name: 'Section étudiée' }).check();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  await expect(page.locator('#s-prod').getByRole('checkbox', { name: 'Section étudiée' })).toBeChecked();
+  expect(await axe(page)).toEqual([]);
+  expect(await sansDefilementHorizontal(page)).toBe(true);
+});
