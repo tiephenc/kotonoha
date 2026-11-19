@@ -25,6 +25,10 @@ export function presenter(desc, rec = null) {
   const r = rec || {}, terme = desc.terme ?? null, etranger = !!r.foreign;
   const annulationEnAttente = !!r.wantUnerase && ['fige', 'lot', 'marques'].includes(r.status);
   const base = { terme, etranger, annulationEnAttente };
+  if (desc.confirmationRequise && desc.origineLocale === false) { // aucune marque locale : rien ne prouve que cet appareil ait effacé ce texte (L20-14 F2)
+    return { ...base, cle: 'distant', etat: 'Annulation présente sur le serveur', annulable: false,
+      detail: 'Une annulation de cet effacement existe sur le serveur ; nous ne pouvons pas dire quel appareil l’a faite. Ce texte reste masqué ici tant que vous n’avez pas confirmé l’annulation.' };
+  }
   if (desc.confirmationRequise) {
     return { ...base, cle: 'distant', etat: 'Annulation demandée sur un autre appareil', annulable: false,
       detail: 'Ce texte reste masqué ici tant que vous n’avez pas confirmé l’annulation.' };
@@ -35,7 +39,7 @@ export function presenter(desc, rec = null) {
     case 'envoye-non-confirme': return { ...base, cle: 'envoye', etat: 'Envoyé, réponse du serveur inconnue', annulable: true, detail: 'L’envoi a été essayé sans réponse. L’effacement sera confirmé ou repris à la prochaine synchronisation. L’annulation reste possible tant que le terme n’est pas atteint.' };
     case 'refuse': return { ...base, cle: 'refuse', etat: 'Refusé', annulable: true, detail: motifRefus(desc.why) };
     case 'confirme': case 'marque':
-      if (desc.phase === 'E3') return { ...base, cle: 'attente', etat: 'En attente', annulable: true, detail: `Masqué sur tous vos appareils. Il devient définitif le ${terme == null ? 'terme indiqué par le serveur' : termeFr(terme)} (délai de ${DELAI_HEURES}${NB}heures, heure du serveur) ; vous pouvez l’annuler jusque-là.` };
+      if (desc.phase === 'E3') return { ...base, cle: 'attente', etat: 'En attente', annulable: true, detail: `Masqué sur cet appareil, puis sur vos autres appareils dès qu’ils se connectent. Il devient définitif le ${terme == null ? 'terme indiqué par le serveur' : termeFr(terme)} (délai de ${DELAI_HEURES}${NB}heures, heure du serveur) ; vous pouvez l’annuler jusque-là.` };
       return { ...base, cle: 'definitif', etat: 'Définitif', annulable: false, detail: `Le terme est atteint${terme == null ? '' : ` (${termeFr(terme)})`}. L’effacement ne peut plus être annulé ; la destruction des copies est en cours.` };
     case 'detruit-localement': return { ...base, cle: 'definitif', etat: 'Définitif', annulable: false, detail: 'Les copies de cet appareil sont détruites ; la suppression sur le serveur suit. Il ne peut plus être annulé.' };
     case 'detruit': return { ...base, cle: 'detruit', etat: 'Détruit', annulable: false, detail: `Effacé définitivement${terme == null ? '' : ` (terme : ${termeFr(terme)})`}. Vos exports et sauvegardes antérieurs peuvent encore contenir ce texte.` };
