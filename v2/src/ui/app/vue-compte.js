@@ -21,7 +21,8 @@ export function vueCompte(ctx) {
     }
     etat.replaceChildren(h('strong', {}, await s.label()));
     zone.replaceChildren(h('p', {}, 'Votre travail sur cet appareil sera rattaché au compte ; sur un second appareil, il apparaît après la réconciliation. Un conflit de texte est toujours présenté côte à côte, jamais résolu en silence.'),
-      h('div', { class: 'barre-actions' }, bouton('Synchroniser maintenant', 'btn-principal', async () => { await ctx.cycle(); await maj(); })));
+      h('div', { class: 'barre-actions' }, bouton('Synchroniser maintenant', 'btn-principal', async () => { await ctx.cycle(); await maj(); })),
+      h('p', {}, lien(hashPour('effacement'), 'Effacement définitif des textes')));
   };
   maj();
   const off = ctx.sync?.on(() => { maj(); });
