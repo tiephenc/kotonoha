@@ -316,7 +316,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
         if (refus) fail(refus.code, refus.message);
         const o = op('erase.cancel', eraseId, {}); // refusée en lecture seule, avant toute écriture
         const lifted = { ...loc, cancelled: true }; await store.setMeta(locKey(eraseId), lifted); locals.set(eraseId, lifted); // annulation LOCALE : la seule qui lève le masquage (avec `unerase/`)
-        if (rec && rec.status === 'fige') await store.setMeta(effKey(eraseId), { ...rec, status: 'annule-local' }); // lot figé jamais envoyé : abandonné
+        if (rec && (rec.status === 'fige' || rec.status === 'refuse')) await store.setMeta(effKey(eraseId), { ...rec, status: 'annule-local' }); // lot figé ou refusé, jamais accepté : abandonné (n° 6 : `refuse` aussi)
         return { op: o, saved: await write([o]) };
       });
     },

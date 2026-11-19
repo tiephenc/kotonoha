@@ -262,6 +262,8 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
         rec = await putRec({ id: lot.id, objs: [...lot.objIds].sort(), status: 'lot', createdAt: lot.createdAt, foreign: true });
         byId.set(lot.id, rec);
       } else if (rec.status === 'fige' || rec.status === 'refuse') {
+        // n° 6 : même règle que la branche précédente : un effacement annulé localement n'adopte jamais un lot du serveur.
+        if ((await store.getMeta(locKey(lot.id)))?.cancelled) { anomalyOnce('lot-annule-localement', { lot: lot.id }); continue; }
         if (sameSet(lot.objIds, rec.objs)) rec = await putRec({ ...rec, status: 'lot', createdAt: lot.createdAt, why: undefined }); // lot créé, réponse perdue
         else { anomaly('lot-different', { lot: lot.id }); continue; }
         byId.set(lot.id, rec);
