@@ -10,6 +10,7 @@ import { graineSession } from './graine.js';
 import { hashPour, NIVEAUX_OUVERTS } from './routeur.js';
 import { lirePref } from '../../app/etude.js';
 import { poolComplet, rattacherPerso } from '../../core/exercices.js';
+import { chargerDonneesEcriture } from './donnees-ecriture.js';
 
 const phraseEcheance = (p) => (p === null
   ? 'Aucune révision n’est prévue pour l’instant : elles apparaissent quand vous avez répondu à des exercices dont le contenu est vérifié.'
@@ -23,7 +24,10 @@ export function vueRevision(ctx) {
   const afficher = (...n) => zone.replaceChildren(...n);
 
   const perso = () => lirePref(ctx.journal, 'etude.personnel', false) === true;
-  const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : perso() ? ctx.cat.lecons().filter((x) => NIVEAUX_OUVERTS.includes(x.niveau)).flatMap((x) => poolComplet(x)).map(rattacherPerso) : []);
+  // Écriture des kana (facette S-ECR) : les items d'écriture rejoignent la banque dès que le journal contient une réponse d'écriture ; leurs données ne sont chargées qu'alors.
+  let ecriture = [];
+  const aDesReponsesEcriture = () => Object.keys(ctx.journal.view.learn ?? {}).some((k) => k.startsWith('kf:niv0:') && k.endsWith('#S-ECR'));
+  const banque = () => (ctx.itemsRevision ? ctx.itemsRevision() : [...(perso() ? ctx.cat.lecons().filter((x) => NIVEAUX_OUVERTS.includes(x.niveau)).flatMap((x) => poolComplet(x)).map(rattacherPerso) : []), ...ecriture]);
   function calculer() {
     try { return preparerRevision({ derived: ctx.journal.derived, banque: banque(), personnel: perso(), maintenant: ctx.maintenant() }); } catch (e) { return { etat: 'erreur', erreur: e }; }
   }
@@ -79,7 +83,8 @@ export function vueRevision(ctx) {
   function demarrerCalcul() {
     zone.setAttribute('aria-busy', 'true');
     afficher(h('div', { class: 'vue-chargement' }, h('p', { role: 'status', class: 'chargement' }, h('span', { class: 'chargement-trait', 'aria-hidden': 'true' }), 'Calcul des révisions…')));
-    setTimeout(() => { if (actif) rendre(); }, 0);
+    const charge = !ctx.itemsRevision && aDesReponsesEcriture() ? chargerDonneesEcriture().then((d) => { ecriture = d.items; }, () => { ecriture = []; }) : Promise.resolve();
+    charge.then(() => { if (actif) setTimeout(rendre, 0); });
   }
   demarrerCalcul();
   return { titre: 'Révisions', element: racine, maj: () => {}, fin: () => { actif = false; } };
