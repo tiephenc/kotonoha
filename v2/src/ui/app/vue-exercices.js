@@ -9,7 +9,7 @@ import { enregistrerReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
 
-const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié' };
+const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié', 'hors-niveau': 'hors échelle JLPT, sans niveau attribué' };
 
 /** Zone de réponse d'une question à options : `lire()` rend l'index choisi (ou null), `figer()` bloque, `bonne(r)` décrit la bonne réponse. */
 function reponseOptions(q, n, groupe) {
