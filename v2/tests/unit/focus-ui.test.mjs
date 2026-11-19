@@ -27,7 +27,7 @@ test('neuf ambiances : chaque fichier de sons/ existe, crédit, licence et sourc
   assert.equal(AMBIANCES.length, 9);
   assert.equal(new Set(AMBIANCES.map((a) => a.id)).size, 9);
   for (const a of AMBIANCES) {
-    assert.ok(existsSync(new URL(`../../../sons/${a.fichier}.mp3`, import.meta.url)), a.fichier);
+    assert.ok(existsSync(new URL(`../../sons/${a.fichier}.mp3`, import.meta.url)), a.fichier);
     assert.ok(a.credit && a.licence && /^https:\/\//.test(a.url), a.id);
   }
 });
