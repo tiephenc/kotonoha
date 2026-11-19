@@ -2,6 +2,9 @@
 // l'application sous Node ; il n'est jamais utilisé par l'interface.
 import { canonical, clone } from '../core/canon.js';
 
+/** Clé de méta du registre des textes détruits (identifiants seuls, jamais de contenu). */
+export const REGISTRE = 'eff:detruits';
+
 /** @param {{fail?: () => Error|null}} [o] `fail` permet aux tests d'injecter un refus d'écriture. */
 export function memoryStore(o = {}) {
   const m = { ops: new Map(), objs: new Map(), pending: new Set(), snaps: new Map(), backups: new Map(), meta: new Map(), alias: new Map() };
@@ -16,7 +19,8 @@ export function memoryStore(o = {}) {
       for (const b of objs) if (conflict(m.objs, b.id, b)) { const e = new Error(`conflit sur ${b.id}`); e.code = 'conflict'; throw e; }
       for (const x of ops) if (conflict(m.ops, x.op, x)) { const e = new Error(`conflit sur ${x.op}`); e.code = 'conflict'; throw e; }
       const added = [];
-      for (const b of objs) if (!m.objs.has(b.id)) m.objs.set(b.id, clone(b));
+      const gone = new Set(m.meta.get(REGISTRE)?.ids || []); // registre des destructions (08 §19.16, INV-09) : jamais réintroduit
+      for (const b of objs) if (!m.objs.has(b.id) && !gone.has(b.id)) m.objs.set(b.id, clone(b));
       for (const x of ops) if (!m.ops.has(x.op)) { m.ops.set(x.op, clone(x)); if (queue) m.pending.add(x.op); added.push(x.op); }
       return added;
     },
@@ -37,6 +41,15 @@ export function memoryStore(o = {}) {
     async putBackup(b) { guard(); m.backups.set(b.id, clone(b)); },
     async putBackups(bs, del = []) { guard(); for (const b of bs) m.backups.set(b.id, clone(b)); for (const d of del) m.backups.delete(d); },
     async listBackups() { return [...m.backups.values()].map(clone); },
+    /** Identifiants dont le texte a été détruit (E4) : le registre est conservé. */
+    async erasedIds() { return [...(m.meta.get(REGISTRE)?.ids || [])]; },
+    /** Détruit des objets ET inscrit leur identifiant au registre, atomiquement (08 §19.16, E4). */
+    async destroyObjs(ids) {
+      guard();
+      const ids2 = new Set([...(m.meta.get(REGISTRE)?.ids || []), ...ids]);
+      m.meta.set(REGISTRE, { id: REGISTRE, ids: [...ids2].sort() });
+      for (const id of ids) m.objs.delete(id);
+    },
     close() { closed = true; },
   };
 }

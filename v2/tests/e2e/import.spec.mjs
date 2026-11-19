@@ -34,7 +34,8 @@ test.beforeAll(async ({}, info) => {
   F.justeP1 = taille('juste-p1.apkg', P1); F.audelaP1 = taille('au-dela-p1.apkg', P1 + 1);
 });
 
-const LOCAL = /^(http:\/\/127\.0\.0\.1:8766\/|blob:|data:)/;
+const PORT = process.env.KX_PORT || '8766'; // un autre port seulement pour un lancement parallèle (config non suivie)
+const LOCAL = new RegExp(`^(http://127\.0\.0\.1:${PORT}/|blob:|data:)`);
 let externes = [];
 test.afterEach(() => { expect(externes, 'aucune requête hors du serveur local').toEqual([]); });
 async function ready(page) {

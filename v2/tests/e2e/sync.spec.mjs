@@ -6,7 +6,7 @@ import { test, expect } from '@playwright/test';
 import { fakeServer } from '../lib/serveur-factice.mjs';
 
 const M = '/v2/src/';
-const ORIGIN = 'http://127.0.0.1:8766';
+const ORIGIN = `http://127.0.0.1:${process.env.KX_PORT || '8766'}`;
 async function ready(page) {
   await page.route((u) => !u.toString().startsWith(ORIGIN + '/'), (r) => r.abort());
   await page.goto('/v2/diagnostic.html');

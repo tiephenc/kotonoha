@@ -47,6 +47,9 @@ export const TYPES = Object.freeze({
   erase: { cat: 'DC-6', subject: (s) => isId(s, 'ku', 'era'), payload: (p) => keys(p, ['objs']) && Array.isArray(p.objs) && p.objs.length >= 1 && p.objs.length <= MAX_ERASE_OBJS && p.objs.every((x) => isId(x, 'ku', 'obj')) },
   // Annulation locale d'un effacement en préparation (E2 → E0, 08 §19.16) : sujet = l'effacement visé.
   'erase.cancel': { cat: 'DC-6', subject: (s) => isId(s, 'ku', 'era'), payload: (p) => keys(p, []) },
+  // Annulation constatée par un appareil AUTRE que l'auteur, après acceptation de `unerase/` par le serveur (E3 → E0, 08 §19.16) :
+  // sujet = l'effacement visé, aucun contenu. N'a de portée que sur la vue du journal ; l'état d'un objet se lit aussi sur le serveur.
+  'erase.revoke': { cat: 'DC-6', subject: (s) => isId(s, 'ku', 'era'), payload: (p) => keys(p, []) },
   cut: { cat: 'SYS', subject: (s) => isId(s, 'ku', 'cut'), payload: (p) => keys(p, ['kind', 'ops', 'part', 'parts', 'cats', 'since']) && ['restart', 'date', 'undo-restore'].includes(p.kind) && opList(p.ops, MAX_CUT_OPS) && Number.isSafeInteger(p.parts) && p.parts >= 1 && Number.isSafeInteger(p.part) && p.part >= 1 && p.part <= p.parts && (p.kind !== 'date' || (Array.isArray(p.cats) && p.cats.length >= 1 && p.cats.every((c) => ['DC-2', 'DC-4', 'DC-5', 'DC-6'].includes(c)) && nat(p.since))) && (p.kind === 'date' || (p.cats === undefined && p.since === undefined)) },
   uncut: { cat: 'SYS', subject: (s) => isId(s, 'ku', 'cut'), payload: (p) => keys(p, []) },
   restore: { cat: 'DC-10', subject: (s) => isId(s, 'ku', 'bak'), payload: (p) => keys(p, ['mode', 'added', 'from']) && ['union', 'partielle'].includes(p.mode) && nat(p.added) && (p.from === null || str(p.from, 64)) },
