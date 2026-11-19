@@ -102,11 +102,15 @@ export async function planRestore(journal, input, { mode = 'union', cats = [] } 
   if (b.header.account !== journal.account) return refuse('autre-compte', 'Cette sauvegarde vient d’un autre compte : elle n’est pas ajoutée à ce compte.');
   const inScope = (o) => mode === 'union' || cats.includes(categoryOf(o.type));
   const have = new Map(journal.ops.map((o) => [o.op, canonical(o)]));
-  const add = [], identical = [], conflicts = [];
-  for (const o of b.ops.filter(inScope)) { const c = have.get(o.op); if (c === undefined) add.push(readOp(o)); else if (c === canonical(o)) identical.push(o.op); else conflicts.push(o.op); }
+  const candidates = [], identical = [], conflicts = [];
+  for (const o of b.ops.filter(inScope)) { const c = have.get(o.op); if (c === undefined) candidates.push(readOp(o)); else if (c === canonical(o)) identical.push(o.op); else conflicts.push(o.op); }
+  // ANO-016 : une annulation d'effacement qui prétend venir de CET appareil sans être dans son journal n'a pas pu être écrite ici
+  // (le `dev` d'une sauvegarde n'est qu'une déclaration) : isolée, jamais ajoutée, signalée dans l'aperçu.
+  const claims = await journal.screenClaims(candidates), own = await journal.screenOwnErases(claims.kept); // ANO-016 n° 3 : une `erase` au `dev` de cet appareil absente du journal est isolée aussi
+  const add = own.kept, isolated = [...claims.rejected, ...own.rejected];
   // Registre d'effacement (08 §19.1, INV-09) : un objet désigné n'est jamais réintroduit.
   const after = derive(journal.ops.concat(add));
-  const erased = new Set(Object.keys(after.view.erase));
+  const erased = new Set([...Object.keys(after.view.erase), ...(await journal.store.erasedIds?.() || [])]); // registre des destructions (INV-09)
   const haveObjs = new Map((await journal.objects()).map((o) => [o.id, canonical(o)]));
   // Objets référencés par les opérations de la catégorie, déjà présentes ou ajoutées.
   const refs = new Set(after.sorted.filter(inScope).flatMap((o) => (o.payload?.obj ? [o.payload.obj.id] : [])));
@@ -123,7 +127,7 @@ export async function planRestore(journal, input, { mode = 'union', cats = [] } 
   const haveAl = new Map((await journal.aliases()).map((a) => [a.k, canonical(a)]));
   const aliases = mode === 'union' ? b.aliases.filter((a) => !haveAl.has(a.k)) : [];
   const aliasConflicts = b.aliases.filter((a) => haveAl.has(a.k) && haveAl.get(a.k) !== canonical(a)).map((a) => a.k);
-  return { ok: true, mode, from: b.sha256, add, identical: identical.length, conflicts, objs, objsRefused, objConflicts, neutralized, byCat, aliases, aliasConflicts };
+  return { ok: true, mode, from: b.sha256, add, isolated, identical: identical.length, conflicts, objs, objsRefused, objConflicts, neutralized, byCat, aliases, aliasConflicts };
 }
 
 /**
@@ -140,10 +144,14 @@ export async function applyRestore(journal, plan, t) {
   const reread = (await journal.store.listBackups()).find((x) => x.id === preId);
   if (!reread || !(await verifyBackup(reread.text)).ok) { const e = new Error('copie préalable illisible : restauration abandonnée, rien n’a été ajouté'); e.code = 'backup-check'; throw e; }
   if (plan.aliases?.length) await journal.addAliases(plan.aliases);
-  const saved = await journal.write(plan.add, plan.objs);
+  // Revérifié à l'application (un plan fabriqué ou périmé ne contourne pas l'aperçu) ; trace durable des rejets.
+  const c1 = await journal.screenClaims(plan.add), c2 = await journal.screenOwnErases(c1.kept), kept = c2.kept, again = [...c1.rejected, ...c2.rejected];
+  const rejected = [...new Map([...(plan.isolated || []), ...again].map((o) => [o.op, o])).values()]; // isolées à l'aperçu ET à l'application
+  if (rejected.length) await journal.noteRejected(rejected);
+  const saved = await journal.write(kept, plan.objs);
   if (!saved) return { ok: false, preBackup: preId, message: 'écriture refusée : les données à restaurer restent en attente sur cet appareil' };
-  const trace = await journal.record('restore', newId('ku', 'bak', t), { mode: plan.mode, added: plan.add.length, from: plan.from });
-  return { ok: trace.saved, traceSaved: trace.saved, preBackup: preId, added: plan.add.map((o) => o.op).concat(trace.op.op), objs: plan.objs.length, objsRefused: plan.objsRefused.length, neutralized: plan.neutralized.length };
+  const trace = await journal.record('restore', newId('ku', 'bak', t), { mode: plan.mode, added: kept.length, from: plan.from });
+  return { ok: trace.saved, traceSaved: trace.saved, preBackup: preId, added: kept.map((o) => o.op).concat(trace.op.op), isolated: rejected.map((o) => o.op), objs: plan.objs.length, objsRefused: plan.objsRefused.length, neutralized: plan.neutralized.length };
 }
 
 /** Conservation des copies faites avant une action risquée ([Hyp] 08 §10.1 : 90 jours). */
@@ -284,4 +292,28 @@ export async function purgeErased(store, objIds) {
   }
   if (out.length) await store.putBackups(out);
   return { purged: n };
+}
+
+/**
+ * Retire des sauvegardes locales les objets dont l'effacement est DÉFINITIF (E4, 08 §19.16) : maillons
+ * automatiques (voir `purgeErased`) ET copies de sécurité (« avant-effacement », « avant-restauration »,
+ * « avant-coupure »…), dont l'empreinte est recalculée (C-16). Les opérations ne sont jamais modifiées.
+ * Une copie illisible est laissée telle quelle et signalée dans `unreadable`.
+ * @param {any} store @param {Iterable<string>} objIds
+ */
+export async function purgeErasedBackups(store, objIds) {
+  const gone = new Set(objIds), { purged } = await purgeErased(store, gone), out = [], unreadable = [];
+  let n = purged;
+  for (const b of await store.listBackups()) {
+    if (b.kind === 'auto' || typeof b.text !== 'string') continue;
+    let p;
+    try { p = JSON.parse(b.text); } catch { unreadable.push(b.id); continue; }
+    const hit = (p.objs || []).filter((o) => gone.has(o.id));
+    if (!hit.length) continue;
+    const rebuilt = await buildBackup({ account: p.header.account, dev: p.header.dev, ops: p.ops, objs: p.objs.filter((o) => !gone.has(o.id)), aliases: p.aliases || [], t: p.header.createdAt, kind: p.header.kind });
+    out.push({ ...b, text: serialize(rebuilt) });
+    n += hit.length;
+  }
+  if (out.length) await store.putBackups(out);
+  return { purged: n, unreadable };
 }

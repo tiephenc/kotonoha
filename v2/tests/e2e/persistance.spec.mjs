@@ -11,7 +11,7 @@ import { derive, viewHash, deriveFrom } from '../../src/core/derive.js';
 const M = '/v2/src/';
 const errorsOf = (page) => { const e = []; page.on('pageerror', (x) => e.push(x.message)); page.on('console', (m) => { if (m.type() === 'error') e.push(m.text()); }); return e; };
 async function ready(page) {
-  await page.route((u) => !/^http:\/\/127\.0\.0\.1:8766\//.test(u.toString()), (r) => r.abort()); // aucun service distant
+  await page.route((u) => !u.toString().startsWith(`http://127.0.0.1:${process.env.KX_PORT || '8766'}/`), (r) => r.abort()); // aucun service distant
   await page.goto('/v2/diagnostic.html');
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
 }

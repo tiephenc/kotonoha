@@ -18,7 +18,7 @@ const fresh = async () => { let t = T0; return openJournal({ store: memoryStore(
 async function forge(mut) { const b = JSON.parse(text); mut(b); b.sha256 = await hashOf({ header: b.header, parts: b.parts }); return JSON.stringify(b); }
 
 test('sauvegarde RULES 1 : acceptée, avec une note, sans erreur', async () => {
-  assert.equal(RULES, 2);
+  assert.equal(RULES, 3);
   const v = await verifyBackup(text);
   assert.equal(v.ok, true, v.errors.join(' ; '));
   assert.equal(v.notes.length, 1);

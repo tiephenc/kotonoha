@@ -12,14 +12,15 @@ import { canonical, hashOf } from '../core/canon.js';
 import { readOp, SCHEMA } from '../core/ops.js';
 import { objectValid } from '../core/objects.js';
 import { newId } from '../core/ids.js';
+import { maskedFromStore } from './effacement-etat.js';
 
 export const LOT_MAX_OPS = 200;              // [Hyp] 08 §7.3 : taille d'un lot
 export const LOT_MAX_BYTES = 600_000;        // sous la limite de 1 Mio d'un document Firestore
 export const OVERLAP_MS = 10 * 60_000;       // [Hyp] recouvrement de lecture (V-REG-04 le mesurera)
 export const RECONCILE_MS = 24 * 3600_000;   // [Hyp] réconciliation complète au moins quotidienne
-export const STATES = Object.freeze(['local', 'reconciliation', 'a-jour', 'en-attente', 'hors-ligne', 'session-expiree', 'mise-a-jour-requise', 'erreur']);
+export const STATES = Object.freeze(['local', 'reconciliation', 'a-jour', 'en-attente', 'hors-ligne', 'session-expiree', 'mise-a-jour-requise', 'erreur', 'suppression-compte']);
 
-const K = { cursor: 'sync:curseur', reconciled: 'sync:reconcilie', missing: 'sync:objets-manquants' };
+const K = { cursor: 'sync:curseur', reconciled: 'sync:reconcilie', missing: 'sync:objets-manquants', unsent: 'sync:objets-retenus' };
 const lotKey = 'lot:';
 
 /** Attente avant une nouvelle tentative : croissante, plafonnée, avec une part aléatoire. */
@@ -38,9 +39,9 @@ export async function readLot(lot) {
 }
 
 /**
- * @param {{journal: any, remote: any, now?: () => number, random?: () => number, log?: (e: any) => void}} o
+ * @param {{journal: any, remote: any, now?: () => number, random?: () => number, log?: (e: any) => void, halt?: (() => Promise<boolean>)|null}} o
  */
-export function createSync({ journal, remote, now = () => Date.now(), random = Math.random, log = () => {} }) {
+export function createSync({ journal, remote, now = () => Date.now(), random = Math.random, log = () => {}, halt = null }) {
   const store = journal.store, listeners = new Set();
   let state = remote ? 'reconciliation' : 'local', received = false, attempt = 0, updateRequired = false, lastError = null;
   const anomalies = [];
@@ -58,7 +59,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
    * Les appelants écartent ceux qui restent masqués (annulation sans effet, autre effacement actif).
    */
   function uncoveredRefs(ops) {
-    const cancels = new Set(ops.filter((o) => o.type === 'erase.cancel').map((o) => o.subject));
+    const cancels = new Set(ops.filter((o) => o.type === 'erase.cancel' || o.type === 'erase.revoke').map((o) => o.subject));
     if (!cancels.size) return [];
     const refs = new Map(refsOf(journal.derived.sorted).map((r) => [r.id, r]));
     return journal.derived.acc.eras.filter((e) => cancels.has(e.id)).flatMap((e) => e.objs.filter((id) => refs.has(id)).map((id) => refs.get(id)));
@@ -68,15 +69,29 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
 
   async function sendObjects(ops) {
     const local = new Map((await journal.objects()).map((x) => [x.id, x]));
-    const erased = journal.view.erase;
+    const erased = journal.view.erase, masked = await maskedFromStore(store, journal); // E2 (journal), E3 et E4 (cycle de vie), détruits (registre)
+    const held = new Set((await store.getMeta(K.unsent)) || []);
     for (const ref of refsOf(ops).concat(uncoveredRefs(ops))) {
       const obj = local.get(ref.id);
-      if (!obj || erased[ref.id]) continue; // effacé (E2) ou absent : jamais envoyé
-      try { await remote.createObj(obj); } catch (e) {
-        if (e.code !== 'exists') throw e;
-        const there = await remote.getObj(obj.id);
-        if (!there || canonical({ id: there.id, salt: there.salt, content: there.content, h: there.h }) !== canonical(obj)) anomaly('objet-different', { obj: obj.id });
-      }
+      if (!obj) continue;
+      if (erased[ref.id] || masked.has(ref.id)) { held.add(ref.id); continue; } // effacé (E2 à E4) : jamais envoyé, mais retenu pour plus tard si l'effacement est annulé
+      await uploadObject(obj); held.delete(ref.id);
+    }
+    // Objets retenus, devenus visibles sans nouvelle opération qui les cite (annulation faite par un autre appareil) : envoyés maintenant.
+    for (const id of [...held]) {
+      const obj = local.get(id);
+      if (!obj) { held.delete(id); continue; }
+      if (erased[id] || masked.has(id)) continue;
+      await uploadObject(obj); held.delete(id);
+    }
+    await store.setMeta(K.unsent, [...held].sort());
+  }
+
+  async function uploadObject(obj) {
+    try { await remote.createObj(obj); } catch (e) {
+      if (e.code !== 'exists') throw e;
+      const there = await remote.getObj(obj.id);
+      if (!there || canonical({ id: there.id, salt: there.salt, content: there.content, h: there.h }) !== canonical(obj)) anomaly('objet-different', { obj: obj.id });
     }
   }
 
@@ -128,6 +143,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
     if (!received) return { sent: 0, reason: 'premiere-reception-attendue' }; // démarrage sûr (08 §7.7)
     if (updateRequired) return { sent: 0, reason: 'mise-a-jour-requise' };
     let sent = 0;
+    if ((await store.getMeta(K.unsent))?.length) await sendObjects([]); // objets retenus par un effacement, devenus visibles
     for (const rec of [...(await records()).values()].filter((r) => r.status === 'fige').sort((a, b) => a.at - b.at)) if (await sendLot(rec)) sent++;
     for (let rec = await freeze(); rec; rec = await freeze()) { if (await sendLot(rec)) sent++; else break; }
     return { sent };
@@ -136,9 +152,9 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
   // ——— Réception ———
 
   async function fetchObjects(ops, wanted) {
-    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, out = [], missing = [];
+    const local = new Set((await journal.objects()).map((x) => x.id)), erased = journal.view.erase, masked = await maskedFromStore(store, journal), out = [], missing = [];
     for (const ref of refsOf(ops).concat(wanted)) {
-      if (local.has(ref.id) || erased[ref.id] || out.some((x) => x.id === ref.id)) continue;
+      if (local.has(ref.id) || erased[ref.id] || masked.has(ref.id) || out.some((x) => x.id === ref.id)) continue;
       const obj = await remote.getObj(ref.id);
       if (!obj) { missing.push(ref); continue; }
       const clean = { id: obj.id, salt: obj.salt, content: obj.content, h: obj.h };
@@ -168,13 +184,16 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
       }
       accepted.push({ lot, ops: r.ops, ...(await fetchObjects(r.ops, [])) });
     }
+    // ANO-016 : une annulation d'effacement prétendant venir de cet appareil sans être dans son journal est rejetée par le journal ; signalée ici.
+    const signal = (r) => { const rej = new Set(r?.rejected || []); for (const id of rej) anomaly('operation-usurpee', { op: id }); return rej; };
     // Une seule insertion (une dérivation) pour tous les lots ; en cas de conflit, lot par lot.
-    const done = async (a) => { if (a.missing.length) prevMissing.push(...a.missing); prevMissing.push(...uncoveredRefs(a.ops)); await store.setMeta(lotKey + a.lot.id, { id: a.lot.id, dev: a.lot.dev, status: 'recu', sha256: a.lot.sha256, n: a.lot.n, receivedAt: a.lot.receivedAt }); next = Math.max(next, a.lot.receivedAt); got++; };
+    // Seules les opérations ACCEPTÉES par le journal comptent : une annulation rejetée ne rend aucun objet « récupérable ».
+    const done = async (a, rej = new Set()) => { if (a.missing.length) prevMissing.push(...a.missing); prevMissing.push(...uncoveredRefs(a.ops.filter((o) => !rej.has(o.op)))); await store.setMeta(lotKey + a.lot.id, { id: a.lot.id, dev: a.lot.dev, status: 'recu', sha256: a.lot.sha256, n: a.lot.n, receivedAt: a.lot.receivedAt }); next = Math.max(next, a.lot.receivedAt); got++; };
     const refuse = async (a, e) => { anomaly('lot-en-conflit', { lot: a.lot.id, why: e.message }); await store.setMeta(lotKey + a.lot.id, { id: a.lot.id, status: 'refuse', why: 'conflit', receivedAt: a.lot.receivedAt }); next = Math.max(next, a.lot.receivedAt); };
     if (accepted.length) {
-      try { await journal.receive(accepted.flatMap((a) => a.ops), accepted.flatMap((a) => a.objs)); for (const a of accepted) await done(a); } catch (e) {
+      try { const rej = signal(await journal.receive(accepted.flatMap((a) => a.ops), accepted.flatMap((a) => a.objs))); for (const a of accepted) await done(a, rej); } catch (e) {
         if (e.code !== 'conflict') throw e;
-        for (const a of accepted) { try { await journal.receive(a.ops, a.objs); await done(a); } catch (x) { if (x.code !== 'conflict') throw x; await refuse(a, x); } }
+        for (const a of accepted) { try { await done(a, signal(await journal.receive(a.ops, a.objs))); } catch (x) { if (x.code !== 'conflict') throw x; await refuse(a, x); } }
       }
     }
     // Objets arrivés après leur opération : nouvel essai à chaque réception.
@@ -207,6 +226,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
     if (!remote) { set('local'); return { state }; }
     set(received ? state : 'reconciliation');
     try {
+      if (halt && (await halt())) { set('suppression-compte'); return { state, retryIn: null }; } // suppression du compte arrivée à son terme (08 §19.11) : rien ne se synchronise plus
       const first = !received;
       if (first) await reconcile();
       await pull();
@@ -242,6 +262,7 @@ export function createSync({ journal, remote, now = () => Date.now(), random = M
         case 'hors-ligne': return 'Hors ligne · vos actions sont enregistrées sur cet appareil';
         case 'session-expiree': return `Reconnectez-vous pour envoyer vos ${pending} actions`;
         case 'mise-a-jour-requise': return 'Une version plus récente de KOTONOHA a été utilisée sur un autre appareil. Vos nouvelles actions sont enregistrées sur cet appareil et seront envoyées après la mise à jour.';
+        case 'suppression-compte': return 'Suppression du compte en cours';
         case 'erreur': return 'Erreur de synchronisation : exportez maintenant ou réessayez';
         default: return pending ? `${pending} actions en attente d’envoi` : now() - at < RECONCILE_MS ? 'Synchronisé' : 'Envoyé · vérification en attente';
       }

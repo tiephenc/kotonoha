@@ -24,10 +24,13 @@ vm.runInNewContext(lire('../../src/ui/composants-2.js'), ctx); // script du dép
 const { SYNC_ETATS, FORMES, TYPES } = ctx.window.KDS;
 const P = { heure: '9:12', n: 3 };
 
-test('C-SYNC : huit états ET-20 à ET-27, libellés de 04 §12.2, formes toutes distinctes', () => {
-  assert.deepEqual(Object.keys(SYNC_ETATS), ['ET-20', 'ET-21', 'ET-22', 'ET-23', 'ET-24', 'ET-25', 'ET-26', 'ET-27']);
-  assert.deepEqual(Object.values(SYNC_ETATS).map((d) => d.libelle(P)), ['Sur cet appareil', 'Mise à jour…', 'Synchronisé 9:12', 'Hors ligne', '3 en attente', 'Reconnexion requise', 'Mise à jour requise', 'Erreur d’envoi']);
-  assert.equal(new Set(Object.values(SYNC_ETATS).map((d) => d.forme)).size, 8);
+// Neuf états depuis la fusion de PH-2 : ET-19 (suppression du compte arrivée à son terme, état `suppression-compte` du module).
+test('C-SYNC : neuf états (ET-19, ET-20 à ET-27), libellés de 04 §12.2, formes toutes distinctes', () => {
+  assert.deepEqual(Object.keys(SYNC_ETATS), ['ET-19', 'ET-20', 'ET-21', 'ET-22', 'ET-23', 'ET-24', 'ET-25', 'ET-26', 'ET-27']);
+  assert.deepEqual(Object.values(SYNC_ETATS).map((d) => d.libelle(P)), ['Suppression du compte', 'Sur cet appareil', 'Mise à jour…', 'Synchronisé 9:12', 'Hors ligne', '3 en attente', 'Reconnexion requise', 'Mise à jour requise', 'Erreur d’envoi']);
+  assert.equal(new Set(Object.values(SYNC_ETATS).map((d) => d.forme)).size, 9);
+  assert.deepEqual(Array.from(SYNC_ETATS['ET-19'].actions, (a) => a[1]), ['Exporter maintenant']);
+  assert.match(SYNC_ETATS['ET-19'].detail(P), /en cours : plus rien/); // espace insécable avant les deux-points
   for (const d of Object.values(SYNC_ETATS)) assert.ok(d.detail(P).length > 10, d.nom);
 });
 test('C-SYNC : règles de libellé (08 §7.7) et accords', () => {

@@ -146,8 +146,12 @@
 
   // ---------------------------------------------------------------- C-SYNC
   const actions = (n) => (n === 1 ? '1 action' : `${n} actions`);
-  /** États ET-20 à ET-27 (04 §12.2, 08 §7.7). Libellés courts et détails repris de 04 et 08 ; une forme par état. */
+  /** États ET-20 à ET-27 (04 §12.2, 08 §7.7), plus ET-19 (suppression du compte arrivée à son terme, 08 §19.11 : la synchronisation
+   *  s'arrête). Libellés courts et détails repris de 04 et 08 ; une forme par état. */
   const SYNC_ETATS = Object.freeze({
+    'ET-19': Object.freeze({ nom: 'Suppression du compte', forme: 'M4 5.5h12M8 5.5V3.5h4v2M5.6 5.5l.8 11h7.2l.8-11M8.4 8.5v5M11.6 8.5v5',
+      libelle: () => 'Suppression du compte', detail: () => `La suppression de votre compte est en cours${NB}: plus rien n’est synchronisé. Ce qui est enregistré sur cet appareil y reste${NB}; vous pouvez l’exporter.`,
+      actions: Object.freeze([['exporter', 'Exporter maintenant']]) }),
     'ET-20': Object.freeze({ nom: 'Local', forme: 'M6.5 2.5h7a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 5 16V4a1.5 1.5 0 0 1 1.5-1.5zM8.5 14.5h3',
       libelle: () => 'Sur cet appareil', detail: () => 'Votre travail est enregistré sur cet appareil seulement. Créez un compte pour le retrouver ailleurs.' }),
     'ET-21': Object.freeze({ nom: 'Réconciliation', forme: 'M16 10a6 6 0 0 1-10.4 4.1M4 10a6 6 0 0 1 10.4-4.1M14.6 2.6v3.5h-3.5M5.4 17.4v-3.5h3.5',

@@ -7,6 +7,8 @@ import { canonical } from '../core/canon.js';
 export const DB_VERSION = 1;
 /** Préfixe des bases V2. La V1 utilise `kotonoha-core-media` et des caches `kotonoha-…`. */
 export const DB_PREFIX = 'kotonoha2-';
+/** Clé de méta du registre des textes détruits (identifiants seuls). */
+export const REGISTRE = 'eff:detruits';
 const STORES = { ops: 'op', objs: 'id', pending: 'op', snaps: 'id', backups: 'id', meta: 'k', alias: 'k' };
 
 /** Nom de la base : une par compte, une pour l'usage sans compte. @param {string|null} account */
@@ -55,13 +57,18 @@ export async function openIdbStore(name, o = {}) {
      */
     appendOps(ops, objs = [], { queue = true } = {}) {
       const added = [];
-      return tx(['ops', 'objs', 'pending'], 'readwrite', (t, abort) => {
+      return tx(['ops', 'objs', 'pending', 'meta'], 'readwrite', (t, abort) => {
         const so = t.objectStore('ops'), sb = t.objectStore('objs'), sp = t.objectStore('pending');
         const put = (store, key, v, onNew) => { const g = store.get(key); g.onsuccess = () => {
           if (g.result === undefined) { store.add(v); onNew?.(); }
           else if (canonical(g.result) !== canonical(v)) { const e = new Error(`conflit sur ${key}`); e.code = 'conflict'; abort(e); }
         }; };
-        for (const b of objs) put(sb, b.id, b);
+        // Registre des destructions (08 §19.16, INV-09) : un objet détruit n'est jamais réintroduit.
+        const reg = t.objectStore('meta').get(REGISTRE);
+        reg.onsuccess = () => {
+          const gone = new Set(reg.result?.v?.ids || []);
+          for (const b of objs) if (!gone.has(b.id)) put(sb, b.id, b);
+        };
         for (const o of ops) put(so, o.op, o, () => { if (queue) sp.put({ op: o.op }); added.push(o.op); });
         return added;
       });
@@ -89,6 +96,13 @@ export async function openIdbStore(name, o = {}) {
     putBackup: (b) => tx(['backups'], 'readwrite', (t) => { t.objectStore('backups').put(b); }),
     putBackups: (bs, del = []) => tx(['backups'], 'readwrite', (t) => { const s = t.objectStore('backups'); for (const b of bs) s.put(b); for (const d of del) s.delete(d); }),
     listBackups: () => all('backups'),
+    erasedIds: () => tx(['meta'], 'readonly', (t) => { const r = t.objectStore('meta').get(REGISTRE); const b = { v: [] }; r.onsuccess = () => { b.v = [...(r.result?.v?.ids || [])]; }; return b; }).then((b) => b.v),
+    /** Détruit des objets ET inscrit leur identifiant au registre, dans une seule transaction (08 §19.16, E4). */
+    destroyObjs: (ids) => tx(['objs', 'meta'], 'readwrite', (t) => {
+      const sm = t.objectStore('meta'), so = t.objectStore('objs'), g = sm.get(REGISTRE);
+      g.onsuccess = () => { const all = new Set([...(g.result?.v?.ids || []), ...ids]); sm.put({ k: REGISTRE, v: { id: REGISTRE, ids: [...all].sort() } }); };
+      for (const id of ids) so.delete(id);
+    }),
     close() { closed = true; db.close(); },
   };
 }

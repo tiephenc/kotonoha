@@ -122,7 +122,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     indicateur.changer(code, p);
     $('sync').dataset.etatSync = etat;
     const d = KDS.SYNC_ETATS[code];
-    if (code === 'ET-25' || code === 'ET-26') KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'avertissement', texte: fr(d.detail(p)) });
+    if (code === 'ET-25' || code === 'ET-26' || code === 'ET-19') KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'avertissement', texte: fr(d.detail(p)) });
     else if (code === 'ET-27') KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'erreur', texte: fr(d.detail(p)), fermable: true, retour: $('sync'), actions: [{ libelle: 'Exporter maintenant', run: exporterTout }, { libelle: 'Réessayer', run: () => { cycle(); } }] });
     else if (code === 'ET-23' && !horsLigneVu) { horsLigneVu = true; KDS.banniere($('bannieres'), { id: 'banniere-sync', type: 'info', texte: 'Hors ligne : vos actions sont enregistrées sur cet appareil.', fermable: true, retour: $('sync') }); }
     else $('banniere-sync')?.remove();
