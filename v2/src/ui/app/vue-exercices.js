@@ -3,8 +3,9 @@
 // `jouerSerie` : déroulement d'une série (question, enregistrement AVANT le retour visuel, retour expliqué), partagé avec la révision.
 // Deux interactions : choix d'une option (quiz, lecture, écoute) et phrase à remettre dans l'ordre (SORT de la V1).
 import { h, melange } from './dom.js';
-import { bouton, note, ligne } from './composants-app.js';
-import { preparer, creerSession, MESSAGE_INDISPONIBLE } from '../../core/exercices.js';
+import { bouton, note, ligne, lien } from './composants-app.js';
+import { lirePref } from '../../app/etude.js';
+import { preparer, creerSession, MESSAGE_INDISPONIBLE, ETIQUETTE_PERSONNEL } from '../../core/exercices.js';
 import { enregistrerReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
@@ -96,7 +97,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume 
     const suivante = bouton(s.index + 1 < s.total ? 'Question suivante' : 'Voir le résumé', 'btn-principal', async () => { s.suivante(); s.fini ? fin(false) : question(); });
     suivante.hidden = true;
     const stop = arreter ? bouton('Arrêter ici', 'btn-secondaire', async () => { if (s.repondue) s.suivante(); fin(true); }) : null;
-    const origine = q.statut === 'verifie' ? null : h('p', { class: 'aide-courte' }, `Contenu d’entraînement, ${LIBELLE_STATUT[q.statut] ?? q.statut}.`);
+    const origine = q.perso ? h('p', { class: 'aide-courte' }, h('span', { class: 'etiquette', dataset: { perso: '1' } }, ETIQUETTE_PERSONNEL)) : q.statut === 'verifie' ? null : h('p', { class: 'aide-courte' }, `Contenu d’entraînement, ${LIBELLE_STATUT[q.statut] ?? q.statut}.`);
     aff([entete, groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, reessayer, suivante, stop)]);
     rep.focus();
   };
@@ -105,9 +106,11 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume 
 
 export function sectionExercices(ctx, lecon, pool) {
   const zone = h('div', { class: 'exercices' });
-  const prep = preparer(pool, { graine: lecon.numero });
+  const personnel = lirePref(ctx.journal, 'etude.personnel', false) === true;
+  const prep = preparer(pool, { graine: lecon.numero, personnel });
   if (!prep.disponible) {
     zone.append(note({ type: 'info', texte: MESSAGE_INDISPONIBLE }),
+      personnel ? null : h('p', {}, 'Vous pouvez activer l’étude personnelle dans ', lien('#/reglages', 'les réglages'), '.'),
       h('p', { class: 'aide-courte' }, `Motif : ${prep.motif ?? 'aucun item admissible.'}`),
       h('p', { class: 'aide-courte' }, 'Ces contenus restent lisibles dans les autres sections de la leçon.'));
     return { element: zone, indisponible: true };
@@ -127,7 +130,7 @@ export function sectionExercices(ctx, lecon, pool) {
       },
     });
   };
-  zone.append(h('p', {}, `Une série de ${prep.items.length} questions, sans note. Chaque réponse est expliquée.`),
+  zone.append(h('p', {}, `Une série de ${prep.items.length} questions, sans note. Chaque réponse est expliquée.${personnel ? ' Étude personnelle : niveau estimé, non certifié.' : ''}`),
     h('div', { class: 'barre-actions' }, bouton('Commencer la série', 'btn-principal', async () => demarrer())));
   return { element: zone, indisponible: false };
 }

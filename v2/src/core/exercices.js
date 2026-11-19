@@ -5,6 +5,7 @@
 import { selectionner } from './selection-evaluation.js';
 
 export const NB_EXERCICES = 5;
+export const ETIQUETTE_PERSONNEL = 'Niveau estimé, non certifié';
 export const MESSAGE_INDISPONIBLE = 'Exercices indisponibles pour l’instant : aucun contenu de ce niveau n’a de niveau vérifié par deux repères indépendants.';
 
 /** Items d'entraînement d'une leçon du catalogue : quiz, questions de lecture et d'écoute. Statut : celui de la leçon. */
@@ -37,8 +38,13 @@ export function poolSpecial(l) {
 export const poolComplet = (l) => [...poolDeLecon(l), ...poolOrdonner(l), ...poolSpecial(l)];
 
 /** @returns {{items: any[], rapport: any, disponible: boolean, motif: string|null}} */
-export function preparer(pool, { n = NB_EXERCICES, graine = 0 } = {}) {
-  const r = selectionner(pool, { mode: 'entrainement', n, graine });
+/** Rattache un item V1 à une facette de compréhension propre (un item, un élément) : ses réponses alimentent la répétition espacée. Marque `perso`. */
+export const rattacherPerso = (it) => ({ ...it, perso: true, element: it.id.replace(/#/g, '~'), facette: 'G-COMP' });
+
+/** @param {{n?: number, graine?: any, personnel?: boolean}} o `personnel` : étude personnelle activée par l'apprenant (mode `personnel`, sans plafond, étiquetée). */
+export function preparer(pool, { n = NB_EXERCICES, graine = 0, personnel = false } = {}) {
+  const r = selectionner(pool, { mode: personnel ? 'personnel' : 'entrainement', n, graine });
+  if (personnel) r.items = r.items.map(rattacherPerso);
   return { items: r.items, rapport: r.rapport, disponible: r.items.length > 0, motif: r.rapport.motif };
 }
 
