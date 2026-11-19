@@ -25,7 +25,7 @@ test('MOD-12 création d’un lot : commit, précondition « inexistant », horo
   const w = c.body.writes[0];
   assert.deepEqual(w.currentDocument, { exists: false });
   assert.deepEqual(w.updateTransforms, [{ fieldPath: 'receivedAt', setToServerValue: 'REQUEST_TIME' }]);
-  assert.ok(w.update.name.endsWith('/users/abcUID123/lots/lot%3A0192aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));
+  assert.ok(w.update.name.endsWith('/users/abcUID123/lots/lot:0192aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee'));
   assert.deepEqual(Object.keys(w.update.fields).sort(), ['body', 'dev', 'n', 'schema', 'sha256']);
   assert.deepEqual(w.update.fields.n, { integerValue: '2' });
 });

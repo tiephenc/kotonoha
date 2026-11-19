@@ -24,7 +24,11 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
   if (!/^[A-Za-z0-9]{1,128}$/.test(uid)) throw new Error('identifiant de compte invalide');
   const db = `projects/${projectId}/databases/${database}`;
   const root = `${db}/documents/users/${uid}`;
+  // Chemin d'URL (GET) : l'identifiant y est encodé. Nom de ressource dans le corps d'un `commit` : l'identifiant y est BRUT
+  // (« lot:… »). L'encoder dans le corps crée un document dont l'identifiant contient « %3A » : les règles ne le reconnaissent
+  // pas et la lecture par URL ne le retrouve pas (constaté sur l'émulateur, 2026-11-19).
   const docName = (coll, id) => `${root}/${coll}/${encodeURIComponent(id)}`;
+  const resName = (coll, id) => `${root}/${coll}/${id}`;
 
   async function call(method, path, body) {
     let res;
@@ -44,7 +48,7 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
 
   /** Création seule, horodatage posé par le serveur dans `stamp` (V-REG-03) : `receivedAt` pour lots et objets, `createdAt` pour le registre des effacements ; `null` : aucun. */
   async function create(coll, id, data, stamp = 'receivedAt') {
-    const name = docName(coll, id);
+    const name = resName(coll, id);
     const body = { writes: [{ update: { name, fields: fieldsOf(data) }, ...(stamp ? { updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }] } : {}), currentDocument: { exists: false } }] };
     try {
       const r = await call('POST', `${db}/documents:commit`, body);
@@ -61,13 +65,13 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
 
   /** Création seule d'un document hors du compte (`deletion/{uid}`), horodatage serveur. */
   async function createAt(parent, id, data, stamp) {
-    const name = `${parent}/${encodeURIComponent(id)}`;
+    const name = `${parent}/${id}`, url = `${parent}/${encodeURIComponent(id)}`;
     try {
       const r = await call('POST', `${db}/documents:commit`, { writes: [{ update: { name, fields: fieldsOf(data) }, updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] });
       const ts = r?.writeResults?.[0]?.transformResults?.[0]?.timestampValue;
       return { [stamp]: ts ? Date.parse(ts) : null };
     } catch (e) {
-      if (e.code === 'denied' && (await call('GET', name))) throw err('exists', 'document déjà créé');
+      if (e.code === 'denied' && (await call('GET', url))) throw err('exists', 'document déjà créé');
       throw e;
     }
   }
@@ -151,7 +155,7 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     createErased: async (objId, eraseId) => { await create('erased', objId, { eraseId }, null); return {}; },
     /** Seule modification permise du registre : nouvel `eraseId` après l'annulation de l'ancien. */
     async replaceErased(objId, eraseId) {
-      await call('POST', `${db}/documents:commit`, { writes: [{ update: { name: docName('erased', objId), fields: fieldsOf({ eraseId }) }, updateMask: { fieldPaths: ['eraseId'] }, currentDocument: { exists: true } }] });
+      await call('POST', `${db}/documents:commit`, { writes: [{ update: { name: resName('erased', objId), fields: fieldsOf({ eraseId }) }, updateMask: { fieldPaths: ['eraseId'] }, currentDocument: { exists: true } }] });
       return {};
     },
     getErased: (id) => get('erased', id),
@@ -161,8 +165,8 @@ export function firestoreRemote({ projectId, uid, getToken, fetch: f = globalThi
     async getDeletion() { const d = await call('GET', `${db}/documents/deletion/${uid}`); return d ? fromDoc(d) : null; },
     async deleteDeletion() { await call('POST', `${db}/documents:commit`, { writes: [{ delete: `${db}/documents/deletion/${uid}` }] }); return {}; },
     async listDocIds(coll) { return (await listAll(coll, null)).map((d) => d.id).sort(); },
-    async purgeDelete(coll, id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: docName(coll, id) }] }); return {}; },
+    async purgeDelete(coll, id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: resName(coll, id) }] }); return {}; },
     /** Suppression idempotente ; refusée par les règles avant T + M (renvoie `denied`). */
-    async deleteObj(id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: docName('obj', id) }] }); return {}; },
+    async deleteObj(id) { await call('POST', `${db}/documents:commit`, { writes: [{ delete: resName('obj', id) }] }); return {}; },
   };
 }
