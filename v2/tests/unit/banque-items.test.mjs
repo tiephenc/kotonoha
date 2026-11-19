@@ -293,3 +293,12 @@ test('outil : rapport de l’exemple (code 0), banque bloquée (code 1), fichier
   assert.equal(run(join(dir, 'absent.json')).status, 2);
   assert.equal(run().status, 2);
 });
+
+test('les deux critères sont indépendants : khi-deux seul (biais faible, grand effectif) ; tolérance 5 points seule (petit effectif)', () => {
+  const avec = (comptes) => comptes.flatMap((c, pos) => Array.from({ length: c }, () => ({ options: ['a', 'b', 'c', 'd'], reponse: pos })));
+  const [fin] = positionsCle(avec([5400, 4867, 4867, 4866]));          // 27 % / 24,3 % : écart < 5 points, mais significatif
+  assert.ok(fin.khi2 > SEUIL_KHI2[3]); assert.equal(fin.uniforme, false);
+  const [petit] = positionsCle(avec([16, 8, 8, 8]));                   // khi-deux 4,8 sous le seuil, mais 40 % en position 0
+  assert.ok(petit.khi2 < SEUIL_KHI2[3]); assert.equal(petit.uniforme, false);
+  assert.equal(positionsCle(avec([10, 10, 10, 10]))[0].uniforme, true);
+});
