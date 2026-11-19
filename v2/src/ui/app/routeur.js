@@ -7,7 +7,7 @@ export const NB_LECONS_PREM1 = 55;
 export const NIVEAUX_OUVERTS = Object.freeze(['N4', 'N3', 'N2']);
 export const NB_UNITES = 210;
 
-/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'positionnement'|'compte'|'reglages'|'focus'|'effacement'|'kana'|'introuvable', numero?: number, groupe?: string}} */
+/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'introuvable', numero?: number, groupe?: string}} */
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
@@ -17,7 +17,7 @@ export function analyser(hash) {
   if (p.length === 1 && p[0] === 'reglages') return { vue: 'reglages' };
   if (p.length === 1 && p[0] === 'kana') return { vue: 'kana' };
   if (p.length === 2 && p[0] === 'kana' && /^(g\d{2}|longueurs)$/.test(p[1])) return { vue: 'kana', groupe: p[1] };
-  if (p.length === 1 && (p[0] === 'revision' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'effacement')) return { vue: p[0] };
+  if (p.length === 1 && (p[0] === 'revision' || p[0] === 'positionnement' || p[0] === 'compte' || p[0] === 'focus' || p[0] === 'pause' || p[0] === 'effacement')) return { vue: p[0] };
   if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
     const numero = Number(p[1]);
     if (numero <= NB_UNITES) return { vue: 'lecon', numero };
@@ -36,6 +36,7 @@ export function hashPour(vue, numero) {
     case 'positionnement': return '#/positionnement';
     case 'compte': return '#/compte';
     case 'focus': return '#/focus';
+    case 'pause': return '#/pause';
     case 'effacement': return '#/effacement';
     case 'lecon': return `#/lecon/${numero}`;
     default: throw new RangeError(`vue inconnue : ${vue}`);
@@ -43,6 +44,6 @@ export function hashPour(vue, numero) {
 }
 
 /** Entrée de navigation principale à marquer comme courante. */
-export const entreeCourante = (r) => (r.vue === 'lecon' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue === 'positionnement' ? 'accueil' : r.vue === 'compte' || r.vue === 'effacement' ? 'reglages' : r.vue);
+export const entreeCourante = (r) => (r.vue === 'lecon' ? 'parcours' : r.vue === 'introuvable' ? null : r.vue === 'positionnement' ? 'accueil' : r.vue === 'compte' || r.vue === 'effacement' ? 'reglages' : r.vue === 'pause' ? 'focus' : r.vue);
 /** Vues qui ne dépendent pas du catalogue des leçons : elles s'affichent même s'il charge ou échoue. */
-export const SANS_CATALOGUE = Object.freeze(['reglages', 'revision', 'positionnement', 'compte', 'focus', 'effacement', 'kana', 'introuvable']);
+export const SANS_CATALOGUE = Object.freeze(['reglages', 'revision', 'positionnement', 'compte', 'focus', 'pause', 'effacement', 'kana', 'introuvable']);

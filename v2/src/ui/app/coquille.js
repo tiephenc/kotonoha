@@ -21,6 +21,7 @@ import { vueRevision } from './vue-revision.js';
 import { vuePositionnement } from './vue-positionnement.js';
 import { vueCompte } from './vue-compte.js';
 import { vueFocus } from './vue-focus.js';
+import { vuePause } from './vue-pause.js';
 import { vueEffacement } from './vue-effacement.js';
 import { vueKana } from './vue-kana.js';
 
@@ -190,10 +191,17 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   }
   const introuvable = () => ({ titre: 'Page introuvable', element: h('div', { class: 'vue' }, h('h1', { tabindex: '-1' }, 'Page introuvable'), h('p', {}, 'Cette page n’existe plus.'), h('p', {}, h('a', { class: 'btn btn-principal', href: '#/' }, 'Retour à l’accueil'))) });
 
+  // Adresse à laquelle l'écran de pause ramène : gardée en mémoire et, pour survivre à un rechargement de l'écran de pause, en sessionStorage.
+  const CLE_RETOUR = 'kotonoha2.pause.retour';
+  let retourEtude = null;
+  const retenirRetour = (adresse) => { retourEtude = adresse; try { sessionStorage.setItem(CLE_RETOUR, adresse); } catch { /* sans mémoire de session */ } };
+  ctx.retourEtude = () => { if (retourEtude) return retourEtude; try { return sessionStorage.getItem(CLE_RETOUR) || null; } catch { return null; } };
   function rendre({ focus }) {
     const r = analyser(location.hash);
     // Le Focus ne se remonte pas quand seul le catalogue change d'état : le minuteur affiché (et les champs en cours de saisie) restent intacts.
-    if (!focus && r.vue === 'focus' && courante?.cle === 'focus') return;
+    if (!focus && (r.vue === 'focus' || r.vue === 'pause') && courante?.cle === r.vue) return;
+    // Dernière vue d'étude : « Reprendre l'étude » de l'écran de pause y ramène exactement (vue ou leçon).
+    if (r.vue !== 'focus' && r.vue !== 'pause' && r.vue !== 'introuvable') retenirRetour(location.hash || '#/');
     courante?.fin?.();
     let v;
     if (r.vue === 'introuvable') v = introuvable();
@@ -202,6 +210,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
+    else if (r.vue === 'pause') v = vuePause(ctx);
     else if (r.vue === 'effacement') v = vueEffacement(ctx);
     else if (r.vue === 'kana') v = vueKana(ctx, r);
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();

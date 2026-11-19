@@ -159,6 +159,8 @@ export function formater(ms) {
 
 export const VERSION_STOCKAGE = 1;
 export const TAILLE_MAX_STOCKAGE = 2000;
+/** Une pause prolongée (écran de pause, core/pause.js) peut dépasser le préréglage : durée totale en minutes entières, 120 au plus. */
+export const PAUSE_TOTALE_MAX_MIN = 120;
 /** Réglages hors durées : arrêt des ambiances en fin de bloc, carillon, notification, volume (0 à 1). */
 export const REGLAGES_DEFAUT = Object.freeze({ arretFin: true, carillon: false, notification: false, volume: 0.6 });
 const PHASES = ['idle', 'work', 'wdone', 'brk', 'bdone'];
@@ -184,7 +186,7 @@ function incoherence(o) {
   if (e.phase !== 'work' && e.phase !== 'brk') {
     return e.totalMs === 0 && e.finMs === null && e.resteMs === null ? null : 'champs de bloc hors bloc';
   }
-  if (e.totalMs !== (e.phase === 'work' ? e.travailMin : e.pauseMin) * MIN) return 'durée du bloc';
+  if (e.phase === 'work' ? e.totalMs !== e.travailMin * MIN : !(Number.isInteger(e.totalMs / MIN) && e.totalMs >= MIN && e.totalMs <= PAUSE_TOTALE_MAX_MIN * MIN)) return 'durée du bloc';
   if ((e.finMs === null) === (e.resteMs === null)) return 'ni en cours ni suspendu';
   if (e.finMs !== null && !fini(e.finMs)) return 'heure de fin';
   if (e.resteMs !== null && !(fini(e.resteMs) && e.resteMs >= 0 && e.resteMs <= e.totalMs)) return 'reste';
