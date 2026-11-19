@@ -93,6 +93,8 @@ export function identifiantsDuCatalogue(c) {
 export function elementsDeLecon(l) {
   const out = [];
   for (const g of l.grammaire) { out.push({ famille: 'grammaire', loc: g.loc, el: g }); for (const e of g.exemples) out.push({ famille: 'exemple', loc: e.loc, el: e }); }
+  if (typeof l.champs?.nuance === 'string' && l.champs.nuance) out.push({ famille: 'nuance', loc: `${l.loc}#nuance`, el: { texte: l.champs.nuance } });
+  (Array.isArray(l.champs?.prod) ? l.champs.prod : []).forEach((p, i) => out.push({ famille: 'production', loc: `${l.loc}#prod${i}`, el: { consigne: p[0], modele: p[1] } }));
   for (const v of l.vocabulaire) out.push({ famille: 'vocabulaire', loc: v.loc, el: v });
   for (const k of l.kanji) out.push({ famille: 'kanji', loc: k.loc, el: k });
   for (const q of l.quiz) out.push({ famille: 'quiz', loc: q.loc, el: q });
