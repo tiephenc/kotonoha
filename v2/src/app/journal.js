@@ -199,8 +199,12 @@ export async function openJournal({ store, account = null, now = () => Date.now(
       try {
         const valid = m.ops.map(readOp), objs = [];
         for (const b of m.objs) if (await objectValid(b)) objs.push(b);
+        await load(); // état du magasin à jour AVANT de décider ce qui est nouveau
         const fresh = valid.filter((o) => !ops.some((x) => x.op === o.op));
-        for (const o of fresh) created.add(o); // canal de même origine (limite (e)) : une `erase` confiée par un onglet de cet appareil reçoit sa marque d'origine locale
+        // N° 5 : seules les opérations que l'onglet émetteur déclare avoir CRÉÉES lui-même par op() (`m.mine`) reçoivent la marque d'origine
+        // locale ; le reste du tampon (restauration, transfert, reçu) est écrit sans marque. Canal de même origine (limite (e)).
+        const mine = new Set(Array.isArray(m.mine) ? m.mine.filter((x) => typeof x === 'string') : []);
+        for (const o of fresh) if (mine.has(o.op)) created.add(o);
         await write(fresh, objs);
       } catch { emit('handoff-refused', { n: m.ops.length }); }
     }
@@ -254,7 +258,7 @@ export async function openJournal({ store, account = null, now = () => Date.now(
     /** Marque l'export du tampon : la nouvelle activité redevient possible, le tampon reste en mémoire et en file. */
     bufferExported() { status.exported = true; },
     /** Confie le tampon aux autres onglets ouverts sur la même base (fermeture de page). Le tampon reste ici. */
-    handOff() { if (!channel || !status.buffer.length) return false; channel.postMessage({ type: 'tampon', db: store.name, ops: status.buffer, objs: status.bufferObjs }); return true; },
+    handOff() { if (!channel || !status.buffer.length) return false; channel.postMessage({ type: 'tampon', db: store.name, ops: status.buffer, objs: status.bufferObjs, mine: status.buffer.filter((o) => created.has(o)).map((o) => o.op) }); return true; },
     setReadOnly(reason) { status.readOnly = reason; emit('read-only', { reason }); },
     pendingCount: () => store.pendingCount(),
     reload: load,

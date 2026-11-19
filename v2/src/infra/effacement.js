@@ -37,6 +37,8 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
   const anomalies = [];
   let state = 'local', lastError = null;
   const anomaly = (type, detail) => { const a = { type, at: now(), ...detail }; anomalies.push(a); log(a); };
+  const vues = new Set(); // anomalies de lecture du serveur : une seule par lot et par motif, pas une à chaque refresh
+  const anomalyOnce = (type, detail) => { const k = type + ':' + detail.lot; if (vues.has(k)) return; vues.add(k); anomaly(type, detail); };
   const getRec = (id) => store.getMeta(effKey(id));
   const putRec = async (rec) => { await store.setMeta(effKey(rec.id), rec); return rec; };
   const allRecs = () => store.listMeta(EFF);
@@ -252,7 +254,11 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
         // N° 4 : sauf si cet appareil détient une marque d'origine locale pour cet identifiant et que le lot n'en porte pas EXACTEMENT les
         // objets (hors objets non prouvés) : lot forgé, non adopté (ni marqueurs ni destruction), signalé.
         const loc = await store.getMeta(locKey(lot.id));
-        if (loc && !sameSet(lot.objIds, loc.objs.filter((id) => !(loc.unproven || []).includes(id)))) { anomaly('lot-different', { lot: lot.id }); continue; }
+        // Ordre (n° 5) : un effacement ANNULÉ localement (E2) n'adopte jamais un lot du serveur, même aux mêmes objets ; un effacement
+        // SUSPENDU n'en adopte pas tant que l'apprenant n'a pas tranché (`resumeErase` ou annulation) : anomalie, ni marqueurs ni destruction.
+        if (loc && loc.cancelled) { anomalyOnce('lot-annule-localement', { lot: lot.id }); continue; }
+        if (loc && !sameSet(lot.objIds, loc.objs.filter((id) => !(loc.unproven || []).includes(id)))) { anomalyOnce('lot-different', { lot: lot.id }); continue; }
+        if (loc && (await journal.suspendedErases()).includes(lot.id)) { anomalyOnce('lot-suspendu', { lot: lot.id }); continue; }
         rec = await putRec({ id: lot.id, objs: [...lot.objIds].sort(), status: 'lot', createdAt: lot.createdAt, foreign: true });
         byId.set(lot.id, rec);
       } else if (rec.status === 'fige' || rec.status === 'refuse') {
