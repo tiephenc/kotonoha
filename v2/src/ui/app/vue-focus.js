@@ -13,6 +13,6 @@ export function vueFocus(ctx, { monter = monterFocus } = {}) {
     h('p', { class: 'aide-courte' }, 'Le carillon et la notification de fin ne fonctionnent que lorsque cette page est ouverte. Ailleurs dans l’application, le bloc continue et sa fin vous est indiquée à votre retour.'),
     zone);
   // La zone est montée tout de suite : le module ne lit jamais le document pour trouver sa racine, et l'état enregistré est repris.
-  const instance = monter(zone, { baseSons: new URL('../../../../sons/', import.meta.url).href });
+  const instance = monter(zone, { baseSons: new URL('../../../sons/', import.meta.url).href });
   return { cle: 'focus', titre: VUE_FOCUS.titre, element, fin: () => instance.detruire(), instance };
 }
