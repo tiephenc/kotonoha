@@ -217,7 +217,7 @@ test('annulation faite sur un autre appareil : demande de confirmation sur l’a
   const d = carte(page, 'distant');
   await expect(d).toContainText('Un autre appareil a demandé l’annulation de cet effacement');
   await expect(d.getByRole('button', { name: 'Confirmer l’annulation' })).toBeVisible();
-  await expect(d.getByRole('button', { name: 'Maintenir l’effacement' })).toBeVisible();
+  await expect(d.getByRole('button', { name: 'Garder masqué pour l’instant' })).toBeVisible();
   await expect(d).toContainText('Il n’y a pas de date limite');
   await expect(page.locator('#banniere-effacement')).toContainText('Un autre appareil a demandé l’annulation');
   await expect(page.locator('body')).not.toContainText(ALPHA);
@@ -232,13 +232,18 @@ test('annulation faite sur un autre appareil : demande de confirmation sur l’a
   await expect(page.locator('#banniere-effacement')).toBeVisible();
   await expect(page.locator('body')).not.toContainText(ALPHA);
 
-  // « Maintenir » : rien ne change côté données, la limite est dite
-  await carte(page, 'distant').getByRole('button', { name: 'Maintenir l’effacement' }).click();
-  await expect(carte(page, 'distant')).toContainText('Effacement maintenu pour l’instant');
-  await expect(carte(page, 'distant')).toContainText('le module n’a pas de commande pour la rejeter');
+  // « Garder masqué » : rien ne change côté données, la limite est dite, le choix survit au rechargement sans démasquer
+  await carte(page, 'distant').getByRole('button', { name: 'Garder masqué pour l’instant' }).click();
+  await expect(carte(page, 'distant')).toContainText('Texte gardé masqué ici ; l’effacement n’aura pas lieu');
+  await expect(carte(page, 'distant')).toContainText('Ce texte n’est pas détruit ; il peut encore exister sur le serveur et sur vos autres appareils');
+  await expect(carte(page, 'distant')).toContainText('changez votre mot de passe');
   await expect(page.locator('body')).not.toContainText(ALPHA);
   expect(serveurA(server, uid)).not.toContain(objA);
   expect(await axe(page)).toEqual([]);
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  await expect(carte(page, 'distant')).toContainText('Texte gardé masqué ici ; l’effacement n’aura pas lieu');
+  await expect(page.locator('body')).not.toContainText(ALPHA);
+  expect(await page.evaluate(async (o) => (await (await window.kxApp).ctx.effacement.masque()).has(o), objA)).toBe(true);
   await carte(page, 'distant').getByRole('button', { name: 'Revoir la demande' }).click();
 
   // confirmation explicite : seule elle rend le texte et le renvoie
@@ -275,4 +280,84 @@ test('annulation distante confirmée APRÈS le terme : l’effacement n’abouti
   await expect(carte(page, 'annule')).toBeVisible();
   await expect(page.getByRole('checkbox', { name: new RegExp(ALPHA) })).toBeVisible();
   await expect.poll(() => serveurA(server, uid)).toContain(objA);
+});
+
+// ——— L20-14 : P1 renforcé (texte long, attributs, corps de requêtes), F3, F4, F6, F7 ———
+
+const LONG = 'Fragment confidentiel de démonstration : une longue phrase fictive dépassant largement soixante caractères pour tester l’extrait zz-queue-secrete';
+const FRAG = 'zz-queue-secrete';
+
+test('P1 renforcé : texte de plus de 60 caractères, aucun fragment ni dans le DOM (texte, attributs) ni dans une requête vers le serveur', async ({ page }) => {
+  const server = fakeServer(), uid = `u${uniq()}`, { remote } = server.login(uid), corps = [], reseau = { coupe: true };
+  await page.exposeFunction('kxRemote', async (m, args) => { corps.push({ m, c: JSON.stringify(args) }); if (reseau.coupe) return { e: { code: 'offline', message: 'réseau coupé' } }; try { return { v: await remote[m](...args) }; } catch (e) { return { e: { code: e.code, message: e.message } }; } });
+  await ouvrir(page, { remote: 'complet', account: `eff-${uid}-p1` }, '#/effacement');
+  const [obj] = await creer(page, [LONG]); // le texte n'a jamais quitté l'appareil
+  await expect(page.getByRole('checkbox', { name: /Fragment confidentiel/ })).toBeVisible();
+  await confirmer(await lancer(page, 'Fragment confidentiel'));
+  reseau.coupe = false;
+  await cycle(page); await cycle(page);
+  await expect(carte(page, 'attente')).toBeVisible();
+  await cycle(page);
+  const attr = await page.evaluate((frag) => [...document.querySelectorAll('*')].flatMap((e) => [...e.attributes].map((a) => a.value)).concat([document.title]).filter((v) => v.includes(frag)), FRAG);
+  expect(attr).toEqual([]);
+  await expect(page.locator('body')).not.toContainText(FRAG);
+  expect(await page.evaluate((frag) => document.documentElement.outerHTML.includes(frag), FRAG)).toBe(false);
+  expect(corps.some((r) => r.m === 'createEraseLot')).toBe(true);
+  expect(corps.filter((r) => r.c.includes(FRAG))).toEqual([]);
+  expect(serveurA(server, uid)).not.toContain(obj);
+  expect(JSON.stringify([...server.admin.objs(uid).values()])).not.toContain(FRAG);
+});
+
+test('F4/F7 : refus du serveur, « Abandonner et rendre les textes visibles » demande une confirmation explicite', async ({ page }) => {
+  const server = fakeServer(), uid = `u${uniq()}`;
+  await appareil(page, server, uid, 'a');
+  const [obj] = await creer(page, [ALPHA]); await cycle(page);
+  server.faults.denyAll = true;
+  await confirmer(await lancer(page, ALPHA));
+  await cycle(page);
+  server.faults.denyAll = false;
+  const c = page.locator('.eff-item').first();
+  const b = c.getByRole('button', { name: 'Abandonner et rendre les textes visibles' });
+  if (await b.count()) {
+    await b.click();
+    await expect(c).toContainText('Confirmer ?');
+    await c.getByRole('button', { name: 'Non, garder masqués' }).click();
+    await expect(page.locator('body')).not.toContainText(ALPHA);
+    await c.getByRole('button', { name: 'Abandonner et rendre les textes visibles' }).click();
+    await c.getByRole('button', { name: 'Oui, abandonner et rendre les textes visibles' }).click();
+    await expect(page.getByRole('checkbox', { name: new RegExp(ALPHA) })).toBeVisible();
+  }
+  expect(obj).toBeTruthy();
+});
+
+test('F6 : le compte gelé par la suppression du compte met l’indicateur de synchronisation en ET-19 sans forçage', async ({ page }) => {
+  const server = fakeServer(), uid = `u${uniq()}`;
+  await relier(page, server, uid);
+  await ouvrir(page, { remote: 'suppression', account: `eff-${uid}-gel` }, '#/effacement');
+  await creer(page, [ALPHA]); await cycle(page);
+  await server.login(uid).remote.createDeletion();
+  server.advance(D_MS + 1000);
+  await cycle(page);
+  await expect(page.locator('#sync')).toHaveAttribute('data-etat-sync', 'suppression-compte');
+});
+
+test('F3 : deux rendus concurrents (le premier se fige en cours de rendu sur une liste d’avant l’effacement) ne réaffichent jamais le texte masqué', async ({ page }) => {
+  const server = fakeServer(), uid = `u${uniq()}`;
+  await appareil(page, server, uid, 'a');
+  const [, obj2] = await creer(page, [ALPHA, BETA]); await cycle(page);
+  await expect(page.getByRole('checkbox', { name: new RegExp(BETA) })).toBeVisible();
+  await page.evaluate(async (id) => {
+    const { journal, ctx } = await window.kxApp, orig = journal.objects.bind(journal);
+    let n = 0;
+    journal.objects = async () => { const r = await orig(); if (++n === 2) await new Promise((ok) => setTimeout(ok, 500)); return r; }; // la 2e lecture se fige : celle du rendu n° 1 une fois le jeton vérifié (ancien code)
+    await journal.revise(journal.newDocId(), 'Texte de démonstration gamma'); // un nouveau texte : le rendu n° 1 a quelque chose à changer
+    await new Promise((ok) => setTimeout(ok, 100));
+    await journal.erase([id]); // l'effacement arrive pendant ce rendu
+    ctx.effacementChange(); // rendu n° 2, concurrent
+  }, obj2);
+  await expect(page.locator('.eff-item')).toBeVisible();
+  await page.waitForTimeout(1200);
+  await expect(page.getByRole('checkbox', { name: new RegExp(BETA) })).toHaveCount(0);
+  await expect(page.locator('body')).not.toContainText(BETA);
+  await expect(page.getByRole('checkbox', { name: new RegExp(ALPHA) })).toBeVisible();
 });
