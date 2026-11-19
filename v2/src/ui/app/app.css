@@ -136,3 +136,19 @@ fieldset.chk-groupe { gap: var(--space-3); }
 :root[data-mouvement="reduit"] { --dur-fast: 0ms; --dur-base: 0ms; --dur-slow: 0ms; --dur-theme: 0ms; --dur-ceremony: 0ms; }
 :root[data-mouvement="reduit"] *, :root[data-mouvement="reduit"] *::before, :root[data-mouvement="reduit"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 @media (prefers-reduced-motion: reduce) { .chargement-trait { animation: none; } }
+
+/* Effacement définitif (PH-2, L20-01) */
+.vue-effacement { display: grid; gap: var(--space-4); align-content: start; }
+.eff-section { display: grid; gap: var(--space-3); }
+.eff-section > h2 { margin: 0; }
+.eff-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
+.eff-item > h3 { margin: 0; }
+.eff-choix { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.eff-choix legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
+.eff-demande { display: grid; gap: var(--space-3); border-left: 4px solid var(--color-action); padding-left: var(--space-4); }
+.eff-demande p { margin: 0; }
+.eff-vide { color: var(--color-text-2); }
+dialog.dlg { max-width: min(36rem, calc(100vw - 2rem)); width: 100%; box-sizing: border-box; background: var(--color-surface); color: var(--color-text); border: var(--border-hair) solid var(--color-border-strong); border-radius: var(--radius-r); padding: var(--space-5); box-shadow: var(--shadow-paper); }
+dialog.dlg[open] { display: grid; gap: var(--space-3); }
+dialog.dlg::backdrop { background: rgba(34, 24, 15, .55); }
+dialog.dlg h2 { margin: 0; }

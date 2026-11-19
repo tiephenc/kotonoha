@@ -86,6 +86,9 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
+    h('section', { class: 'carte', 'aria-labelledby': 'reg-eff' }, h('h2', { id: 'reg-eff' }, 'Effacement définitif'),
+      h('p', {}, 'Effacer des textes pour de bon : ils sont masqués tout de suite et détruits après un délai de 72 heures, pendant lequel vous pouvez annuler.'),
+      h('p', {}, h('a', { class: 'lnk', href: '#/effacement' }, 'Gérer les effacements'))),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-don' }, h('h2', { id: 'reg-don' }, 'Sauvegarde et restauration'),
       h('p', {}, 'La sauvegarde est un fichier que vous gardez. La restauration ajoute les données d’un fichier à celles de cet appareil, sans rien retirer.'),
       h('div', { class: 'barre-actions' }, btnSauver, btnRestaurer, fichier), sauvegarde, apercu));
