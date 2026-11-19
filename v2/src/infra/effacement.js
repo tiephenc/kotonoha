@@ -389,11 +389,32 @@ export function createErasure({ journal, remote, now = () => Date.now(), log = (
     return best;
   }
 
+  /**
+   * « Effacer à nouveau » : objets d'un effacement ANNULÉ (ici, ailleurs, ou abandonné en préparation) qui peuvent être effacés de
+   * nouveau, c'est-à-dire présents sur cet appareil, visibles (aucun effacement actif ni annulation non confirmée ne les masque) et
+   * non détruits. Un effacement dont l'annulation distante n'est pas confirmée ici n'en donne aucun : la confirmation vient d'abord.
+   */
+  async function reeffacables(eraseId) {
+    const rec = await getRec(eraseId);
+    let objs;
+    if (rec) { if (!['annule', 'annule-local'].includes(rec.status) || enAttenteDeConfirmation(rec)) return []; objs = rec.objs; }
+    else { await journal.reload(); const era = journal.derived.acc.eras.find((x) => x.id === eraseId && x.cancelled); if (!era) return []; objs = era.objs; }
+    const gone = new Set(await store.erasedIds?.() || []), mask = await masque(), here = new Set((await journal.objects()).map((o) => o.id));
+    return [...new Set(objs)].filter((id) => here.has(id) && !mask.has(id) && !gone.has(id)).sort();
+  }
+
+  /** Efface de nouveau ces objets : une NOUVELLE opération `erase` (nouvel identifiant, nouveau délai) ; l'ancien effacement reste annulé. */
+  async function reeffacer(eraseId) {
+    const ids = await reeffacables(eraseId);
+    if (!ids.length) throw typed('rien-a-effacer', 'Aucun texte de cet effacement ne peut être effacé de nouveau pour le moment : ils sont absents de cet appareil, déjà masqués ou déjà détruits.');
+    return journal.erase(ids);
+  }
+
   return {
     get state() { return state; },
     get lastError() { return lastError; },
     get anomalies() { return [...anomalies]; },
-    cycle, annuler, decrire, masque, etatObjet, confirmerAnnulationDistante, annulationsDistantes,
+    cycle, annuler, reeffacables, reeffacer, decrire, masque, etatObjet, confirmerAnnulationDistante, annulationsDistantes,
     /** Étapes isolées, pour les tests de reprise et pour un appelant qui veut le détail. */
     steps: { freeze: () => exclusif(store, freeze), refresh, destroy },
   };
