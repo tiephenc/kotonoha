@@ -54,7 +54,7 @@ test('parcours : confusables jamais dans la même séquence ; chacun introduit a
 test('incertains AC-2 résolus : ー (type déclaré, lecture), っ/ッ (tenue, sans « pause »), ぢ/づ (systèmes nommés), hors parcours', () => {
   assert.ok('allongement' in DOC.types);
   assert.equal(ent(DOC, 'ー').lectureFr, 'allonge la voyelle précédente (durée double)');
-  for (const c of ['っ', 'ッ']) { assert.equal(ent(DOC, c).lectureFr, 'tenue brève avant la consonne suivante : きって = kitté'); assert.ok(!/pause/i.test(ent(DOC, c).lectureFr)); }
+  for (const c of ['っ', 'ッ']) { assert.equal(ent(DOC, c).lectureFr, 'tient la consonne suivante pendant une mora entière : きって = kit-té'); assert.ok(!/pause/i.test(ent(DOC, c).lectureFr)); }
   assert.deepEqual(ent(DOC, 'ぢ').variantesSystemes, { di: ['Nihon-shiki', 'saisie au clavier'], zi: ['Kunrei-shiki'] });
   assert.deepEqual(ent(DOC, 'づ').variantesSystemes, { du: ['Nihon-shiki', 'saisie au clavier'] });
   assert.deepEqual(ent(DOC, 'し').variantesSystemes, { si: ['Kunrei-shiki', 'Nihon-shiki'] });
@@ -100,14 +100,53 @@ test('mutant : type allongement non déclaré, lectures d’AC-2 non résolues, 
 });
 
 // ——— Romanisation Hepburn et paires minimales ———
-test('convention Hepburn : macron pour aa/ii/uu/ee/oo, ou et ー ; えい reste ei ; autres graphies déclarées', () => {
+test('convention Hepburn (D1 bis) : ii reste ii, ī seulement pour ー, macron pour aa/uu/ee/oo/おう ; えい = ei ; autres graphies déclarées', () => {
   const t = new Map(DOC.entrees.filter((e) => e.romanisation).map((e) => [e.caractere, e.romanisation]));
-  for (const [kana, rom] of [['おばあさん', 'obāsan'], ['おじいさん', 'ojīsan'], ['すうじ', 'sūji'], ['ねえ', 'nē'], ['とおり', 'tōri'], ['とうり', 'tōri'], ['ビール', 'bīru'], ['ベール', 'bēru'],
-    ['えいが', 'eiga'], ['きって', 'kitte'], ['バッグ', 'baggu'], ['まっちゃ', 'matcha'], ['ゆうき', 'yūki']]) assert.equal(kanaVersHepburn(kana, t), rom, kana);
-  assert.deepEqual(graphiesEquivalentes('tōri').sort(), ['toori', 'touri']); assert.deepEqual(graphiesEquivalentes('obāsan'), ['obaasan']); assert.deepEqual(graphiesEquivalentes('kitte'), []);
+  for (const [kana, rom] of [['おばあさん', 'obāsan'], ['おじいさん', 'ojiisan'], ['すうじ', 'sūji'], ['ねえ', 'nē'], ['とおり', 'tōri'], ['とうり', 'tōri'], ['ビール', 'bīru'], ['ベール', 'bēru'],
+    ['えいが', 'eiga'], ['きって', 'kitte'], ['バッグ', 'baggu'], ['まっちゃ', 'matcha'], ['ゆうき', 'yūki'], ['きいて', 'kiite'], ['ミイラ', 'miira'], ['おおきい', 'ōkii'], ['スーパー', 'sūpā'], ['コーヒー', 'kōhī']]) assert.equal(kanaVersHepburn(kana, t), rom, kana);
+  assert.deepEqual(graphiesEquivalentes('tōri', 'とおり'), ['toori']);            // « ou » : seulement pour おう, jamais pour おお
+  assert.deepEqual(graphiesEquivalentes('tōri', 'とうり').sort(), ['toori', 'touri']);   // おう : oo et ou
+  assert.deepEqual(graphiesEquivalentes('obāsan'), ['obaasan']); assert.deepEqual(graphiesEquivalentes('kitte'), []);
+  assert.deepEqual(graphiesEquivalentes('ojiisan', 'おじいさん'), []); assert.deepEqual(graphiesEquivalentes('bīru', 'ビール'), []);   // ī : aucune autre graphie (biiru = ビイル)
   assert.deepEqual(kanaEquivalents('とおり'), ['とうり']); assert.deepEqual(kanaEquivalents('とうり'), ['とおり']); assert.deepEqual(kanaEquivalents('おばあさん'), []);
-  assert.match(DOC.conventionRomanisation.voyellesLongues, /えい reste « ei »/);
-  for (const m of motsDesPaires(MOTS)) assert.ok(!/aa|ii|uu|ee|oo|ou/.test(m.romanisation), m.romanisation);
+  assert.match(DOC.conventionRomanisation.voyellesLongues, /ii reste ii \(ī seulement pour ー/); assert.match(DOC.conventionRomanisation.voyellesLongues, /えい = ei/);
+  assert.ok(!('aConfirmer' in DOC.conventionRomanisation)); assert.ok(!/D1 retient/.test(JSON.stringify(DOC.points)));
+  assert.match(DOC.conventionRomanisation.sokuon, /zasshi, mittsu/); assert.match(DOC.conventionRomanisation.sokuon, /tch devant ch/);
+  assert.equal(ent(DOC, 'は').lectureParticule, 'wa'); assert.equal(ent(DOC, 'へ').lectureParticule, 'e'); assert.equal(ent(DOC, 'は').romanisation, 'ha'); assert.equal(ent(DOC, 'を').romanisation, 'o');
+  for (const m of motsDesPaires(MOTS)) { assert.ok(!/aa|uu|ee|oo|ou/.test(m.romanisation), m.romanisation); if (m.romanisation.includes('ī')) assert.ok(m.kana.includes('ー'), m.id); }
+  assert.equal(motsDesPaires(MOTS).find((m) => m.id === 'niv0:mot:ojiisan').romanisation, 'ojiisan');
+});
+test('convertisseur : おう = ō sauf frontière de morphème (information fournie) ; ー après i = ī ; i + i jamais macronisé', () => {
+  const t = new Map(DOC.entrees.filter((e) => e.romanisation).map((e) => [e.caractere, e.romanisation]));
+  assert.equal(kanaVersHepburn('おもう', t), 'omō');                                  // limite documentée : sans information de morphème
+  assert.equal(kanaVersHepburn('おもう', t, { frontieres: [2] }), 'omou');            // morphème おも | う
+  assert.equal(kanaVersHepburn('くう', t), 'kū'); assert.equal(kanaVersHepburn('くう', t, { frontieres: [1] }), 'kuu');
+  assert.equal(kanaVersHepburn('はいいろ', t), 'haiiro'); assert.equal(kanaVersHepburn('みずうみ', t, { frontieres: [2] }), 'mizuumi');
+  assert.equal(kanaVersHepburn('ビール', t), 'bīru'); assert.equal(kanaVersHepburn('ビイル', t), 'biiru');
+});
+test('contrôle : « ii » accepté ; ī refusé hors ー ; distracteurs ī sans ー refusés ; biiru retiré', () => {
+  const p = (m) => m.paires.find((x) => x.id.endsWith('ojisan-ojiisan'));
+  assert.deepEqual(echecsM(MOTS), []);
+  const a = cp(MOTS); p(a).mots[1].romanisation = 'ojīsan'; assert.match(ecartsM(a, 'romanisation-hepburn'), /ī n’est admis que pour ー/);          // mutant : ī réintroduit pour いい
+  const b = cp(MOTS); p(b).mots[1].distracteursLecture.push('ojīsan'); assert.match(ecartsM(b, 'romanisation-hepburn'), /ī sans kana en ー/);
+  const c = cp(MOTS); c.paires.find((x) => x.id.endsWith('kite-kitte')).mots[0].distracteursLecture[1] = 'kīte'; assert.match(ecartsM(c, 'romanisation-hepburn'), /ī sans kana en ー/);
+  const d = cp(MOTS); p(d).mots[1].equivalentes = ['ojiisan']; assert.match(ecartsM(d, 'romanisation-hepburn'), /autres graphies/);   // « ii » n'est pas une autre graphie de ojiisan
+  const e = cp(MOTS); e.paires.find((x) => x.id.endsWith('biru-biiru')).mots[1].equivalentes = ['biiru']; assert.match(ecartsM(e, 'romanisation-hepburn'), /autres graphies/);   // biiru = ビイル : retiré
+  assert.equal(MOTS.paires.find((x) => x.id.endsWith('biru-biiru')).mots[1].equivalentes.length, 0);
+});
+test('mots : sens de かた corrigé, ねえ sans homophone ねい, distracteurs en い+い écrits ii, とおり/とおる sans touri/touru', () => {
+  const W = new Map(motsDesPaires(MOTS).map((m) => [m.id, m]));
+  assert.equal(W.get('niv0:mot:kata').sens, 'épaule (肩) ; modèle, moule (型)'); assert.ok(!/方|manière/.test(W.get('niv0:mot:kata').sens));
+  const nee = W.get('niv0:mot:nee'); assert.ok(!nee.distracteursKana.includes('ねい')); assert.ok(nee.distracteursKana.includes('にい')); assert.ok(!nee.distracteursLecture.includes('nī')); assert.ok(nee.distracteursLecture.includes('nii'));
+  assert.deepEqual(W.get('niv0:mot:toori').equivalentes, ['toori']); assert.deepEqual(W.get('niv0:mot:tooru').equivalentes, ['tooru']);
+  assert.deepEqual(W.get('niv0:mot:toori').kanaEquivalents, ['とうり']);
+  for (const m of W.values()) for (const d of [...m.distracteursLecture, m.romanisation]) if (d.includes('ī')) assert.ok([m.kana, ...m.distracteursKana, m.partenaire.kana].some((k) => k.includes('ー')), `${m.id} ${d}`);
+  for (const [id, d] of [['kite', 'kiite'], ['kita', 'kiita'], ['tori', 'torii'], ['yuki', 'yukii'], ['yuki', 'yūkii'], ['suji', 'sujii'], ['suji', 'sūjii'], ['ojisan', 'ojiisan']]) assert.ok(W.get(`niv0:mot:${id}`).distracteursLecture.includes(d), `${id} ${d}`);
+});
+test('mutant : un distracteur kana homophone de la clé (ねい pour ねえ) est détecté ; la clé et son homophone déclaré sont écartés des options', () => {
+  const m = cp(MOTS); m.paires.find((x) => x.id.endsWith('ne-nee')).mots[1].distracteursKana[1] = 'ねい'; assert.match(ecartsM(m, 'romanisation-hepburn'), /homophone de la clé ねえ/);
+  const o = cp(MOTS); o.paires.find((x) => x.id.endsWith('tori-toori')).mots[1].distracteursKana.push('とうり'); assert.match(ecartsM(o, 'romanisation-hepburn'), /homophone de la clé とおり/);   // le contrôle le signale ; la banque le retire quand même des options (kanaEquivalents)
+  assert.ok(!banqueMots(o, 'kana', { graine: 'h' }).find((i) => i.extra.cible === 'niv0:mot:toori').options.includes('とうり'));
 });
 
 test('paires minimales : 15 paires (30 mots), nouveau, hors-niveau, chacune « à relire (AC-2) » ; paires attendues présentes', () => {
@@ -122,7 +161,8 @@ test('mutant : paire non minimale, romanisation sans macron, graphies équivalen
   const m = cp(MOTS); m.paires[0].mots[1].romanisation = 'kitto'; assert.match(ecartsM(m, 'paires-minimales'), /ne diffère pas seulement/);
   const k = cp(MOTS); k.paires[0].mots[0].romanisation = 'kote'; k.paires[0].mots[1].romanisation = 'kotte'; assert.deepEqual(echecsM(k), ['romanisation-hepburn']); assert.match(ecartsM(k, 'romanisation-hepburn'), /se romanise/);   // paire encore minimale, romanisation fausse
   const n = cp(MOTS); n.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].romanisation = 'toori'; assert.ok(echecsM(n).includes('romanisation-hepburn'));
-  const o = cp(MOTS); o.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].equivalentes = ['toori']; assert.ok(echecsM(o).includes('romanisation-hepburn'));
+  const o = cp(MOTS); o.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].equivalentes = ['toori', 'touri']; assert.ok(echecsM(o).includes('romanisation-hepburn'));   // « ou » seulement pour おう
+  const o2 = cp(MOTS); o2.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].equivalentes = []; assert.ok(echecsM(o2).includes('romanisation-hepburn'));
   const q = cp(MOTS); q.paires.find((p) => p.id.endsWith('tori-toori')).mots[1].kanaEquivalents = []; assert.ok(echecsM(q).includes('romanisation-hepburn'));
   const r = cp(MOTS); r.paires[1].mots[0].kana = r.paires[1].mots[1].kana; assert.ok(echecsM(r).includes('paires-minimales') || echecsM(r).includes('paires-structure'));
 });
@@ -157,18 +197,18 @@ test('items mots : clé unique ; la paire minimale est toujours une option ; auc
   }
   const lec = banqueMots(MOTS, 'lecture', { graine: 'u' }), kan = banqueMots(MOTS, 'kana', { graine: 'u' });
   const t = lec.find((i) => i.extra.cible === 'niv0:mot:toori'), tk = kan.find((i) => i.extra.cible === 'niv0:mot:toori');
-  assert.equal(t.reponse, 'tōri'); assert.ok(!t.options.includes('toori') && !t.options.includes('touri') && t.options.includes('tori'));
+  assert.equal(t.reponse, 'tōri'); assert.ok(!t.options.includes('toori') && t.options.includes('tori'));
   assert.equal(tk.reponse, 'とおり'); assert.ok(!tk.options.includes('とうり') && tk.options.includes('とり'));
 });
 test('mutant items : une autre graphie correcte glissée parmi les distracteurs est retirée des options ; la clé elle-même n’est jamais dupliquée', () => {
   const m = cp(MOTS), p = m.paires.find((x) => x.id.endsWith('tori-toori')), toori = p.mots[1];
-  toori.distracteursLecture.unshift('toori', 'touri', 'tōri'); toori.distracteursKana.unshift('とうり', 'とおり');
+  toori.distracteursLecture.unshift('toori', 'tōri'); toori.distracteursKana.unshift('とうり', 'とおり');
   const l = banqueMots(m, 'lecture', { graine: 'm' }).find((i) => i.extra.cible === toori.id), k = banqueMots(m, 'kana', { graine: 'm' }).find((i) => i.extra.cible === toori.id);
-  assert.ok(!l.options.includes('toori') && !l.options.includes('touri')); assert.equal(l.options.filter((o) => o === 'tōri').length, 1);
+  assert.ok(!l.options.includes('toori')); assert.equal(l.options.filter((o) => o === 'tōri').length, 1);
   assert.ok(!k.options.includes('とうり')); assert.equal(k.options.filter((o) => o === 'とおり').length, 1);
   for (let g = 0; g < 40; g++) {
     const a = banqueMots(m, 'lecture', { graine: `g${g}` }).find((i) => i.extra.cible === toori.id), b = banqueMots(m, 'kana', { graine: `g${g}` }).find((i) => i.extra.cible === toori.id);
-    assert.ok(!a.options.includes('toori') && !a.options.includes('touri') && !b.options.includes('とうり'), `graine g${g}`);
+    assert.ok(!a.options.includes('toori') && !b.options.includes('とうり'), `graine g${g}`);
     assert.equal(a.options.filter((o) => o === 'tōri').length, 1); assert.equal(b.options.filter((o) => o === 'とおり').length, 1);
   }
   assert.equal(mesurerBanqueMots(m).lecture.ok, true);

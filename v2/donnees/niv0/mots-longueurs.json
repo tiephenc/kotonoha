@@ -12,7 +12,7 @@
  },
  "relecture": "à relire (AC-2) : chaque paire, chaque sens français et chaque romanisation sont une proposition non relue par la linguiste",
  "romanisation": "Hepburn modifiée (révisée), macron pour les voyelles longues (décision D1, 18/11/2026)",
- "regles": "Distracteurs : la paire minimale et des voisins plausibles. Toute forme correcte possible (`equivalentes` en romanisation, `kanaEquivalents` en kana) est soit la clé, soit absente des options.",
+ "regles": "Distracteurs : la paire minimale et des voisins plausibles. Toute forme correcte possible (`equivalentes` : autre graphie romanisée du même kana ; `kanaEquivalents` : autre graphie kana de la même lecture) est soit la clé, soit absente des options.",
  "paires": [
   {
    "id": "niv0:paire:kite-kitte",
@@ -29,7 +29,7 @@
      "equivalentes": [],
      "distracteursLecture": [
       "kitte",
-      "kīte",
+      "kiite",
       "kitē"
      ],
      "distracteursKana": [
@@ -48,7 +48,7 @@
      "distracteursLecture": [
       "kite",
       "kitē",
-      "kīte"
+      "kiite"
      ],
      "distracteursKana": [
       "きて",
@@ -176,7 +176,7 @@
      "equivalentes": [],
      "distracteursLecture": [
       "kitta",
-      "kīta",
+      "kiita",
       "kitā"
      ],
      "distracteursKana": [
@@ -194,7 +194,7 @@
      "equivalentes": [],
      "distracteursLecture": [
       "kita",
-      "kīta",
+      "kiita",
       "kitā"
      ],
      "distracteursKana": [
@@ -221,7 +221,7 @@
      "id": "niv0:mot:kata",
      "kana": "かた",
      "romanisation": "kata",
-     "sens": "épaule (肩) ; manière (方)",
+     "sens": "épaule (肩) ; modèle, moule (型)",
      "equivalentes": [],
      "distracteursLecture": [
       "katta",
@@ -315,7 +315,7 @@
    "theme": "voyelle-longue",
    "etape": "hira-voyelles-longues",
    "ecriture": "hiragana",
-   "difference": "い allongé : ī",
+   "difference": "い + い : ii",
    "mots": [
     {
      "id": "niv0:mot:ojisan",
@@ -324,7 +324,7 @@
      "sens": "oncle ; monsieur d’âge mûr",
      "equivalentes": [],
      "distracteursLecture": [
-      "ojīsan",
+      "ojiisan",
       "ojisān",
       "ōjisan"
      ],
@@ -338,11 +338,9 @@
     {
      "id": "niv0:mot:ojiisan",
      "kana": "おじいさん",
-     "romanisation": "ojīsan",
+     "romanisation": "ojiisan",
      "sens": "grand-père ; vieux monsieur",
-     "equivalentes": [
-      "ojiisan"
-     ],
+     "equivalentes": [],
      "distracteursLecture": [
       "ojisan",
       "ōjisan",
@@ -376,7 +374,7 @@
      "equivalentes": [],
      "distracteursLecture": [
       "tōri",
-      "torī",
+      "torii",
       "ōtori"
      ],
      "distracteursKana": [
@@ -392,12 +390,11 @@
      "romanisation": "tōri",
      "sens": "rue, voie (通り)",
      "equivalentes": [
-      "toori",
-      "touri"
+      "toori"
      ],
      "distracteursLecture": [
       "tori",
-      "torī",
+      "torii",
       "ōtori"
      ],
      "distracteursKana": [
@@ -446,8 +443,7 @@
      "romanisation": "tōru",
      "sens": "passer, traverser (通る)",
      "equivalentes": [
-      "tooru",
-      "touru"
+      "tooru"
      ],
      "distracteursLecture": [
       "toru",
@@ -484,8 +480,8 @@
      "equivalentes": [],
      "distracteursLecture": [
       "yūki",
-      "yukī",
-      "yūkī"
+      "yukii",
+      "yūkii"
      ],
      "distracteursKana": [
       "ゆうき",
@@ -504,8 +500,8 @@
      ],
      "distracteursLecture": [
       "yuki",
-      "yukī",
-      "yūkī"
+      "yukii",
+      "yūkii"
      ],
      "distracteursKana": [
       "ゆき",
@@ -535,8 +531,8 @@
      "equivalentes": [],
      "distracteursLecture": [
       "sūji",
-      "sujī",
-      "sūjī"
+      "sujii",
+      "sūjii"
      ],
      "distracteursKana": [
       "すうじ",
@@ -555,8 +551,8 @@
      ],
      "distracteursLecture": [
       "suji",
-      "sujī",
-      "sūjī"
+      "sujii",
+      "sūjii"
      ],
      "distracteursKana": [
       "すじ",
@@ -606,12 +602,12 @@
      ],
      "distracteursLecture": [
       "ne",
-      "nī",
+      "nii",
       "nū"
      ],
      "distracteursKana": [
       "ね",
-      "ねい",
+      "にい",
       "ぬう"
      ],
      "kanaEquivalents": []
@@ -652,9 +648,7 @@
      "kana": "ビール",
      "romanisation": "bīru",
      "sens": "bière (ビール)",
-     "equivalentes": [
-      "biiru"
-     ],
+     "equivalentes": [],
      "distracteursLecture": [
       "biru",
       "birū",
