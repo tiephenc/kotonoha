@@ -3,10 +3,11 @@
 // Couche interface : elle ne modifie jamais un état dérivé, elle passe par les commandes de la couche application.
 import { openLocal } from '../../app/open.js';
 import { createSync } from '../../infra/sync.js';
+import { createErasure } from '../../infra/effacement.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { backupJournal } from '../../infra/backup.js';
 import { MANIFESTE } from '../../core/catalogue.js';
-import { analyser, entreeCourante, SANS_CATALOGUE } from './routeur.js';
+import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
 import { lirePref } from '../../app/etude.js';
 import { h, fr } from './dom.js';
@@ -19,6 +20,7 @@ import { vueRevision } from './vue-revision.js';
 import { vuePositionnement } from './vue-positionnement.js';
 import { vueCompte } from './vue-compte.js';
 import { vueFocus } from './vue-focus.js';
+import { vueEffacement } from './vue-effacement.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -103,6 +105,22 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   // ——— C-SYNC branché sur le module de synchronisation ———
   const sync = createSync({ journal, remote });
   ctx.sync = sync;
+  // ——— Effacement définitif (PH-2, L20-01) : le cycle du module suit chaque cycle de synchronisation ———
+  // Le port distant d'un essai peut ne pas porter les méthodes d'effacement : sans elles, aucun effacement n'est envoyé ni proposé.
+  ctx.effacementDistant = !!remote && typeof remote.listEraseLots === 'function';
+  ctx.effacement = createErasure({ journal, remote: ctx.effacementDistant ? remote : null });
+  const ecouteursEff = new Set();
+  ctx.surEffacement = (f) => { ecouteursEff.add(f); return () => ecouteursEff.delete(f); };
+  async function majBanniereEffacement() {
+    try {
+      const n = (await ctx.effacement.annulationsDistantes()).length;
+      if (!n) { $('banniere-effacement')?.remove(); return; }
+      if ($('banniere-effacement')) return; // une seule annonce, pas de répétition à chaque rafraîchissement
+      KDS.banniere($('bannieres'), { id: 'banniere-effacement', type: 'avertissement', texte: fr('Un autre appareil a demandé l’annulation d’un effacement. Les textes concernés restent masqués ici tant que vous ne l’avez pas confirmée.'), actions: [{ libelle: 'Examiner', run: () => { location.hash = hashPour('effacement'); } }] });
+    } catch { /* la bannière est une aide : l'écran dédié dit l'état */ }
+  }
+  ctx.effacementChange = () => { majBanniereEffacement(); for (const f of ecouteursEff) f(); };
+  majBanniereEffacement();
   const exporterTout = async () => {
     try { const { text } = await backupJournal(journal, Date.now()); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'kotonoha2-sauvegarde.json'; document.body.append(a); a.click(); a.remove(); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
   };
@@ -111,6 +129,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     clearTimeout(minuteur);
     if (!remote) return;
     const r = await sync.cycle();
+    if (ctx.effacementDistant) { await ctx.effacement.cycle(); ctx.effacementChange(); }
     if (retryAuto && r?.retryIn) minuteur = setTimeout(cycle, r.retryIn);
   };
   ctx.cycle = cycle;
@@ -175,6 +194,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
+    else if (r.vue === 'effacement') v = vueEffacement(ctx);
     else if (cat.statut === 'chargement') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
