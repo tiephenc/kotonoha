@@ -64,3 +64,28 @@ test('une réponse neutralisée par une coupure ne rend plus l’élément dû',
   const r = preparerRevision({ derived: j.derived, banque: [item('d:1', 'e.un')], maintenant: T0 + 60 * JOUR });
   assert.equal(r.etat, 'vide');
 });
+
+test('02 §11.6 : un élément manqué au premier essai n’est pas révisé (FSRS), il est repris le lendemain, puis entre en consolidation s’il est réussi', async () => {
+  const banque = [item('r:1', 'e.manque', 'estime-v1')];
+  const { j, avance } = await journalAvecReponse(T0, banque[0], false);
+  const auj = preparerRevision({ derived: j.derived, banque, personnel: true, maintenant: T0 });
+  assert.equal(auj.etat, 'vide'); assert.equal(auj.reprises, 0); // pas de reprise le jour même : la correction vient d'être lue
+  const demain = preparerRevision({ derived: j.derived, banque, personnel: true, maintenant: T0 + JOUR });
+  assert.equal(demain.etat, 'a-reviser'); assert.equal(demain.reprises, 1); assert.equal(demain.file[0].reprise, true); assert.equal(demain.file[0].item.id, 'r:1');
+  assert.equal(demain.dues, 0); // aucune échéance FSRS créée par l'échec
+  // hors étude personnelle, Q-12 s'applique aussi aux reprises : un item estimé n'est jamais servi
+  assert.equal(preparerRevision({ derived: j.derived, banque, personnel: false, maintenant: T0 + JOUR }).file.length, 0);
+  avance(T0 + JOUR); await enregistrerReponse(j, banque[0], { ok: true });
+  const apres = preparerRevision({ derived: j.derived, banque, personnel: true, maintenant: T0 + JOUR });
+  assert.equal(apres.reprises, 0); assert.equal(apres.etat, 'vide'); assert.ok(apres.prochaine > jourLocal(T0 + JOUR)); // réussi : entré en M2, échéance future
+});
+
+test('reprises : au plus MAX_REPRISES par séance, les plus anciennes d’abord', async () => {
+  const { MAX_REPRISES } = await import('../../src/core/revision.js');
+  let t = T0;
+  const j = await openJournal({ store: memoryStore(), now: () => t });
+  const banque = Array.from({ length: MAX_REPRISES + 3 }, (_, k) => item(`m:${String(k).padStart(2, '0')}`, `e.m${k}`, 'estime-v1'));
+  for (const [k, it] of banque.entries()) { t = T0 + k * 1000; await enregistrerReponse(j, it, { ok: false }); }
+  const r = preparerRevision({ derived: j.derived, banque, personnel: true, maintenant: T0 + 2 * JOUR });
+  assert.equal(r.reprises, MAX_REPRISES); assert.equal(r.file.length, MAX_REPRISES);
+});

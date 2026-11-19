@@ -24,7 +24,12 @@ test('routage : vues connues, bornes et adresses inconnues', () => {
   assert.deepEqual(analyser('#/reglages'), { vue: 'reglages' });
   assert.deepEqual(analyser('#/lecon/1'), { vue: 'lecon', numero: 1 });
   assert.deepEqual(analyser('#/lecon/55'), { vue: 'lecon', numero: 55 });
-  for (const h of ['#/lecon/56', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
+  assert.deepEqual(analyser('#/lecon/56'), { vue: 'lecon', numero: 56 });   // N3 ouvert (cycle 22)
+  assert.deepEqual(analyser('#/lecon/210'), { vue: 'lecon', numero: 210 }); // dernière unité N2
+  assert.deepEqual(analyser('#/parcours/N3'), { vue: 'parcours', niveau: 'N3' });
+  assert.deepEqual(analyser('#/parcours/N2/'), { vue: 'parcours', niveau: 'N2' });
+  assert.equal(hashPour('parcours', 'N4'), '#/parcours'); assert.equal(hashPour('parcours', 'N3'), '#/parcours/N3');
+  for (const h of ['#/lecon/211', '#/lecon/999', '#/parcours/N1', '#/parcours/N5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
     assert.equal(analyser(h).vue, 'introuvable', h);
   for (const [v, n] of [['accueil'], ['parcours'], ['reglages'], ['lecon', 7]]) assert.equal(analyser(hashPour(v, n)).vue, v);
   assert.throws(() => hashPour('exercices'), RangeError);
@@ -128,4 +133,12 @@ test('validation affichée : lot N4-L1 prioritaire, AC-0 seul ailleurs, valeurs 
   assert.equal((await chargerValidation(base.href, servir(['AC-N4-L1.json', 'AC0-N4.json']))).de('v1:grammaire:g7-1'), SANS_CONTROLE);
   assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: [] } } }]), /passes invalides/);
   assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: ['AC-9'] } } }]), /passes invalides/);
+});
+
+test('parcours N3 et N2 : 74 et 81 leçons du corpus V1, modules propres, ordre des unités', () => {
+  const n3 = groupesParModule(cat, tables.MODULES, 'N3'), n2 = groupesParModule(cat, tables.MODULES, 'N2');
+  assert.equal(n3.flatMap((m) => m.lecons).length, 74); assert.equal(n2.flatMap((m) => m.lecons).length, 81);
+  assert.equal(n3[0].lecons[0].numero, 56); assert.equal(n2.at(-1).lecons.at(-1).numero, 210);
+  for (const g of [...n3, ...n2]) { assert.ok(g.nom && !/^Module \d+$/.test(g.nom), `nom du module ${g.module}`); assert.ok(g.lecons.every((l) => l.statutNiveau === 'estime-v1')); }
+  assert.equal(new Set([...n3, ...n2].map((g) => g.module)).size, n3.length + n2.length); // aucun module partagé entre niveaux
 });
