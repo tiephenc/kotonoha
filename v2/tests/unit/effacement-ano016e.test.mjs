@@ -153,3 +153,62 @@ test("H-1 (rappel) : handOff d’une erase créée par op() : marque d’origine
   assert.deepEqual(m && m.objs, [obj], 'marque posée sur une erase réellement créée par op()');
   void A2;
 });
+
+test('E-4 bis : tampon de restauration confié à un onglet qui n’a pas l’opération (autre base, même dev) : écrite, jamais marquée d’origine locale', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const store = memoryStore();
+  const realAppend = store.appendOps.bind(store); let failAppend = false;
+  store.appendOps = async (...a) => { if (failAppend) { failAppend = false; throw Object.assign(new Error('quota'), { code: 'quota' }); } return realAppend(...a); };
+  const { a, b, flush } = pair();
+  const A1 = await device(server, uid, store, a);
+  const storeB = memoryStore(); await storeB.setMeta('dev', A1.j.dev);
+  const A2 = await device(server, uid, storeB, b);
+  const A3 = await device(server, uid, store, null);
+  const victim = (await A1.j.revise(A1.j.newDocId(), 'victime')).obj.id;
+  await flush();
+  await A3.j.reload(); await A3.cycle();
+  const X = server.login(uid).remote;
+  const subject = newId('ku', 'era', T0);
+  const E = makeOp({ type: 'erase', subject, payload: { objs: [victim] }, dev: A1.j.dev, hlc: [T0 + 5e6, 0], t: T0 + 5e6 });
+  await posterLot(X, [E], A1.j.dev);
+  await A3.sync.cycle();
+  const bk = await buildBackup({ account: A1.j.account, dev: A1.j.dev, ops: [...A3.j.ops], objs: await A3.j.objects(), aliases: [], t: T0 + 6e6, kind: 'complete' });
+  const plan = await planRestore(A1.j, serialize(bk));
+  failAppend = true;
+  await applyRestore(A1.j, plan, T0 + 7e6);
+  assert.ok(A1.j.status.buffer >= 1, 'tampon non vide');
+  assert.equal(A1.j.handOff(), true); await flush();
+  assert.equal((await storeB.allOps()).some((o) => o.op === E.op), true, 'erase écrite par l’onglet récepteur');
+  assert.equal(await storeB.getMeta('eff:l:' + subject), undefined, 'aucune marque d’origine locale sur une erase issue d’une restauration');
+  void A2;
+});
+
+test('E-4 ter : message tampon sans `mine` ou avec `mine` vide : aucune marque ; avec `mine` : marque posée (l’onglet émetteur a créé l’opération)', async () => {
+  for (const mode of ['absent', 'vide', 'declare']) {
+    const server = fakeServer(), uid = 'u' + (++uidN);
+    const { a, b, flush } = pair();
+    const storeB = memoryStore();
+    const A2 = await device(server, uid, storeB, b);
+    const victim = (await A2.j.revise(A2.j.newDocId(), 'texte')).obj.id;
+    const subject = newId('ku', 'era', T0);
+    const E = makeOp({ type: 'erase', subject, payload: { objs: [victim] }, dev: A2.j.dev, hlc: [T0 + 5e6, 0], t: T0 + 5e6 });
+    const msg = { type: 'tampon', db: storeB.name, ops: [E], objs: [] };
+    if (mode === 'vide') msg.mine = []; if (mode === 'declare') msg.mine = [E.op];
+    a.postMessage(msg); await flush();
+    assert.equal((await storeB.allOps()).some((o) => o.op === E.op), true, mode + ' : écrite');
+    assert.equal(!!(await storeB.getMeta('eff:l:' + subject)), mode === 'declare', mode);
+  }
+});
+
+test('E-4 quater : opération déjà dans le magasin (écrite par un autre onglet sans marque) : un tampon qui la revendique ne la marque pas', async () => {
+  const server = fakeServer(), uid = 'u' + (++uidN);
+  const { a, b, flush } = pair();
+  const storeB = memoryStore();
+  const A2 = await device(server, uid, storeB, b);
+  const victim = (await A2.j.revise(A2.j.newDocId(), 'texte')).obj.id;
+  const subject = newId('ku', 'era', T0);
+  const E = makeOp({ type: 'erase', subject, payload: { objs: [victim] }, dev: A2.j.dev, hlc: [T0 + 5e6, 0], t: T0 + 5e6 });
+  await storeB.appendOps([E], [], { queue: false }); // écrite en dessous de cet onglet (restauration d’un autre onglet) : son journal en mémoire l’ignore encore
+  a.postMessage({ type: 'tampon', db: storeB.name, ops: [E], objs: [], mine: [E.op] }); await flush();
+  assert.equal(await storeB.getMeta('eff:l:' + subject), undefined, 'déjà présente : pas de marque tardive');
+});
