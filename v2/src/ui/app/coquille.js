@@ -165,7 +165,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   const cat = { statut: 'inactif', erreur: null };
   let courante = null, premier = true;
   const nav = document.querySelectorAll('#nav-principale a');
-  // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons N4).
+  // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons des niveaux ouverts).
   const besoinCatalogue = (vue = analyser(location.hash).vue) => !SANS_CATALOGUE.includes(vue) || (vue === 'revision' && lirePref(journal, 'etude.personnel', false) === true);
   async function chargerCatalogueEtModules() {
     cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
@@ -207,7 +207,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else if (r.vue === 'revision') v = vueRevision(ctx);
-    else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
+    else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx, r) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
     vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && besoinCatalogue(r.vue)));

@@ -10,7 +10,7 @@ export const MESSAGE_INDISPONIBLE = 'Exercices indisponibles pour l’instant : 
 
 /** Items d'entraînement d'une leçon du catalogue : quiz, questions de lecture et d'écoute. Statut : celui de la leçon. */
 export function poolDeLecon(l) {
-  const base = { statut: l.statutNiveau, niveau: l.niveau };
+  const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero };
   const pool = l.quiz.map((q) => ({ ...base, id: q.loc, source: 'quiz', question: q.question, options: q.options, reponse: q.reponse, explication: q.explication }));
   for (const [cle, bloc] of [['lecture', l.lecture], ['ecoute', l.ecoute]]) {
     (bloc?.qs ?? []).forEach((q, i) => pool.push({ ...base, id: `${bloc.loc}#q${i}`, source: cle, question: q.q, options: q.o, reponse: q.a, explication: q.w }));
@@ -20,7 +20,7 @@ export function poolDeLecon(l) {
 
 /** Phrases à reconstituer (SORT de la V1, « ordonner » du catalogue) : items `type: 'ordonner'`, segments dans l'ordre juste. */
 export function poolOrdonner(l) {
-  const base = { statut: l.statutNiveau, niveau: l.niveau };
+  const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero };
   const traduction = new Map(l.grammaire.flatMap((g) => g.exemples).map((e) => [e.loc, e.fr]));
   return (l.ordonner ?? []).map((o) => ({ ...base, id: o.loc, source: 'ordonner', type: 'ordonner', segments: o.segments,
     question: 'Remettez les éléments dans l’ordre pour former la phrase.', explication: traduction.has(o.exemple) ? `Traduction : ${traduction.get(o.exemple)}` : '' }));
@@ -28,9 +28,9 @@ export function poolOrdonner(l) {
 
 /** Questions des unités de méthode : textes d'entraînement (unité de lecture) et écoutes d'entraînement. Aucune question n'est inventée. */
 export function poolSpecial(l) {
-  const base = { statut: l.statutNiveau, niveau: l.niveau }, c = l.champs ?? {}, pool = [];
+  const base = { statut: l.statutNiveau, niveau: l.niveau, lecon: l.numero }, c = l.champs ?? {}, pool = [];
   (c.texts ?? []).forEach((t, i) => (t.qs ?? []).forEach((q, j) => pool.push({ ...base, id: `${l.loc}#t${i}q${j}`, source: 'lecture', question: q.q, options: q.o, reponse: q.a, explication: q.w })));
-  (c.items ?? []).forEach((it, i) => pool.push({ ...base, id: `${l.loc}#i${i}`, source: 'ecoute', question: it.q, options: it.o, reponse: it.a, explication: it.w }));
+  (c.items ?? []).forEach((it, i) => pool.push({ ...base, id: `${l.loc}#i${i}`, source: c.kind === 'pratique' ? (it.sk || 'pratique') : 'ecoute', question: it.q, options: it.o, reponse: it.a, explication: it.w }));
   return pool;
 }
 
