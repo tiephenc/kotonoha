@@ -96,7 +96,7 @@ test('une tentative est UNE opération `answer` valide sur la facette S-ECR, ave
   assert.deepEqual(avancementEcriture({ signes: [{ id: 'niv0:hira:a' }, { id: 'niv0:hira:i' }] }, j.view), { total: 2, essayes: 1, reussis: 1 });
 });
 
-test('le moteur planifie l’item d’écriture : réussi puis dû, il est proposé par la révision ; raté seul, il n’est pas ordonnancé', async () => {
+test('le moteur planifie l’item d’écriture : réussi puis dû, il est proposé par la révision ; raté seul, il n’est pas ordonnancé mais repris le lendemain', async () => {
   const j = await ouvrir();
   await enregistrerReponse(j, A, { ok: true });
   const c = consolidate(j.derived);
@@ -112,7 +112,10 @@ test('le moteur planifie l’item d’écriture : réussi puis dû, il est propo
   const j2 = await ouvrir();
   await enregistrerReponse(j2, A, { ok: true, aid: 'decisive' });
   await enregistrerReponse(j2, ITEMS[1], { ok: false });
-  assert.equal(preparerRevision({ derived: j2.derived, banque: ITEMS, maintenant: T0 + 30 * 864e5 }).etat, 'vide');
+  // cycle 22 (02 §11.6) : l'échec n'est pas ordonnancé (aucune échéance FSRS) mais le signe raté est repris le lendemain ; l'aidé ne l'est pas
+  const r2 = preparerRevision({ derived: j2.derived, banque: ITEMS, maintenant: T0 + 30 * 864e5 });
+  assert.equal(r2.dues, 0); assert.equal(r2.reprises, 1); assert.equal(r2.file.length, 1);
+  assert.equal(r2.file[0].item.id, ITEMS[1].id); assert.equal(r2.file[0].reprise, true);
   // réussi puis raté : la facette passe en reprise et reste due
   const j3 = await ouvrir();
   await enregistrerReponse(j3, A, { ok: true });
