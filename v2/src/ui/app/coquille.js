@@ -165,7 +165,8 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   const cat = { statut: 'inactif', erreur: null };
   let courante = null, premier = true;
   const nav = document.querySelectorAll('#nav-principale a');
-  const besoinCatalogue = () => !SANS_CATALOGUE.includes(analyser(location.hash).vue);
+  // Les révisions n'ont besoin du catalogue qu'en étude personnelle (leur banque est alors tirée des leçons N4).
+  const besoinCatalogue = (vue = analyser(location.hash).vue) => !SANS_CATALOGUE.includes(vue) || (vue === 'revision' && lirePref(journal, 'etude.personnel', false) === true);
   async function chargerCatalogueEtModules() {
     cat.statut = 'chargement'; cat.erreur = null; rendre({ focus: false });
     try {
@@ -197,7 +198,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     let v;
     if (r.vue === 'introuvable') v = introuvable();
     else if (r.vue === 'reglages') v = vueReglages(ctx);
-    else if (r.vue === 'revision') v = vueRevision(ctx);
+    else if (r.vue === 'revision' && (!besoinCatalogue(r.vue) || cat.statut === 'pret')) v = vueRevision(ctx);
     else if (r.vue === 'positionnement') v = vuePositionnement(ctx);
     else if (r.vue === 'compte') v = vueCompte(ctx);
     else if (r.vue === 'focus') v = vueFocus(ctx);
@@ -205,10 +206,11 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (r.vue === 'kana') v = vueKana(ctx, r);
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
+    else if (r.vue === 'revision') v = vueRevision(ctx);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);
-    vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && !SANS_CATALOGUE.includes(r.vue)));
+    vue.setAttribute('aria-busy', String(cat.statut !== 'pret' && cat.statut !== 'erreur' && besoinCatalogue(r.vue)));
     document.title = `${v.titre} · KOTONOHA`;
     const cur = entreeCourante(r);
     for (const a of nav) { if (a.dataset.vue === cur) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
