@@ -180,14 +180,19 @@ dialog.dlg h2 { margin: 0; }
 .zt-apercu { width: 7rem; height: 7rem; flex: none; background: var(--color-surface); border: var(--border-hair) solid var(--color-border); border-radius: var(--radius-r); }
 .zt-grille line, .zt-grille .zt-bord { stroke: var(--color-border-strong); stroke-width: .5; stroke-dasharray: 2 2; fill: none; }
 .zt-grille .zt-bord { stroke-dasharray: none; stroke: var(--color-border); }
+.zt-grille .zt-sep { stroke-dasharray: none; stroke: var(--color-border); }
+.zt-grille .zt-emplacement { fill: none; stroke: var(--color-text-3); stroke-width: .8; stroke-dasharray: 3 2; }
+/* Yōon : zone à deux cases (une case entière, une case étroite pour le petit signe), assez large pour deux caractères même à 360 px. */
+.zt-cadre.zt-large { width: min(100%, 38rem); aspect-ratio: 180 / 109; }
+.zt-apercu.zt-apercu-large { width: 11.5rem; height: auto; aspect-ratio: 180 / 109; }
 .zt-encre { fill: none; stroke: var(--color-text); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .zt-estompe .zt-encre { stroke: var(--color-text-3); stroke-width: 2.4; opacity: .7; }
-.zt-trait { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.zt-guide .zt-trait { stroke: var(--color-border-strong); stroke-width: 3; }
+.zt-trait { fill: none; stroke-width: calc(3 * var(--zt-k, 1)); stroke-linecap: round; stroke-linejoin: round; }
+.zt-guide .zt-trait { stroke: var(--color-border-strong); stroke-width: calc(3 * var(--zt-k, 1)); }
 .zt-c0 { --zt: var(--color-action); } .zt-c1 { --zt: var(--color-info); } .zt-c2 { --zt: var(--color-success); }
 .zt-c3 { --zt: var(--color-warning); } .zt-c4 { --zt: var(--color-dye-noren); } .zt-c5 { --zt: var(--color-text-2); }
 .zt-modele:not(.zt-guide) .zt-trait { stroke: var(--zt); opacity: .9; }
-.zt-modele .zt-trait.zt-faute { stroke: var(--color-error); stroke-width: 4.4; opacity: 1; }
+.zt-modele .zt-trait.zt-faute { stroke: var(--color-error); stroke-width: calc(4.4 * var(--zt-k, 1)); opacity: 1; }
 .zt-num circle { fill: var(--zt); stroke: var(--color-surface); stroke-width: .8; }
 .zt-num text { fill: var(--color-on-action); font-size: 6.4px; font-weight: 700; font-family: var(--font-ui, sans-serif); }
 .zt-num.zt-faute circle { fill: var(--color-error); }

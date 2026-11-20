@@ -220,3 +220,81 @@ test('groupe inconnu : introuvable, lien de retour', async ({ page }) => {
   await ouvrir(page, {}, '#/kana/ecrire/g99');
   await expect(page.getByRole('heading', { level: 1, name: 'Groupe introuvable' })).toBeVisible();
 });
+
+// ——— Yōon et petits kana (core/kana-yoon.js) : zone à deux cases, taille et position du petit signe ———
+import { dispositionYoon, dispositionPetit, preparerDisposition, traceDeDisposition } from '../../src/core/kana-yoon.js';
+const YOON = { kya: ['ki', 'xya'], kyu: ['ki', 'xyu'], kyo: ['ki', 'xyo'] };
+const pdYoon = (c) => preparerDisposition(dispositionYoon(TRACES.kana[`niv0:hira:${YOON[c][0]}`].traits, TRACES.kana[`niv0:hira:${YOON[c][1]}`].traits));
+/** Traits du modèle de la disposition (repère de la zone), éventuellement avec le petit signe agrandi autour de son centre. */
+const pointsYoon = (c, k = 1) => {
+  const pd = pdYoon(c), b = pd.parties[1].place.boite, cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2, n1 = pd.parties[0].modele.traits.length;
+  return traceDeDisposition(pd).map((t, i) => reechantillonner(t, 24).map(([x, y]) => (i < n1 || k === 1 ? [x, y] : [cx + (x - cx) * k, cy + (y - cy) * k])));
+};
+async function tracerLarge(page, traits) {
+  const svg = page.locator('.zt-svg');
+  await svg.scrollIntoViewIfNeeded();
+  const b = await svg.boundingBox();
+  const X = (x) => b.x + (x / 180) * b.width, Y = (y) => b.y + (y / 109) * b.height;
+  for (const t of traits) {
+    await page.mouse.move(X(t[0][0]), Y(t[0][1]));
+    await page.mouse.down();
+    for (const [x, y] of t.slice(1)) await page.mouse.move(X(x), Y(y));
+    await page.mouse.up();
+  }
+}
+const lectureYoon = async (zone) => { await expect(zone.locator('legend.question')).toBeVisible(); return /se lit « (\w+) »/.exec(nbsp(await zone.locator('legend.question').textContent()))[1]; };
+
+test('yōon : zone à deux cases, tracé reconnu ; petit signe tracé en grand : diagnostic « trop grand »', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/kana/ecrire/g30');
+  await expect(page.locator('#ecr-exercices')).toBeVisible();
+  await expect(page.getByText('Un yōon s’écrit en deux caractères')).toBeVisible();
+  const zone = await lancer(page);
+  const c1 = await lectureYoon(zone);
+  const b = await page.locator('.zt-svg').boundingBox();
+  expect(b.width / b.height).toBeGreaterThan(1.5);
+  await tracerLarge(page, pointsYoon(c1));
+  await zone.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(zone).toContainText('Tracé reconnu');
+  expect((await reponsesEcriture(page))[0]).toMatchObject({ s: `kf:niv0:hira:${c1}#S-ECR`, ok: true, aid: null, fmt: 'trace' });
+  await suivante(zone);
+  const c2 = await lectureYoon(zone);
+  await tracerLarge(page, pointsYoon(c2, 1.8));
+  await zone.getByRole('button', { name: 'Vérifier' }).click();
+  await expect(zone).toContainText('Le petit signe est trop grand');
+  expect((await reponsesEcriture(page)).at(-1).ok).toBe(false);
+  await expect(zone.locator('.zt-modele .zt-trait')).toHaveCount(TRACES.kana['niv0:hira:ki'].traits.length + TRACES.kana[`niv0:hira:${YOON[c2][1]}`].traits.length);
+  expect(await axe(page)).toEqual([]);
+  expect(erreurs).toEqual([]);
+});
+
+test('petits kana (groupe g29) : zone d’une case, consigne « petit signe », 360 px sans défilement', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await ouvrir(page, {}, '#/kana/ecrire/g29');
+  await expect(page.getByText('Un petit kana s’écrit nettement plus petit')).toBeVisible();
+  expect(await sansDefilementHorizontal(page)).toBe(true);
+  const zone = await lancer(page);
+  await expect(zone.locator('legend.question')).toContainText('Petit signe');
+  expect(await sansDefilementHorizontal(page)).toBe(true);
+});
+
+test('yōon à 360 px : la zone à deux cases tient dans l’écran et reste assez grande', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await ouvrir(page, {}, '#/kana/ecrire/g30');
+  const zone = await lancer(page);
+  await lectureYoon(zone);
+  expect(await sansDefilementHorizontal(page)).toBe(true);
+  const b = await page.locator('.zt-svg').boundingBox();
+  expect(b.width).toBeGreaterThan(270); expect(b.width).toBeLessThanOrEqual(360); expect(b.height).toBeGreaterThan(160);
+  expect(await axe(page)).toEqual([]);
+});
+
+test('progression : ordre conseillé, bouton de reprise, lien depuis la leçon de lecture', async ({ page }) => {
+  await ouvrir(page, {}, '#/kana/ecrire');
+  await expect(page.locator('#ecr-ordre')).toContainText('dakuten et handakuten, puis yōon');
+  await expect(page.locator('#ecr-reprise a')).toHaveAttribute('href', '#/kana/ecrire/g01');
+  await expect(page.locator('.ecr-etape').first()).toContainText('Étape 1 sur');
+  await ouvrir(page, {}, '#/kana/g30');
+  await page.getByRole('link', { name: 'Écrire ces signes' }).click();
+  await expect(page).toHaveURL(/#\/kana\/ecrire\/g30$/);
+});
