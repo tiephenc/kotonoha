@@ -145,3 +145,63 @@ Rien de ce qui suit n'est fait. Le critère d'acceptation de PH-5 (« aucune per
 8. **Catalogue réel (PH-3).** Cibles de rattachement, facettes par défaut et niveaux sont synthétiques ou provisoires ; un rattachement réel peut produire des non-rattachés que ce rapport ne prévoit pas.
 9. **Revue d'intégrité avant et après la migration réelle, revue de sécurité indépendante, T-A11Y-04, T-PWA-01 et T-PWA-02** : prévues par 10 §3.6, non faites.
 10. **Effacement par la V1 pendant la transition** (08 RD-12) : non simulé.
+
+## 5. Lot PH-5 « contrôles » (20/11/2026) : compatibilité, intégrité, panne, indicateurs
+
+Toujours **aucune migration réelle** : jeux synthétiques, magasin en mémoire, accord A2 non accordé. Ce lot ajoute :
+
+- `v2/src/core/migration-v1-controle.js` : **contrôle de compatibilité préalable** (`controleCompatibilite` : compatible / réserves / refus, avec constats ; refus pour illisible, non reconnu, version future, trop gros, trop profond) et **bilan d'intégrité avant/après** (`bilanIntegrite` : aucun identifiant V1 perdu, aucun nid ni GUID Anki perdu ou inventé, inventaire sans doublon, comptes attendus = inventoriés, aucun identifiant bloqué produit, manifeste des 1 890 intact, empreinte de l'archive).
+- `migrerV1` appelle le contrôle avant toute lecture utile, le bilan avant écriture (échec : rien n'est écrit, code `integrite-avant`) et après écriture (échec : erreur portant la sauvegarde préalable). Nouveau `migrerSecurise` : en cas de panne après la sauvegarde préalable, **retour arrière automatique** vers une base neuve de test (testé avec pannes injectées sur `addAliases` et `setMeta`, état partiel constaté puis état de départ rendu exactement). Paramètre optionnel `bloques`.
+- Refus d'écrire hors base de test : inchangé (déjà en place), test étendu (`kotonoha2-local`, `kotonoha2-u-…`, `kotonoha-core-media`, nom vide ou absent refusés avant lecture).
+- Jeux ajoutés (`v2/tests/lib/v1-synthetique-ph5.mjs`) : sauvegarde partielle, BOM, clés spéciales, éléments mal formés, 25 identifiants bloqués présents dans cinq sections, **11 041 identifiants Anki** (9 041 nid + 2 000 GUID de kanji), fichier tronqué, `srs` en tableau, imbrication de 5 000 niveaux. Total de l'outil : **32 jeux, 0 en échec** (contrôles : 20 à 23 par export accepté).
+- Idempotence : deux migrations donnent le même état complet (journal, objets, alias, file, vue) et la remigration après retour arrière redonne le même état.
+
+Résultats bruts (sortie de l'outil, durées indicatives) : `guid-anki-11041` 12 421 opérations, 11 041 alias, 11 051/11 051 identifiants retrouvés, 20 à 22 contrôles OK, écriture 1 954 ms ; `identifiants-bloques` : 25 identifiants posés, tous détectés, aucun produit (10 clés bloquées inventoriées « non rattaché », 17 cartes converties) ; `cles-speciales` 14 non rattachés, 0 perte ; `tres-grosse-base` toujours 149 035 opérations, 0 identifiant perdu, 21 à 32 s à blanc.
+
+### Défauts trouvés et corrigés (livrable « défauts corrigés »)
+
+- **D-1** : un fichier précédé d'un BOM (U+FEFF, fréquent après un enregistrement sous Windows) était refusé comme illisible. Corrigé : BOM toléré à la lecture (avertissement `bom-ignore`), archive conservée octet pour octet marque comprise. Test avec mutant (le correctif retiré fait échouer 3 tests).
+- **D-2** : une clé V1 nommée `toString`, `constructor` ou `hasOwnProperty` (table `srs` ou `units`) faisait **lever une exception** (`valeur non sérialisable : function`) dans la conversion ; `__proto__` était perdue en silence. Corrigé (tables à prototype nul dans `renommer`). Test avec mutant (2 tests échouent sans correctif).
+- **D-3** : une structure imbriquée à l'excès provoquait un débordement de pile signalé comme `conversion` ; désormais refus explicite `trop-profond` (plafond 64 niveaux, provisoire) avant conversion, et `RangeError` rattrapée.
+- **D-4** : le premier bilan d'intégrité était quadratique (tableaux `includes`) : plus de 10 min sur la très grosse base. Corrigé par des ensembles ; la base passe en 32 s.
+
+### Relevé des indicateurs (livrable « relevé des indicateurs »)
+
+Script reproductible : `node v2/tools/indicateurs/releve-synthetique.mjs [--json f] [--md f]` (6 profils de journaux V2 synthétiques + sauvegarde corrompue ; chaque relevé calculé deux fois, empreinte identique). Période du 01/11 au 30/11/2026, fuseau Europe/Paris. Sortie non retouchée :
+
+Période déclarée : du 2026-11-01 au 2026-11-30 (fuseau Europe/Paris). Journaux **synthétiques** ; aucun envoi, aucune télémétrie.
+
+| Profil | Opérations | dont importées | Mesurantes | Dans la période | Calculables | Partiels | Non calculables | Reproductible | SHA-256 du relevé |
+|---|---:|---:|---:|---:|---|---|---|---|---|
+| `vide` | 0 | 0 | 0 | 0 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `a46633b3f24bdeca…` |
+| `usage-regulier` | 530 | 0 | 530 | 410 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `abcf0c534e60d38c…` |
+| `usage-irregulier` | 70 | 0 | 70 | 70 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `ba828ee9c0d7b626…` |
+| `horloge-incertaine` | 24 | 0 | 0 | 0 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `391ac4e1c8e85f1b…` |
+| `apres-migration` | 202 | 202 | 0 | 0 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `36e8a8acbe914358…` |
+| `migration-puis-usage` | 307 | 217 | 90 | 90 | IND-03 | IND-01, IND-02, IND-05, IND-06, IND-07, IND-09 | IND-04, IND-08, IND-10, IND-11, IND-12, IND-13 | oui | `813d50624bd7a31d…` |
+
+Sauvegarde corrompue : refusée (altere) comme attendu.
+
+Valeurs des indicateurs calculés ou partiels :
+
+| Profil | IND-01 | IND-02 | IND-03 | IND-05 | IND-06 | IND-07 | IND-09 |
+|---|---|---|---|---|---|---|---|
+| `vide` | 0 facettes M4+ | 0 rép. (n/a) | 0 rép. (n/a) | n/a (0 fac.) | 0 rép. (n/a) | 0 jours actifs / 0 planifiés | 0 min, 0 j actifs |
+| `usage-regulier` | 0 facettes M4+ | 10 rép. (60,0 %) | 40 rép. (97,5 %) | n/a (0 fac.) | 10 rép. (60,0 %) | 28 jours actifs / 0 planifiés | 450 min, 30 j actifs |
+| `usage-irregulier` | 0 facettes M4+ | 0 rép. (n/a) | 0 rép. (n/a) | n/a (0 fac.) | 0 rép. (n/a) | 8 jours actifs / 0 planifiés | 60 min, 10 j actifs |
+| `horloge-incertaine` | 0 facettes M4+ | 0 rép. (n/a) | 0 rép. (n/a) | n/a (0 fac.) | 0 rép. (n/a) | 0 jours actifs / 0 planifiés | 0 min, 0 j actifs |
+| `apres-migration` | 0 facettes M4+ | 0 rép. (n/a) | 0 rép. (n/a) | n/a (0 fac.) | 0 rép. (n/a) | 0 jours actifs / 0 planifiés | 0 min, 0 j actifs |
+| `migration-puis-usage` | 0 facettes M4+ | 0 rép. (n/a) | 0 rép. (n/a) | n/a (0 fac.) | 0 rép. (n/a) | 10 jours actifs / 0 planifiés | 100 min, 10 j actifs |
+
+
+Vérifications : tous-reproductibles OK ; importation-non-mesurante OK ; apres-migration-aucune-mesure OK ; horloge-incertaine-exclue OK ; sauvegarde-corrompue-refusee OK ; treize-indicateurs-partout OK ; non-calculables-stables OK.
+
+Lecture : seul IND-03 est « calculable » ; 6 indicateurs sont partiels ; **6 sont non calculables** (IND-04, 08, 10, 11, 12, 13), avec la raison dans le relevé. Une migration ne produit aucune mesure (0 mesurante après import) et les opérations à horloge incertaine sont exclues. Ces valeurs proviennent de journaux fabriqués : elles montrent ce que l'outil calcule, **jamais** l'usage réel (IND-07 : 0 jour planifié car aucun plan n'est écrit dans ces journaux).
+
+### Seuils provisoires (décisions techniques de ce lot)
+
+Taille maximale 64 Mio (le plus gros jeu éprouvé : 11,5 Mio) et profondeur maximale 64 (un export V1 réel en a moins de 6) : `SEUILS` dans `migration-v1-controle.js`. À réviser sur un export réel.
+
+### Tests et limites
+
+Avant ce lot : 673 tests, 672 réussis, 1 ignoré. Après : **700 tests, 699 réussis, 0 échec, 1 ignoré** (+17 `migration-v1-ph5.test.mjs`, +1 `indicateurs-synthetiques.test.mjs`, +9 jeux de l’outil, exécutés aussi par migration-v1-a-blanc.test.mjs ; la très grosse base reste hors tests). Les 11 041 GUID Anki et les 1 890 identifiants bloqués sont lus, jamais modifiés (`donnees/identifiants-bloques-1890.tsv`, `catalogue-v1/` et `tools/data-baseline.json` non touchés). Les limites de la section 4 restent entières : **aucune migration réelle, accord A2 non accordé**, pas d'IndexedDB réel ni d'appareil réel, catalogue réel absent ; le critère d'acceptation de PH-5 n'est pas atteint.
