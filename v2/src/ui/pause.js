@@ -15,6 +15,7 @@ import * as P from '../core/pause.js';
 import { AMBIANCES, CLE_STOCKAGE } from './focus.js';
 import { sonnerCarillon } from './carillon.js';
 import { lireMasque, ecrireMasque } from './pause-prefs.js';
+import { monterJeu, TEXTES_JEUX, ORDRE_JEUX } from './pause-jeux.js';
 
 const NBSP = ' '; // espace insécable
 export const VUE_PAUSE = Object.freeze({ route: '#/pause', titre: 'Pause' });
@@ -76,6 +77,8 @@ export function monterPause(racine, opts = {}) {
   /** @type {Map<string, HTMLAudioElement>} */
   const sons = new Map();
   let souffle = { actif: false, etape: 'repos', fil: null };
+  /** Micro-activités à scène (Canvas) : montées au premier affichage, conservées ensuite jusqu'au démontage. */
+  const jeux = new Map(), toiles = new Map(), creerJeu = opts.creerJeu || monterJeu;
 
   // ------------------------------------------------------------------ lecture de l'état du Focus
   if (stockage) {
@@ -123,7 +126,17 @@ export function monterPause(racine, opts = {}) {
   const panneauAmb = h('div', { class: 'pz-panneau', id: id('panneau-ambiance'), hidden: true },
     h('p', { class: 'pz-consigne' }, 'Rien ne joue tant que vous n’en choisissez pas une. Chaque bouton lance ou arrête son ambiance ; le volume est celui du minuteur.'),
     h('div', { class: 'pz-amb-liste' }, ...boutonsAmb));
-  const ACTIVITES = [['souffle', 'Respirer', panneauSouffle], ['loin', 'Regarder au loin', panneauLoin], ['corps', 'Se détendre le corps', panneauCorps], ['ambiance', 'Ambiance sonore', panneauAmb]];
+  const panneauxJeux = ORDRE_JEUX.map((cl) => {
+    const T = TEXTES_JEUX[cl];
+    const toile = h('canvas', { class: 'pz-toile', id: id('toile-' + cl), tabindex: '0', role: 'img', 'aria-label': T.description, 'aria-describedby': id('consigne-' + cl), width: '320', height: '240' });
+    toiles.set(cl, toile);
+    const bouton = (txt, cle, f) => { const b = h('button', { type: 'button', class: 'btn btn-discret', id: id(cle + '-' + cl) }, txt); b.addEventListener('click', f); return b; };
+    const boutons = [];
+    if (T.auto) boutons.push(bouton(T.auto, 'auto', () => jeux.get(cl)?.auto()));
+    if (T.effacer) boutons.push(bouton(T.effacer, 'effacer', () => jeux.get(cl)?.effacer()));
+    return h('div', { class: 'pz-panneau', id: id('panneau-' + cl), hidden: true }, h('p', { class: 'pz-consigne', id: id('consigne-' + cl) }, T.consigne), toile, ...(boutons.length ? [h('div', { class: 'pz-jeu-commandes' }, ...boutons)] : []));
+  });
+  const ACTIVITES = [['souffle', 'Respirer', panneauSouffle], ['loin', 'Regarder au loin', panneauLoin], ['corps', 'Se détendre le corps', panneauCorps], ...ORDRE_JEUX.map((cl, i) => [cl, TEXTES_JEUX[cl].libelle, panneauxJeux[i]]), ['ambiance', 'Ambiance sonore', panneauAmb]];
   const boutonsAct = ACTIVITES.map(([cl, lib]) => h('button', { type: 'button', class: 'btn btn-secondaire pz-act', 'aria-pressed': 'false', 'aria-controls': id('panneau-' + cl), 'data-activite': cl }, lib));
   const activites = h('section', { class: 'pz-activites', 'aria-labelledby': id('act-titre') },
     h('h3', { id: id('act-titre'), class: 'pz-sous-titre' }, 'Si l’envie vous prend'),
@@ -131,7 +144,7 @@ export function monterPause(racine, opts = {}) {
     h('div', { class: 'pz-act-liste', role: 'group', 'aria-labelledby': id('act-titre') }, ...boutonsAct),
     ...ACTIVITES.map((a) => a[2]));
   const lienMinuteur = opts.surMinuteur ? h('p', { class: 'pz-lien' }, h('a', { class: 'lnk', href: '#/focus', id: id('lien-minuteur') }, 'Réglages du minuteur')) : null;
-  if (lienMinuteur) lienMinuteur.firstChild.addEventListener('click', (e) => { e.preventDefault(); quitterSons(); opts.surMinuteur(); });
+  if (lienMinuteur) lienMinuteur.firstChild.addEventListener('click', (e) => { e.preventDefault(); quitterSons(); for (const j of jeux.values()) j.masquer(); opts.surMinuteur(); });
 
   const section = h('section', { class: 'pz', 'aria-labelledby': id('titre') },
     titre, h('div', { class: 'pz-centre' }, statut, temps, commandes, annonce), activites, ...(lienMinuteur ? [lienMinuteur] : []));
@@ -177,6 +190,7 @@ export function monterPause(racine, opts = {}) {
     etat = r.etat;
     if (r.evenements.some((e) => e.phase === 'brk')) {
       dire(TEXTES.annonce.fin);
+      arreterSouffle(); fermerActivite(); // à la fin de la pause, plus rien ne bouge ni ne sonne ; l'écran reste jusqu'à la reprise
       if (reglages.carillon) { try { contexte = contexte || creerContexte(); } catch (e) { contexte = null; } sonnerCarillon(contexte, reglages.volume); }
     } else if (r.evenements.length) dire('Bloc terminé.');
     if (r.evenements.length) sauver();
@@ -196,7 +210,7 @@ export function monterPause(racine, opts = {}) {
   btnMasquer.addEventListener('click', () => { const m = btnMasquer.getAttribute('aria-pressed') !== 'true'; poserMasque(m); ecrireMasque(stockage, m); });
   btnReprendre.addEventListener('click', () => {
     etat = P.reprendreEtude(etat, maintenant()); sauver();
-    quitterSons(); arreterSouffle();
+    quitterSons(); arreterSouffle(); for (const j of jeux.values()) j.masquer();
     surRetour(retour);
   });
 
@@ -211,7 +225,15 @@ export function monterPause(racine, opts = {}) {
     boutonsAct.forEach((b) => b.setAttribute('aria-pressed', String(!deja && b.dataset.activite === cl)));
     ACTIVITES.forEach(([c, , pan]) => { pan.hidden = deja || c !== cl; });
     if (cl !== 'souffle' || deja) arreterSouffle();
+    for (const j of ORDRE_JEUX) { if (!deja && j === cl) { if (!jeux.has(j)) jeux.set(j, creerJeu(j, toiles.get(j))); jeux.get(j).afficher(); } else jeux.get(j)?.masquer(); }
   }
+  /** Referme l'activité ouverte (son état de scène est conservé) ; le focus revient sur son bouton s'il était dans le panneau. */
+  function fermerActivite() {
+    const ouvert = boutonsAct.find((b) => b.getAttribute('aria-pressed') === 'true'); if (!ouvert) return;
+    const pan = ACTIVITES.find((a) => a[0] === ouvert.dataset.activite)[2], dedans = pan.contains(document.activeElement);
+    choisirActivite(ouvert.dataset.activite); quitterSons(); if (dedans) ouvert.focus();
+  }
+  activites.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); fermerActivite(); } });
   boutonsAct.forEach((b) => b.addEventListener('click', () => {
     const cl = b.dataset.activite;
     if (cl !== 'ambiance') quitterSons(); // changer d'activité n'abandonne pas une ambiance sauf pour une activité sans son
@@ -265,7 +287,7 @@ export function monterPause(racine, opts = {}) {
     detruit = true; clearTimeout(minuteur); minuteur = null; clearTimeout(souffle.fil);
     document.removeEventListener('visibilitychange', surVisible);
     globalThis.removeEventListener('pageshow', avancer); globalThis.removeEventListener('focus', avancer);
-    quitterSons();
+    quitterSons(); for (const j of jeux.values()) j.detruire(); jeux.clear();
     if (contexte) { try { const r = contexte.close(); if (r && r.catch) r.catch(() => {}); } catch (e) { /* déjà fermé */ } contexte = null; }
     if (section.parentNode === racine) racine.replaceChildren();
   }
@@ -276,5 +298,5 @@ export function monterPause(racine, opts = {}) {
   else if (reprise && reprise.phase === 'brk') dire(TEXTES.annonce.fin);
   if (reprise) sauver();
   rendre(); planifier();
-  return Object.freeze({ etat: () => etat, synchroniser: avancer, detruire, sonsActifs: () => [...sons.keys()], reprise: () => reprise, souffleActif: () => souffle.actif });
+  return Object.freeze({ etat: () => etat, synchroniser: avancer, detruire, sonsActifs: () => [...sons.keys()], reprise: () => reprise, souffleActif: () => souffle.actif, jeux: () => new Map([...jeux].map(([k, j]) => [k, j.etat()])) });
 }

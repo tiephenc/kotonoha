@@ -230,3 +230,191 @@ test('démontage : quitter l’écran de pause arrête ambiance et souffle, rend
   await expect(page).toHaveURL(/#\/pause$/);
   await expect(page.locator('#pz-souffle-texte')).toHaveText('Prêt');
 });
+
+// ------------------------------------------------------------------ micro-activités contemplatives (sable, lucioles, encre, ensō)
+const JEUX = ['sable', 'lucioles', 'encre', 'enso'];
+const toile = (page, cl) => page.locator(`#pz-toile-${cl}`);
+/** Boîte de la scène après défilement (la souris n'atteint que ce qui est dans la fenêtre). */
+const boite = async (page, cl) => { await toile(page, cl).scrollIntoViewIfNeeded(); return toile(page, cl).boundingBox(); };
+const empreinte = (page, cl) => toile(page, cl).evaluate((c) => c.toDataURL());
+/** Dessine un geste à la souris (trois segments) dans la scène. */
+async function glisser(page, cl) {
+  const b = await boite(page, cl);
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.7);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.5, b.y + b.height * 0.55, { steps: 6 });
+  await page.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.75, { steps: 6 });
+  await page.mouse.up();
+}
+async function versPause(page, minutes = 10) {
+  await demarrer(page);
+  await blocTermine(page, minutes);
+  await page.click('#foc-principal');
+  await expect(page).toHaveURL(/#\/pause$/);
+}
+const cacherOnglet = (page, cachee) => page.evaluate((c) => { Object.defineProperty(document, 'hidden', { value: c, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, cachee);
+
+test('micro-activités : aucune n’est lancée d’office ; chacune s’ouvre, réagit à la souris, se referme ; l’état de la scène est conservé', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await versPause(page);
+  for (const cl of JEUX) await expect(page.locator(`#pz-panneau-${cl}`)).toBeHidden();
+  for (const cl of JEUX) {
+    await page.click(`[data-activite="${cl}"]`);
+    await expect(toile(page, cl)).toBeVisible();
+    await expect(page.locator(`[data-activite="${cl}"]`)).toHaveAttribute('aria-pressed', 'true');
+    for (const autre of JEUX.filter((x) => x !== cl)) await expect(page.locator(`#pz-panneau-${autre}`)).toBeHidden();
+    const avant = await empreinte(page, cl);
+    if (cl === 'encre') { const b = await boite(page, cl); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); } else await glisser(page, cl);
+    await page.clock.runFor(4000);
+    const apres = await empreinte(page, cl);
+    expect(apres, `la scène « ${cl} » réagit au geste`).not.toBe(avant);
+    if (cl !== 'lucioles') { // l'état est conservé après fermeture et réouverture
+      await page.click(`[data-activite="${cl}"]`);
+      await expect(toile(page, cl)).toBeHidden();
+      await page.click(`[data-activite="${cl}"]`);
+      expect(await empreinte(page, cl), `état conservé : ${cl}`).toBe(apres);
+    }
+  }
+  // « Lisser » efface le sable
+  await page.click('[data-activite="sable"]');
+  const trace = await empreinte(page, 'sable');
+  await page.click('#pz-effacer-sable');
+  expect(await empreinte(page, 'sable')).not.toBe(trace);
+  // l'ensō automatique dessine un cercle
+  await page.click('[data-activite="enso"]');
+  const vide = await empreinte(page, 'enso');
+  await page.click('#pz-auto-enso');
+  expect(await empreinte(page, 'enso')).not.toBe(vide);
+  expect(erreurs).toEqual([]);
+});
+
+test('micro-activités : Échap referme l’activité et rend le focus à son bouton ; le minuteur de pause n’est pas touché', async ({ page }) => {
+  await versPause(page);
+  await page.click('[data-activite="encre"]');
+  await toile(page, 'encre').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pz-panneau-encre')).toBeHidden();
+  await expect(page.locator('[data-activite="encre"]')).toBeFocused();
+  await page.clock.runFor(2 * MIN);
+  await expect(page.locator('#pz-temps')).toHaveText('08:00');
+  const st = await etatStocke(page);
+  expect([st.etat.phase, st.etat.totalMs]).toEqual(['brk', 10 * MIN]);
+});
+
+test('micro-activités au clavier : flèches pour tracer ou viser, Entrée pour une goutte', async ({ page }) => {
+  await versPause(page);
+  for (const cl of ['sable', 'enso']) {
+    await page.click(`[data-activite="${cl}"]`);
+    await toile(page, cl).focus();
+    const avant = await empreinte(page, cl);
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+    expect(await empreinte(page, cl), cl).not.toBe(avant);
+  }
+  await page.click('[data-activite="encre"]');
+  await toile(page, 'encre').focus();
+  const e0 = await empreinte(page, 'encre');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(4000);
+  expect(await empreinte(page, 'encre')).not.toBe(e0);
+  await page.click('[data-activite="lucioles"]');
+  await toile(page, 'lucioles').focus();
+  const l0 = await empreinte(page, 'lucioles');
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(1000);
+  expect(await empreinte(page, 'lucioles')).not.toBe(l0);
+});
+
+test('micro-activités au toucher : un appui sur la feuille laisse une goutte', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, 'appareil sans écran tactile');
+  await versPause(page);
+  await page.click('[data-activite="encre"]');
+  const avant = await empreinte(page, 'encre');
+  const b = await boite(page, 'encre');
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await page.clock.runFor(4000);
+  expect(await empreinte(page, 'encre')).not.toBe(avant);
+});
+
+test('micro-activités : l’animation est suspendue quand l’onglet est masqué, reprise au retour', async ({ page }) => {
+  await versPause(page);
+  await page.click('[data-activite="lucioles"]');
+  await page.clock.runFor(500);
+  const a = await empreinte(page, 'lucioles');
+  await page.clock.runFor(1000);
+  expect(await empreinte(page, 'lucioles'), 'les lucioles bougent').not.toBe(a);
+  await cacherOnglet(page, true);
+  await page.clock.runFor(100);
+  const c = await empreinte(page, 'lucioles');
+  await page.clock.runFor(2000);
+  expect(await empreinte(page, 'lucioles'), 'rien ne bouge onglet masqué').toBe(c);
+  await cacherOnglet(page, false);
+  await page.clock.runFor(1000);
+  expect(await empreinte(page, 'lucioles'), 'reprise au retour').not.toBe(c);
+});
+
+test('micro-activités sans mouvement : les lucioles ne tournent pas, la goutte est posée d’emblée', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await versPause(page);
+  await page.click('[data-activite="lucioles"]');
+  const a = await empreinte(page, 'lucioles');
+  await page.clock.runFor(3000);
+  expect(await empreinte(page, 'lucioles')).toBe(a);
+  await page.click('[data-activite="encre"]');
+  const b = await boite(page, 'encre');
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  const posee = await empreinte(page, 'encre');
+  await page.clock.runFor(4000);
+  expect(await empreinte(page, 'encre'), 'aucune animation après le geste').toBe(posee);
+});
+
+test('micro-activités : la fin de la pause referme l’activité sans rien imposer ; « Reprendre l’étude » lance le bloc suivant', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await versPause(page, 1);
+  await page.click('[data-activite="lucioles"]');
+  await toile(page, 'lucioles').focus();
+  await page.clock.runFor(MIN + 1500);
+  await expect(page.locator('#pz-statut')).toContainText('Pause terminée');
+  await expect(page.locator('#pz-panneau-lucioles')).toBeHidden();
+  await expect(page.locator('[data-activite="lucioles"]')).toBeFocused();
+  await expect(page).toHaveURL(/#\/pause$/);
+  // rouvrir une scène après la fin reste possible et sans effet sur le minuteur
+  await page.click('[data-activite="sable"]');
+  await glisser(page, 'sable');
+  await expect(page.locator('#pz-temps')).toHaveText('00:00');
+  await page.click('#pz-reprendre');
+  await expect(page).toHaveURL(/#\/reglages$/);
+  const st = await etatStocke(page);
+  expect([st.etat.phase, st.etat.totalMs]).toEqual(['work', 5 * MIN]);
+  expect(erreurs).toEqual([]);
+});
+
+test('micro-activités : « Reprendre l’étude » en pleine activité arrête tout et rend la main au minuteur', async ({ page }) => {
+  await versPause(page);
+  await page.click('[data-activite="encre"]');
+  const b = await boite(page, 'encre');
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await page.click('#pz-reprendre');
+  await expect(page).toHaveURL(/#\/reglages$/);
+  await expect(page.locator('#pz-toile-encre')).toHaveCount(0);
+  const st = await etatStocke(page);
+  expect([st.etat.phase, st.etat.totalMs, st.etat.pauseMin]).toEqual(['work', 5 * MIN, 10]);
+  await page.clock.runFor(5 * MIN + 500); // aucune minuterie résiduelle ne casse la suite
+  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await expect(page.locator('#foc-phase')).toContainText('Bloc terminé');
+});
+
+test('micro-activités : 360 px sans défilement horizontal, axe sans violation, pour chaque scène', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await versPause(page);
+  for (const cl of JEUX) {
+    await page.click(`[data-activite="${cl}"]`);
+    await expect(toile(page, cl)).toBeVisible();
+    const b = await boite(page, cl);
+    expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(360);
+    expect(await sansDefilementHorizontal(page), cl).toBe(true);
+    expect(await axeLibre(page), cl).toEqual([]);
+  }
+  expect(erreurs).toEqual([]);
+});
