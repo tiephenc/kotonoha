@@ -15,6 +15,11 @@ import { migrerV1, retourArriere, etatDuMagasin, ARCHIVE_PREFIX } from '../../sr
 import { verifierPlafondM3, lireExportV1 } from '../../src/core/migration-v1.js';
 import { validate } from '../../src/core/ops.js';
 import { genererExportV1, texteExport, catalogueDe, CAS } from '../../tests/lib/v1-synthetique.mjs';
+import { CAS_PH5, bloquesDeTest, NB_GUID_ANKI } from '../../tests/lib/v1-synthetique-ph5.mjs';
+
+/** Les 1 890 identifiants bloqués (manifeste vérifié par son empreinte, lu en lecture seule). */
+export const BLOQUES = await bloquesDeTest();
+const IB = CAS_PH5.identifiantsBloques(BLOQUES);
 
 const T0 = 1_794_000_000_000;
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -39,6 +44,15 @@ export const JEUX = [
   ['etats-limites', 'états limites : infini, négatif, NaN, dates futures ou nulles', () => CAS.etatsLimites(), { texte: (e) => texteExport(e).replaceAll('"__INF__"', '1e999') }],
   ['sm2-extremes', 'grille SM-2 extrême : 400 combinaisons facilité × intervalle × répétitions × échéance', () => CAS.sm2Extremes()],
   ['tres-grosse-base', 'très grosse base : 30 000 cartes SM-2, 10 000 Core, 8 000 Anki, 2 000 kanji, 50 000 lignes de journal', () => CAS.grosseBase()],
+  ['sauvegarde-partielle', 'sauvegarde partielle : seulement v, units et srs', () => null, { texte: () => CAS_PH5.partielle(), niveau: 'compatible' }],
+  ['marque-octets-bom', 'export précédé d’une marque d’ordre des octets (U+FEFF)', () => null, { texte: () => CAS_PH5.bom(), niveau: 'reserves' }],
+  ['cles-speciales', 'clés __proto__, toString, constructor, hasOwnProperty et clé vide', () => null, { texte: () => CAS_PH5.clesSpeciales(), niveau: 'reserves' }],
+  ['elements-mal-formes', 'éléments null, texte ou tableau à la place d’objets', () => null, { texte: () => CAS_PH5.elementsMalFormes(), niveau: 'reserves' }],
+  ['identifiants-bloques', '25 identifiants bloqués (1 890) présents dans cinq sections de l’export', () => null, { texte: () => IB.texte, niveau: 'compatible', bloquesPoses: IB.poses }],
+  ['guid-anki-11041', '11 041 identifiants Anki distincts (7 041 nid + 2 000 GUID de kanji dans srs, 2 000 nid dans core.c)', () => null, { texte: () => CAS_PH5.guidAnki(), niveau: 'compatible', identifiantsAnki: NB_GUID_ANKI }],
+  ['refus-tronquee', 'fichier tronqué : refus attendu', () => null, { refus: 'illisible', texte: () => CAS_PH5.tronquee() }],
+  ['refus-srs-tableau', 'srs est un tableau : refus attendu', () => null, { refus: 'non-reconnu', texte: () => CAS_PH5.srsTableau() }],
+  ['refus-trop-profond', 'imbrication sur 5 000 niveaux : refus attendu', () => null, { refus: 'trop-profond', texte: () => CAS_PH5.tropProfond() }],
   ['refus-version-future', 'version V1 plus récente : refus attendu', () => CAS.versionFuture(), { refus: 'version-future' }],
   ['refus-non-kotonoha', 'fichier qui n’est pas une sauvegarde Kotonoha : refus attendu', () => CAS.nonKotonoha(), { refus: 'non-reconnu' }],
   ['refus-illisible', 'fichier qui n’est pas du JSON : refus attendu', () => null, { refus: 'illisible', texte: () => '{ ceci n’est pas du JSON' }],
@@ -80,18 +94,29 @@ export async function executerJeu([nom, description, fabrique, opt = {}]) {
     verif('refus-en-ecriture-sans-effet', !w.ok && w.code === opt.refus && JSON.stringify(await etatDuMagasin(store)) === JSON.stringify(avant), w.code);
     return r;
   }
-  const cat = catalogueDe(JSON.parse(texte).state ?? JSON.parse(texte));
-  const { ids, guids } = identifiantsV1(texte);
+  const json = JSON.parse(texte.replace(/^﻿/, '')), cat = catalogueDe(json.state ?? json);
+  const { ids, guids } = identifiantsV1(texte.replace(/^﻿/, ''));
   r.v1 = { identifiants: ids.length, kanjiGuid: guids.length };
 
   const t1 = performance.now();
-  const b = await migrerV1({ entree: texte, catalogue: cat });
+  const b = await migrerV1({ entree: texte, catalogue: cat, bloques: BLOQUES });
   r.dureeBlancMs = ms(performance.now() - t1);
   verif('a-blanc-reussi', b.ok, b.message);
   if (!b.ok) return r;
   const R = b.rapport, v = R.volumes;
   r.volumes = { avant: v.avant, operations: v.apres.operations, operationsParType: v.apres.operationsParType, alias: v.apres.alias, aliasRattaches: v.apres.aliasRattaches, aliasNonRattaches: v.apres.aliasNonRattaches, inventaire: v.apres.inventaire, parStatut: v.apres.parStatut, nonRattaches: R.nonRattaches.length, avertissements: R.avertissements.length };
   r.empreintes = R.empreintes;
+  // Contrôle de compatibilité préalable et bilan d'intégrité (core/migration-v1-controle).
+  r.compat = { niveau: b.controle.niveau, constats: [...new Set(b.controle.constats.map((c) => c.code))].sort(), stats: b.controle.stats };
+  if (opt.niveau) verif('compatibilite-niveau-attendu', b.controle.niveau === opt.niveau, `${b.controle.niveau} (attendu ${opt.niveau})`);
+  verif('bilan-integrite-a-blanc', b.integrite.ok, Object.entries(b.integrite.controles).filter(([, c]) => !c.ok).map(([k]) => k).join(', '));
+  if (opt.bloquesPoses) {
+    const trouves = new Set(b.controle.stats.bloquesPresents);
+    verif('bloques-presents-detectes', opt.bloquesPoses.every((x) => trouves.has(x)) && trouves.size === opt.bloquesPoses.length, `${trouves.size}/${opt.bloquesPoses.length}`);
+    const archive = (await lireExportV1(texte)).brut;
+    verif('bloques-presents-dans-archive-brute', opt.bloquesPoses.every((x) => archive.includes(JSON.stringify(x).slice(1, -1)) || archive.includes(x)));
+  }
+  if (opt.identifiantsAnki) verif('identifiants-anki-comptes', b.controle.stats.nidAnki + b.controle.stats.guidKanji === opt.identifiantsAnki, `${b.controle.stats.nidAnki} nid + ${b.controle.stats.guidKanji} GUID`);
   verif('a-blanc-aucune-ecriture', JSON.stringify(R.ecritures) === JSON.stringify({ operations: 0, alias: 0, archive: 0, inventaire: 0 }));
   verif('inventaire-complet', v.controle.elementsAttendus === v.controle.elementsInventories, `${v.controle.elementsInventories}/${v.controle.elementsAttendus}`);
   verif('operations-valides', b.ops.every((o) => validate(o).length === 0));
@@ -111,10 +136,11 @@ export async function executerJeu([nom, description, fabrique, opt = {}]) {
   // Écriture dans un magasin de test déjà garni de données V2, puis retour arrière.
   const store = await baseV2(), avant = await etatDuMagasin(store);
   const t2 = performance.now();
-  const w = await migrerV1({ entree: texte, catalogue: cat, mode: 'ecriture', store, now: () => T0 + 1e6 });
+  const w = await migrerV1({ entree: texte, catalogue: cat, mode: 'ecriture', store, now: () => T0 + 1e6, bloques: BLOQUES });
   r.dureeEcritureMs = ms(performance.now() - t2);
   verif('ecriture-reussie', w.ok, w.message);
   if (!w.ok) return r;
+  verif('bilan-integrite-apres-ecriture', w.integrite.ok, Object.entries(w.integrite.controles).filter(([, c]) => !c.ok).map(([k]) => k).join(', '));
   const apres = await etatDuMagasin(store);
   r.base = { avant: { operations: avant.n, objets: avant.nObjs, alias: avant.nAlias }, apres: { operations: apres.n, objets: apres.nObjs, alias: apres.nAlias }, ecritures: w.rapport.ecritures };
   verif('comptes-apres', apres.n === avant.n + b.ops.length && apres.nObjs === avant.nObjs && apres.nAlias === avant.nAlias + b.alias.length, `${apres.n} = ${avant.n} + ${b.ops.length}`);

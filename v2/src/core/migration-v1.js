@@ -60,12 +60,14 @@ export async function lireExportV1(entree) {
   const base = { brut, octets: octets(brut), sha256: await sha256(brut) };
   const refus = (code, message) => ({ ok: false, code, message, ...base });
   let o;
-  try { o = JSON.parse(brut); } catch { return refus('illisible', 'Fichier illisible : ce n’est pas du JSON.'); }
+  const bom = brut.charCodeAt(0) === 0xFEFF;   // un éditeur de Windows peut avoir ajouté une marque d'ordre des octets : tolérée pour la lecture, l'archive garde le texte exact
+  try { o = JSON.parse(bom ? brut.slice(1) : brut); } catch { return refus('illisible', 'Fichier illisible : ce n’est pas du JSON.'); }
   const enveloppe = !!o && o.app === 'kotonoha';
   const state = enveloppe ? o.state : o;
   if (!objet(state) || !objet(state.units) || !objet(state.srs) || typeof state.v !== 'number' || !(state.v >= 1)) return refus('non-reconnu', 'Fichier non reconnu : il manque la progression Kotonoha (units, srs, v).');
   if (state.v > VERSION_V1_MAX) return refus('version-future', `Version V1 ${state.v} plus récente que celle que cet outil connaît (${VERSION_V1_MAX}) : conversion refusée ; le fichier n’est pas modifié et rien n’est écrit.`);
   const avertissements = [];
+  if (bom) avertissements.push({ code: 'bom-ignore', detail: 'U+FEFF en tête du fichier' });
   if (enveloppe && o.format !== 2) avertissements.push({ code: 'format-inattendu', detail: String(o.format) });
   let plus = null;
   if (enveloppe && o.plus !== undefined) { if (objet(o.plus)) plus = o.plus; else avertissements.push({ code: 'plus-invalide', detail: typeof o.plus }); }
@@ -95,7 +97,7 @@ const ETAPES = { 1: [1, 3, 4], 2: [3, 4], 3: [4] };
  * rendue dans `collisions` (la V1, elle, en écraserait une en silence).
  */
 function renommer(table, v, etapes) {
-  const sortie = {}, origine = {}, collisions = [];
+  const sortie = Object.create(null), origine = Object.create(null), collisions = [];   // prototype nul : les clés « __proto__ », « toString », « constructor » d’un export sont des clés comme les autres
   for (const k of Object.keys(table).sort()) {
     let n = k; for (const e of ETAPES[v] || []) if (etapes[e]) n = etapes[e](n);
     if (Object.prototype.hasOwnProperty.call(sortie, n)) { collisions.push({ cle: k, vers: n }); continue; }
