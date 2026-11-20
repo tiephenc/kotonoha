@@ -140,3 +140,67 @@ export function blobVirtuel(parties) {
   const vue = (a, b) => ({ size: b - a, slice: (x = 0, y = b - a) => vue(a + x, a + Math.min(y, b - a)), arrayBuffer: async () => lire(a, b).buffer, stream: () => new Blob([lire(a, b)]).stream() });
   return vue(0, size);
 }
+
+// ——— Collection Anki COMPLÈTE synthétique (import réel) : modèles, gabarits, paquets, cartes planifiées, historique ———
+
+const varint = (n) => { const o = []; do { let b = n & 0x7f; n = Math.floor(n / 128); if (n) b |= 0x80; o.push(b); } while (n); return o; };
+/** Configuration protobuf d'un gabarit (schéma 18) : champ 1 = recto, champ 2 = verso. */
+export function protoGabarit(recto, verso) {
+  const r = Buffer.from(recto), v = Buffer.from(verso);
+  return Buffer.from([0x0a, ...varint(r.length), ...r, 0x12, ...varint(v.length), ...v]);
+}
+
+/**
+ * Collection Anki synthétique. `notes` : `{id, guid, mid, champs[], tags?}` ; `cartes` : `{id, nid, did, ord, type, queue, due, ivl, factor, reps, lapses, mod?, data?}` ;
+ * `revlog` : `{id, cid, ease, ivl, lastIvl, factor, time, type}` ; `modeles` : `{id, nom, champs[], gabarits: [{nom, recto, verso}]}` ; `paquets` : `{id, nom}`.
+ * Schéma 18 (tables notetypes, fields, templates, decks) ou 11 (JSON dans `col.models` et `col.decks`).
+ */
+export function collectionAnki(SQL, { ver = 18, crt = 1669777200, notes, cartes, revlog = [], modeles, paquets }) {
+  const db = new SQL.Database();
+  db.run(`CREATE TABLE col (id integer primary key, crt integer not null, mod integer not null, scm integer, ver integer not null, dty integer, usn integer, ls integer, conf text, models text, decks text, dconf text, tags text);
+    CREATE TABLE notes (id integer primary key, guid text not null, mid integer not null, mod integer not null, usn integer not null, tags text not null, flds text not null, sfld integer, csum integer, flags integer, data text);
+    CREATE TABLE cards (id integer primary key, nid integer not null, did integer not null, ord integer not null, mod integer not null, usn integer, type integer not null, queue integer not null, due integer not null, ivl integer not null, factor integer not null, reps integer not null, lapses integer not null, left integer not null, odue integer not null, odid integer not null, flags integer not null, data text not null);
+    CREATE TABLE revlog (id integer primary key, cid integer not null, usn integer, ease integer not null, ivl integer not null, lastIvl integer not null, factor integer not null, time integer not null, type integer not null);`);
+  const models = ver >= 15 ? '' : JSON.stringify(Object.fromEntries(modeles.map((m) => [m.id, { id: m.id, name: m.nom, flds: m.champs.map((n, i) => ({ name: n, ord: i })), tmpls: m.gabarits.map((g, i) => ({ name: g.nom, ord: i, qfmt: g.recto, afmt: g.verso })) }])));
+  const decks = ver >= 15 ? '' : JSON.stringify(Object.fromEntries(paquets.map((p) => [p.id, { id: p.id, name: p.nom }])));
+  db.run('INSERT INTO col VALUES (1, ?, ?, 0, ?, 0, 0, 0, \'{}\', ?, ?, \'{}\', \'{}\')', [crt, 1794743142779, ver, models, decks]);
+  if (ver >= 15) {
+    db.run('CREATE TABLE notetypes (id integer primary key, name text not null, mtime_secs integer, usn integer, config blob); CREATE TABLE fields (ntid integer, ord integer, name text, config blob); CREATE TABLE templates (ntid integer, ord integer, name text, mtime_secs integer, usn integer, config blob); CREATE TABLE decks (id integer primary key, name text not null, mtime_secs integer, usn integer, common blob, kind blob);');
+    for (const m of modeles) {
+      db.run('INSERT INTO notetypes VALUES (?, ?, 0, 0, x\'\')', [m.id, m.nom]);
+      m.champs.forEach((n, i) => db.run('INSERT INTO fields VALUES (?, ?, ?, x\'\')', [m.id, i, n]));
+      m.gabarits.forEach((g, i) => db.run('INSERT INTO templates VALUES (?, ?, ?, 0, 0, ?)', [m.id, i, g.nom, protoGabarit(g.recto, g.verso)]));
+    }
+    for (const p of paquets) db.run('INSERT INTO decks VALUES (?, ?, 0, 0, x\'\', x\'\')', [p.id, p.nom.split('::').join('\x1f')]);
+  }
+  for (const n of notes) db.run('INSERT INTO notes VALUES (?, ?, ?, ?, 0, ?, ?, 0, 0, 0, \'\')', [n.id, n.guid, n.mid, n.mod ?? 1790000000, n.tags ?? '', n.champs.join('\x1f')]);
+  for (const c of cartes) db.run('INSERT INTO cards VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, 0, 0, 0, 0, ?)', [c.id, c.nid, c.did, c.ord ?? 0, c.mod ?? 1790000000, c.type ?? 0, c.queue ?? 0, c.due ?? 0, c.ivl ?? 0, c.factor ?? 0, c.reps ?? 0, c.lapses ?? 0, c.data ?? '{}']);
+  for (const r of revlog) db.run('INSERT INTO revlog VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)', [r.id, r.cid, r.ease, r.ivl ?? 0, r.lastIvl ?? 0, r.factor ?? 0, r.time ?? 5000, r.type ?? 1]);
+  const out = db.export(); db.close(); return out;
+}
+
+/**
+ * Jeu « vocabulaire et kanji » prêt à importer : un modèle Recto/Verso, un paquet, `n` notes d'une carte. Les cartes 0 à 2 sont en
+ * révision (dont une due aujourd'hui), la 3 en apprentissage, la 4 suspendue, les autres nouvelles. Les deux premières notes reprennent
+ * des mots du vocabulaire de la leçon 1 (起きる おきる, 寝る ねる) et la troisième un kanji (起) : correspondances fiables.
+ * @param {{n?: number, base?: number, maintenant?: number, crt?: number, prefixe?: string, nomPaquet?: string}} [o]
+ */
+export function jeuEtude({ n = 12, base = 1780000000000, maintenant = Date.now(), crt = 1669777200, prefixe = 'kx', nomPaquet = 'Essai::Vocabulaire' } = {}) {
+  const mid = 1663748808451, did = 1780928975152;
+  const jour = Math.floor((maintenant / 1000 - crt) / 86400); // jour Anki courant (relatif à crt)
+  const champs = (i) => i === 0 ? ['se lever', '起きる', 'おきる'] : i === 1 ? ['dormir', '寝る', 'ねる'] : i === 2 ? ['se lever (kanji)', '起 (おきる)', ''] : [`sens ${i}`, `語${i}`, `ご${i}`];
+  const notes = [], cartes = [], revlog = [];
+  for (let i = 0; i < n; i++) {
+    const nid = base + i * 10, cid = nid + 1;
+    notes.push({ id: nid, guid: `${prefixe}-${i}`, mid, champs: champs(i) });
+    const c = { id: cid, nid, did, ord: 0 };
+    if (i <= 2) Object.assign(c, { type: 2, queue: 2, ivl: i === 0 ? 30 : 4, factor: 2500, reps: 3, due: i === 1 ? jour : jour + 10 });
+    else if (i === 3) Object.assign(c, { type: 1, queue: 1, due: Math.floor(maintenant / 1000) - 60, reps: 1 });
+    else if (i === 4) Object.assign(c, { type: 2, queue: -1, ivl: 8, factor: 2300, reps: 2, due: jour + 3 });
+    else Object.assign(c, { type: 0, queue: 0, due: i });
+    cartes.push(c);
+    if (i <= 2) for (let k = 0; k < 3; k++) revlog.push({ id: maintenant - (40 - k * 10) * 864e5 + i * 1000, cid, ease: 3, ivl: 1 + k, type: k ? 1 : 0 });
+  }
+  const modeles = [{ id: mid, nom: 'Basique', champs: ['Recto', 'Verso', 'Champ 3'], gabarits: [{ nom: 'Carte 1', recto: '{{Recto}}', verso: '{{FrontSide}}<hr id=answer>{{Verso}}<br>{{Champ 3}}' }] }];
+  return { notes, cartes, revlog, modeles, paquets: [{ id: 1, nom: 'Default' }, { id: did, nom: nomPaquet }], crt };
+}

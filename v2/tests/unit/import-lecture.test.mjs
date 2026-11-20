@@ -49,7 +49,7 @@ test('un Worker NEUF par import, terminé après réussite et après échec', T,
   assert.deepEqual(await importerPaquet(blob(), { creerWorker: f.creerWorker }), { notes: 3 });
   assert.equal(f.crees.length, 2); assert.notEqual(f.crees[0], f.crees[1]);
   assert.deepEqual(f.crees.map((w) => w.termine), [1, 1]); assert.deepEqual(vus, [5]);
-  assert.match(f.crees[0].url, /import-worker\.js$/); assert.deepEqual(Object.keys(f.crees[0].recu), ['file', 'p1', 'p2']);
+  assert.match(f.crees[0].url, /import-worker\.js$/); assert.deepEqual(Object.keys(f.crees[0].recu), ['file', 'p1', 'p2', 'mode']); assert.equal(f.crees[0].recu.mode, 'resume'); // mode par défaut : résumé seul
   const g = fabrique((w) => w.onmessage({ data: { type: 'fin', ok: false, etape: 'import', code: 'base-invalide', message: 'x' } }));
   await assert.rejects(importerPaquet(blob(), { creerWorker: g.creerWorker }), (e) => e instanceof ImportAnkiError && e.code === 'base-invalide' && e.etape === 'import');
   assert.equal(g.crees[0].termine, 1);
