@@ -1,7 +1,7 @@
 // KOTONOHA 2 · écran de diagnostic de PH-1 (10 §3.2 : « un écran de diagnostic de développement »).
 // Affiche l'état réel de la base locale et exerce les commandes. Aucun innerHTML : texte seulement.
 import { openLocal } from '../app/open.js';
-import { backupJournal, verifyBackup, planRestore, applyRestore } from '../infra/backup.js';
+import { backupJournal, verifyBackup, planRestore, applyRestore, BACKUP_MAX_BYTES } from '../infra/backup.js';
 import { requestPersist, storageState } from '../infra/storage.js';
 import { listV2Databases } from '../infra/store-idb.js';
 
@@ -60,6 +60,7 @@ async function start() {
   $('b-persist').onclick = guard(async () => { const r = await requestPersist(); say(r === null ? 'Non disponible dans ce navigateur.' : r ? 'Stockage persistant accordé.' : 'Stockage persistant refusé par le navigateur.'); });
   $('f-restaurer').onchange = guard(async () => {
     const f = $('f-restaurer').files[0]; $('f-restaurer').value = ''; if (!f) return;
+    if (f.size > BACKUP_MAX_BYTES) { say(`Sauvegarde refusée : fichier de plus de ${BACKUP_MAX_BYTES / 1e6} Mo, non lu. Rien n’a été modifié.`); return; }
     const v = await verifyBackup(await f.text());
     if (!v.ok) { say(`Sauvegarde refusée : ${v.errors.join(' ; ')}. Rien n’a été modifié.`); return; }
     plan = await planRestore(j, v.backup);

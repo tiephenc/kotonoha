@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { interrupteur, bouton, note } from './composants-app.js';
 import { reglerPref, lirePref } from '../../app/etude.js';
-import { backupJournal, verifyBackup, planRestore, applyRestore } from '../../infra/backup.js';
+import { backupJournal, verifyBackup, planRestore, applyRestore, BACKUP_MAX_BYTES } from '../../infra/backup.js';
 import { voixJaponaise, surVoix } from './voix.js';
 
 const NB = ' ';
@@ -47,6 +47,7 @@ export function vueReglages(ctx) {
   fichier.addEventListener('change', async () => {
     const f = fichier.files[0]; fichier.value = ''; if (!f) return;
     sauvegarde.textContent = '';
+    if (f.size > BACKUP_MAX_BYTES) { ctx.signaler(`Sauvegarde refusée${NB}: fichier de plus de ${BACKUP_MAX_BYTES / 1e6} Mo, non lu. Rien n’a été modifié.`); return; } // taille contrôlée AVANT la lecture
     try {
       const v = await verifyBackup(await f.text());
       if (!v.ok) { ctx.signaler(`Sauvegarde refusée${NB}: ${v.errors.join(' ; ')}. Rien n’a été modifié.`); return; }

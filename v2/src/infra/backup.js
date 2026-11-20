@@ -8,6 +8,8 @@ import { objectValid } from '../core/objects.js';
 
 export const BACKUP_FORMAT = 'kotonoha2-sauvegarde';
 export const BACKUP_VERSION = 1;
+/** Taille maximale d'un fichier de sauvegarde accepté en lecture, en octets décimaux [Hyp] : contrôlée AVANT toute lecture du fichier. */
+export const BACKUP_MAX_BYTES = 100_000_000;
 
 const sortObjs = (objs) => [...objs].sort((a, b) => (a.id < b.id ? -1 : 1));
 
@@ -43,7 +45,13 @@ export const serialize = (b) => JSON.stringify(b, null, 1);
  */
 export async function verifyBackup(input) {
   let b;
+  if (typeof input === 'string' && input.length > BACKUP_MAX_BYTES) return { ok: false, errors: [`fichier trop volumineux (plus de ${BACKUP_MAX_BYTES / 1e6} Mo)`], code: 'trop-gros' };
   try { b = typeof input === 'string' ? JSON.parse(input) : input; } catch { return { ok: false, errors: ['fichier illisible'], code: 'illisible' }; }
+  // Un fichier fabriqué (éléments nuls, imbrication démesurée) ne doit jamais lever d'exception : refus net, rien n'est écrit.
+  try { return await verifyParsed(b); } catch { return { ok: false, errors: ['structure invalide'], code: 'format' }; }
+}
+
+async function verifyParsed(b) {
   const errors = [];
   const h = b?.header;
   if (!h || h.format !== BACKUP_FORMAT) return { ok: false, errors: ['pas une sauvegarde KOTONOHA 2'], code: 'format' };
