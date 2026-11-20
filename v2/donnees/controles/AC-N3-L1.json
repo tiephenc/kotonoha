@@ -11,13 +11,13 @@
   "AC-4": "deux passes à l’aveugle (options mélangées), 55 items : 53 accords ; 56#1 (erreur de la passe A) et 60#0 (« 減り一方だ » agrammatical, clé つつある vérifiée) examinés, clés justes"
  },
  "bilan": {
-  "conforme": 222,
-  "erreur": 3,
-  "incertain": 10,
-  "tauxIncertain": 4.26,
-  "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  "conforme": 233,
+  "erreur": 0,
+  "incertain": 2,
+  "tauxIncertain": 0.85,
+  "statut": "sous le plafond de 2 %, aucune erreur restante"
  },
- "avertissement": "Lot BLOQUÉ, surcouche non servie (absente de LOTS_CONTROLES). Contrôle par IA, aucune relecture humaine. Les passes ont lu un extrait où des lignes d’exemples identiques aux exemples des points de grammaire étaient abrégées par l’outil de lecture ; ces exemples ont été relus via leur point de grammaire.",
+ "avertissement": "Contrôle par IA, aucune relecture humaine. Bloqué le 19/11/2026 (4,26 % d’incertains, 3 erreurs) ; corrections C-0008 à C-0020, puis C-0059 à C-0061, recontrôlées le 20/11/2026 : 0 erreur, 2 incertains (慌, 甥 : niveau, dépend de D-55). Servi depuis le 20/11/2026. Les passes initiales ont lu un extrait où des lignes d’exemples identiques aux exemples des points de grammaire étaient abrégées ; ces exemples ont été relus via leur point de grammaire.",
  "elements": {
   "v1:grammaire:g56-1": {
    "resultat": "conforme",
@@ -140,7 +140,7 @@
    ]
   },
   "v1:grammaire:g56-4": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -148,7 +148,11 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : forme attribuant 中{じゅう} à « d’ici la fin » alors que 今週中 se lit ちゅう ; la lecture dépend du mot (JMdict, consulté le 2026-11-19). AC-3 : même constat."
+   "note": "AC-2 : forme attribuant 中{じゅう} à « d’ici la fin » alors que 今週中 se lit ちゅう ; la lecture dépend du mot (JMdict, consulté le 2026-11-19). AC-3 : même constat. Recontrôle du 20/11/2026 : C-0008 complétée par C-0059 (今日中 きょうじゅう = d’ici la fin de la journée), jugée conforme ; 今週中 こんしゅうちゅう vérifié sur l’API Jisho (JMdict) le 20/11/2026.",
+   "apresCorrection": [
+    "C-0008",
+    "C-0059"
+   ]
   },
   "v1:exemple:g56-4#0": {
    "resultat": "conforme",
@@ -181,7 +185,7 @@
    ]
   },
   "v1:unite:56#nuance": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -189,10 +193,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2, AC-3 : « on dit 若いうちに et non 若い間に » trop prescriptif ; 若い間に est possible, うちに seulement préféré."
+   "note": "AC-1, AC-2, AC-3 : « on dit 若いうちに et non 若い間に » trop prescriptif ; 若い間に est possible, うちに seulement préféré. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0009"
+   ]
   },
   "v1:unite:56#prod0": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -200,7 +207,11 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : 新鮮 peu naturel pour un gâteau (おいしいうちに)."
+   "note": "AC-2 : 新鮮 peu naturel pour un gâteau (おいしいうちに). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0011",
+    "C-0012"
+   ]
   },
   "v1:unite:56#prod1": {
    "resultat": "conforme",
@@ -453,7 +464,7 @@
    ]
   },
   "v1:quiz:56#4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -461,7 +472,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : 暗くならない間に acceptable, seconde bonne réponse possible."
+   "note": "AC-3 : 暗くならない間に acceptable, seconde bonne réponse possible. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0017"
+   ]
   },
   "v1:quiz:56#5": {
    "resultat": "conforme",
@@ -534,7 +548,7 @@
    ]
   },
   "v1:grammaire:g57-2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -542,7 +556,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : forme sans adj. い alors que l’exemple 3 l’emploie."
+   "note": "AC-2 : forme sans adj. い alors que l’exemple 3 l’emploie. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0013"
+   ]
   },
   "v1:exemple:g57-2#0": {
    "resultat": "conforme",
@@ -1397,7 +1414,7 @@
    ]
   },
   "v1:quiz:58#4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1405,7 +1422,11 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2, AC-3, AC-4 (passe A hésitante) : l’option 際 est grammaticalement possible."
+   "note": "AC-2, AC-3, AC-4 (passe A hésitante) : l’option 際 est grammaticalement possible. Recontrôle du 20/11/2026 : C-0014, puis C-0061 (間 remplacé par ながら, la passe à l’aveugle ayant jugé 「会う間に」 possible) ; seconde passe à l’aveugle sur la version finale : clé retrouvée.",
+   "apresCorrection": [
+    "C-0014",
+    "C-0061"
+   ]
   },
   "v1:quiz:58#5": {
    "resultat": "conforme",
@@ -1428,7 +1449,7 @@
    ]
   },
   "v1:ecoute:58": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1436,7 +1457,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2, AC-3 : 「帰る際に」 dans une conversation entre amis contredit la nuance de la leçon (際 soutenu) ; 帰ったら attendu."
+   "note": "AC-1, AC-2, AC-3 : 「帰る際に」 dans une conversation entre amis contredit la nuance de la leçon (際 soutenu) ; 帰ったら attendu. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0010"
+   ]
   },
   "v1:grammaire:g59-1": {
    "resultat": "conforme",
@@ -1559,7 +1583,7 @@
    ]
   },
   "v1:grammaire:g59-4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1567,10 +1591,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : 以降 inclut le repère, non dit ; AC-3 : forme « Vて＋以降 » non illustrée."
+   "note": "AC-2 : 以降 inclut le repère, non dit ; AC-3 : forme « Vて＋以降 » non illustrée. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0015"
+   ]
   },
   "v1:exemple:g59-4#0": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1578,7 +1605,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : traduction « Après 18 h… souvent saturées » infidèle (à partir de 18 h, difficile d’obtenir la ligne)."
+   "note": "AC-2 : traduction « Après 18 h… souvent saturées » infidèle (à partir de 18 h, difficile d’obtenir la ligne). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0016"
+   ]
   },
   "v1:exemple:g59-4#1": {
    "resultat": "conforme",
@@ -1991,7 +2021,7 @@
    ]
   },
   "v1:grammaire:g60-3": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1999,7 +2029,11 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : deux sens mêlés (sur le point de / essayer de) ; renvoi à l’unité 107 exact selon AC-2."
+   "note": "AC-3 : deux sens mêlés (sur le point de / essayer de) ; renvoi à l’unité 107 exact selon AC-2. Recontrôle du 20/11/2026 : C-0018 jugée erronée par le contre-contrôle (contredisait 「家を出ようとしたとき」, quiz 60#5) ; corrigée par C-0060, jugée conforme.",
+   "apresCorrection": [
+    "C-0018",
+    "C-0060"
+   ]
   },
   "v1:exemple:g60-3#0": {
    "resultat": "conforme",
@@ -2312,7 +2346,7 @@
    ]
   },
   "v1:quiz:60#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -2320,7 +2354,11 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : le trou suivi de で teste 一方で et non le point enseigné 一方だ."
+   "note": "AC-3 : le trou suivi de で teste 一方で et non le point enseigné 一方だ. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0019",
+    "C-0020"
+   ]
   },
   "v1:quiz:60#2": {
    "resultat": "conforme",
@@ -2382,5 +2420,17 @@
     "AC-4"
    ]
   }
+ },
+ "recontrole": {
+  "date": "2026-11-20",
+  "avant": {
+   "conforme": 222,
+   "erreur": 3,
+   "incertain": 10,
+   "tauxIncertain": 4.26,
+   "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  },
+  "passes": "AC-2 (kotonoha-linguiste, contexte neuf, deux contre-contrôles des textes corrigés) ; AC-4 (passe à l’aveugle, Haiku, sur les quiz modifiés)",
+  "elementsRevus": 11
  }
 }

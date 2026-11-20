@@ -11,16 +11,16 @@
   "AC-4": "deux passes à l’aveugle (Haiku) par deux agents distincts, mélanges d’options à graines distinctes, 44 items : 44 accords dans chaque passe ; 65#4 jugé hésitant (ために) par la passe B"
  },
  "bilan": {
-  "conforme": 160,
-  "erreur": 4,
-  "incertain": 24,
-  "tauxIncertain": 12.77,
-  "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  "conforme": 183,
+  "erreur": 0,
+  "incertain": 5,
+  "tauxIncertain": 2.66,
+  "statut": "BLOQUÉ : 0 erreur(s), 2.66 % d'incertains (plafond 2 %, M2-03)"
  },
  "avertissement": "Contrôle par IA, aucune relecture humaine. La leçon 62 (bilan) n’a aucun élément propre. Verdicts avant correction ; corrections C-0021 à C-0041 et C-0063 proposées, à recontrôler.",
  "elements": {
   "v1:grammaire:g61-1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -28,7 +28,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : 先輩 rendu par « mon aîné »."
+   "note": "AC-1 : 先輩 rendu par « mon aîné ». Recontrôle du 20/11/2026 : son exemple 3 est corrigé (C-0025 sur v1:exemple:g61-1#2), jugé conforme."
   },
   "v1:exemple:g61-1#0": {
    "resultat": "conforme",
@@ -51,7 +51,7 @@
    ]
   },
   "v1:exemple:g61-1#2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -59,10 +59,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : 先輩 rendu par « mon aîné »."
+   "note": "AC-1 : 先輩 rendu par « mon aîné ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0025"
+   ]
   },
   "v1:grammaire:g61-2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -70,7 +73,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : forme sans adj. い alors que l’explication cite 「お忙しいところを」."
+   "note": "AC-1 : forme sans adj. い alors que l’explication cite 「お忙しいところを」. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0026"
+   ]
   },
   "v1:exemple:g61-2#0": {
    "resultat": "conforme",
@@ -103,7 +109,7 @@
    ]
   },
   "v1:grammaire:g61-3": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -111,7 +117,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : calque « le pain que tu as commencé » (exemple 2)."
+   "note": "AC-2 : calque « le pain que tu as commencé » (exemple 2). Recontrôle du 20/11/2026 : son exemple 2 est corrigé (v1:exemple:g61-3#1), jugé conforme."
   },
   "v1:exemple:g61-3#0": {
    "resultat": "conforme",
@@ -124,7 +130,7 @@
    ]
   },
   "v1:exemple:g61-3#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -132,7 +138,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : calque « le pain que tu as commencé »."
+   "note": "AC-2 : calque « le pain que tu as commencé ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0027"
+   ]
   },
   "v1:exemple:g61-3#2": {
    "resultat": "conforme",
@@ -145,7 +154,7 @@
    ]
   },
   "v1:grammaire:g61-4": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -153,10 +162,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : sens « seulement une fois » faux pour 〜たきり ; exemple 1 traduit « qu’une fois »."
+   "note": "AC-1, AC-2 : sens « seulement une fois » faux pour 〜たきり ; exemple 1 traduit « qu’une fois ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0021"
+   ]
   },
   "v1:exemple:g61-4#0": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -164,7 +176,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : « Je ne l’ai vu qu’une fois » ajoute un sens absent (pas de 一度)."
+   "note": "AC-1, AC-2 : « Je ne l’ai vu qu’une fois » ajoute un sens absent (pas de 一度). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0022"
+   ]
   },
   "v1:exemple:g61-4#1": {
    "resultat": "conforme",
@@ -187,7 +202,7 @@
    ]
   },
   "v1:unite:61#nuance": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -195,7 +210,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : « きり : action faite une fois » trompeur ; AC-1 : paire minimale absente."
+   "note": "AC-2 : « きり : action faite une fois » trompeur ; AC-1 : paire minimale absente. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0023"
+   ]
   },
   "v1:unite:61#prod0": {
    "resultat": "conforme",
@@ -268,7 +286,7 @@
    ]
   },
   "v1:vocab:61#5": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -276,7 +294,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2, AC-3 : 目撃 rendu par « témoigner » (faux sens : 証言)."
+   "note": "AC-1, AC-2, AC-3 : 目撃 rendu par « témoigner » (faux sens : 証言). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0024"
+   ]
   },
   "v1:vocab:61#6": {
    "resultat": "conforme",
@@ -440,7 +461,7 @@
    ]
   },
   "v1:quiz:61#2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -448,7 +469,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : distracteur 最中 peut-être non enseigné."
+   "note": "AC-3 : distracteur 最中 peut-être non enseigné. Recontrôle du 20/11/2026 : le doute d’AC-3 est levé : 最中 est enseigné en leçon 56 (g56-3), vérifié dans le catalogue."
   },
   "v1:quiz:61#3": {
    "resultat": "conforme",
@@ -471,7 +492,7 @@
    ]
   },
   "v1:quiz:61#5": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -479,7 +500,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : distracteur 最中 peut-être non enseigné."
+   "note": "AC-3 : distracteur 最中 peut-être non enseigné. Recontrôle du 20/11/2026 : le doute d’AC-3 est levé : 最中 est enseigné en leçon 56 (g56-3), vérifié dans le catalogue."
   },
   "v1:lecture:61": {
    "resultat": "conforme",
@@ -662,7 +683,7 @@
    ]
   },
   "v1:unite:63#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -670,7 +691,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-3 : sens « selon » de によって (testé en 63#4) absent ; pas de paire minimale."
+   "note": "AC-1, AC-3 : sens « selon » de によって (testé en 63#4) absent ; pas de paire minimale. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0028"
+   ]
   },
   "v1:unite:63#prod0": {
    "resultat": "conforme",
@@ -903,7 +927,7 @@
    ]
   },
   "v1:quiz:63#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -911,7 +935,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2, AC-3 : おかげで admissible par ironie (enseignée en g63-1)."
+   "note": "AC-2, AC-3 : おかげで admissible par ironie (enseignée en g63-1). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0029"
+   ]
   },
   "v1:quiz:63#2": {
    "resultat": "conforme",
@@ -944,7 +971,7 @@
    ]
   },
   "v1:quiz:63#5": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -952,7 +979,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : のおかげで admissible par ironie."
+   "note": "AC-3 : のおかげで admissible par ironie. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0030"
+   ]
   },
   "v1:lecture:63": {
    "resultat": "conforme",
@@ -975,7 +1005,7 @@
    ]
   },
   "v1:grammaire:g64-1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -983,10 +1013,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : exemple 3 (もん) hors sujet, registre non dit ; AC-2 : exemple 1 bancal."
+   "note": "AC-1 : exemple 3 (もん) hors sujet, registre non dit ; AC-2 : exemple 1 bancal. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0031"
+   ]
   },
   "v1:exemple:g64-1#0": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -994,7 +1027,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : phrase française bancale."
+   "note": "AC-2 : phrase française bancale. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0032"
+   ]
   },
   "v1:exemple:g64-1#1": {
    "resultat": "conforme",
@@ -1007,7 +1043,7 @@
    ]
   },
   "v1:exemple:g64-1#2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1015,7 +1051,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : もん, registre enfantin ou familier non dit."
+   "note": "AC-1 : もん, registre enfantin ou familier non dit. Recontrôle du 20/11/2026 : le registre de もん est désormais expliqué dans le point g64-1 (correction de son explication), jugée conforme."
   },
   "v1:grammaire:g64-2": {
    "resultat": "conforme",
@@ -1138,7 +1174,7 @@
    ]
   },
   "v1:unite:64#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1146,7 +1182,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : pas de paire せいか / せいで. Renvoi à くせに (unité 68) vérifié exact par AC-2."
+   "note": "AC-1 : pas de paire せいか / せいで. Renvoi à くせに (unité 68) vérifié exact par AC-2. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0033"
+   ]
   },
   "v1:unite:64#prod0": {
    "resultat": "conforme",
@@ -1492,7 +1531,7 @@
    ]
   },
   "v1:grammaire:g65-2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1500,7 +1539,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2, AC-3 : « toujours suivi d’un prédicat d’utilité » : liste fermée à tort."
+   "note": "AC-2, AC-3 : « toujours suivi d’un prédicat d’utilité » : liste fermée à tort. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0034"
+   ]
   },
   "v1:exemple:g65-2#0": {
    "resultat": "conforme",
@@ -1573,7 +1615,7 @@
    ]
   },
   "v1:grammaire:g65-4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1581,7 +1623,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : N のために (but) non opposé à N のため (cause, 63)."
+   "note": "AC-3 : N のために (but) non opposé à N のため (cause, 63). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0037"
+   ]
   },
   "v1:exemple:g65-4#0": {
    "resultat": "conforme",
@@ -1614,7 +1659,7 @@
    ]
   },
   "v1:unite:65#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1622,7 +1667,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2, AC-3 : frontière のに / には contradictoire avec g65-3."
+   "note": "AC-1, AC-2, AC-3 : frontière のに / には contradictoire avec g65-3. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0035"
+   ]
   },
   "v1:unite:65#prod0": {
    "resultat": "conforme",
@@ -1856,7 +1904,7 @@
    ]
   },
   "v1:quiz:65#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1864,7 +1912,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : のに possible au sens concessif."
+   "note": "AC-2 : のに possible au sens concessif. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0036"
+   ]
   },
   "v1:quiz:65#2": {
    "resultat": "conforme",
@@ -1887,7 +1938,7 @@
    ]
   },
   "v1:quiz:65#4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1895,7 +1946,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-4 (passe B) : ために jugé possible."
+   "note": "AC-4 (passe B) : ために jugé possible. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0038"
+   ]
   },
   "v1:quiz:65#5": {
    "resultat": "conforme",
@@ -1927,5 +1981,17 @@
     "AC-4"
    ]
   }
+ },
+ "recontrole": {
+  "date": "2026-11-20",
+  "avant": {
+   "conforme": 160,
+   "erreur": 4,
+   "incertain": 24,
+   "tauxIncertain": 12.77,
+   "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  },
+  "passes": "AC-2 (kotonoha-linguiste, contexte neuf, deux contre-contrôles des textes corrigés) ; AC-4 (passe à l’aveugle, Haiku, sur les quiz modifiés)",
+  "elementsRevus": 23
  }
 }

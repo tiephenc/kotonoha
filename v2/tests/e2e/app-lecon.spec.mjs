@@ -79,7 +79,9 @@ test('validation et niveau : chaque élément indique son contrôle, jamais « v
   expect(textes.some((t) => t.startsWith('autocontrôle'))).toBe(false);
   // Leçon 1 appartient au lot N4-L1 (AC-0 à AC-4) : chaque élément y porte le contrôle par IA, aucun n'est réduit à AC-0.
   expect(textes.every((t) => IA.test(t) || t === RECONTROLE)).toBe(true);
-  expect(textes.filter((t) => t === RECONTROLE).length).toBe(await page.locator('.mention-correction').count());
+  // toutes les corrections de la leçon 1 sont recontrôlées (lot N4-L1, apresCorrection) : aucune ne reste « à recontrôler »
+  expect(await page.locator('.mention-correction').count()).toBeGreaterThan(0);
+  expect(textes.filter((t) => t === RECONTROLE).length).toBe(0);
 });
 
 test('validation hors lot : leçon 7, contrôle automatique AC-0 seul, libellé exact', async ({ page }) => {

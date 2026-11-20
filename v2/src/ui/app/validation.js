@@ -5,7 +5,7 @@
 import { tableValidation, SANS_CONTROLE } from '../../core/catalogue.js';
 
 /** Lots contrôlés servis avec le catalogue (liste fermée : un lot non listé n'est pas lu). */
-export const LOTS_CONTROLES = Object.freeze(['N4-L1']);
+export const LOTS_CONTROLES = Object.freeze(['N4-L1', 'N3-L1']);
 /** Rapports AC-0 par niveau, lus pour les éléments hors lot contrôlé. */
 export const RAPPORTS_AC0 = Object.freeze(['N4', 'N3', 'N2']);
 

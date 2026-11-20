@@ -127,6 +127,34 @@ test('surcouche AC-N4-L1 : couvre exactement le lot figé, se charge, plafond de
   const compte = (r) => lot.locs.filter((l) => t.de(l).resultat === r).length;
   assert.deepEqual({ conforme: compte('conforme'), incertain: compte('incertain'), erreur: compte('erreur') }, { conforme: s.bilan.conforme, incertain: s.bilan.incertain, erreur: s.bilan.erreur });
   assert.ok(s.bilan.incertain / lot.denominateur <= 0.02);
-  assert.equal(t.de('v1:exemple:g3-3#2').resultat, 'erreur');
+  // recontrôlé le 20/11/2026 après C-0001 : l'ancienne erreur est corrigée et couverte explicitement
+  assert.equal(t.de('v1:exemple:g3-3#2').resultat, 'conforme'); assert.deepEqual([...t.de('v1:exemple:g3-3#2').apresCorrection], ['C-0001']);
+  assert.equal(s.bilan.erreur, 0);
   assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole-ia');
+});
+
+test('surcouche AC-N3-L1 : couvre exactement le lot figé, recontrôlée après correction, 0 erreur, plafond de 2 % respecté', async () => {
+  const ctl = new URL('../../donnees/controles/', import.meta.url);
+  const lot = JSON.parse(await readFile(new URL('LOT-N3-L1.json', ctl), 'utf8'));
+  const s = JSON.parse(await readFile(new URL('AC-N3-L1.json', ctl), 'utf8'));
+  assert.deepEqual(Object.keys(s.elements).sort(), [...lot.locs].sort());
+  const t = tableValidation([s]);
+  assert.equal(t.taille, lot.denominateur);
+  const compte = (r) => lot.locs.filter((l) => t.de(l).resultat === r).length;
+  assert.deepEqual({ conforme: compte('conforme'), incertain: compte('incertain'), erreur: compte('erreur') }, { conforme: 233, incertain: 2, erreur: 0 });
+  assert.ok(s.bilan.incertain / lot.denominateur <= 0.02);
+  assert.deepEqual(lot.locs.filter((l) => t.de(l).resultat === 'incertain').sort(), ['v1:kanji:57#4', 'v1:vocab:58#14']);
+  // tout élément corrigé du lot est couvert par le recontrôle (apresCorrection = toutes ses corrections)
+  const reg = JSON.parse(await readFile(new URL('../corrections/CORRECTIONS.json', ctl), 'utf8')).corrections;
+  for (const l of lot.locs) { const ids = reg.filter((c) => c.loc === l).map((c) => c.id); if (ids.length) assert.deepEqual([...t.de(l).apresCorrection], ids, l); }
+});
+
+test('surcouches N3-L2, N3-L3 et N2-L1 : bloquées (plafond dépassé), donc non servies', async () => {
+  const { LOTS_CONTROLES } = await import('../../src/ui/app/validation.js');
+  const ctl = new URL('../../donnees/controles/', import.meta.url);
+  for (const lot of ['N3-L2', 'N3-L3', 'N2-L1']) {
+    const s = JSON.parse(await readFile(new URL(`AC-${lot}.json`, ctl), 'utf8'));
+    assert.ok(s.bilan.incertain / s.denominateur > 0.02, lot); assert.match(s.bilan.statut, /BLOQUÉ/);
+    assert.ok(!LOTS_CONTROLES.includes(lot), lot);
+  }
 });

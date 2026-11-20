@@ -1,6 +1,6 @@
 {
  "registre": "docs/developpement/REGISTRE-CORRECTIONS-CONTENUS.md",
- "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026.",
+ "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0057 et C-0064 à C-0105 autorisées le 19/11/2026 ; C-0058 à C-0063 (corrections de corrections) le 20/11/2026.",
  "corrections": [
   {
    "id": "C-0001",
@@ -968,6 +968,662 @@
    "autorisation": {
     "date": "2026-11-20",
     "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0064",
+   "loc": "v1:grammaire:g66-1",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "c'est donc pour ça que, forcément",
+   "apres": "c'est donc pour ça que ; pas étonnant que",
+   "justification": "« forcément » fait de わけだ une déduction (≈ はずだ) ; わけだ explique un constat (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0065",
+   "loc": "v1:grammaire:g66-1",
+   "chemin": [
+    "forme"
+   ],
+   "avant": "forme neutre (N の / adj. な な) ＋ わけだ",
+   "apres": "forme neutre (N な / adj. な な) ＋ わけだ",
+   "justification": "Devant わけ, le nom se lie par な (「学生なわけだ」) (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0066",
+   "loc": "v1:exemple:g66-1#2",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Il a vécu dix ans aux États-Unis, il parle donc forcément bien anglais.",
+   "apres": "Il a vécu dix ans aux États-Unis : pas étonnant qu'il parle bien anglais.",
+   "justification": "Même glissement vers « forcément » (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0067",
+   "loc": "v1:unite:66#nuance",
+   "chemin": [
+    "texte"
+   ],
+   "avant": "「わけではない」 nie partiellement (« pas forcément »), 「わけがない」 nie totalement (« impossible »). 「わけにはいかない」 n'a rien de logique : c'est une impossibilité morale. Comparez 「飲めない」 (je ne peux pas, physiquement) et 「飲むわけにはいかない」 (je ne peux pas me le permettre, je conduis).",
+   "apres": "「わけではない」 nie partiellement (« pas forcément »), 「わけがない」 nie totalement (« impossible »). 「わけにはいかない」 ne relève pas de la logique mais du devoir : il suppose la volonté ou l'obligation du locuteur (pas de forme potentielle avant : ✕ 「飲{の}めるわけにはいかない」). Comparez 「飲めない」 (je ne peux pas, physiquement) et 「飲むわけにはいかない」 (je ne peux pas me le permettre, je conduis). Exemple : 「運転{うんてん}するので、飲{の}むわけにはいかない。」",
+   "justification": "Formulation maladroite ; restriction d’emploi, emploi fautif et exemple japonais manquants (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0068",
+   "loc": "v1:unite:66#prod0",
+   "chemin": [
+    "consigne"
+   ],
+   "avant": "Ce n'est pas que je n'aime pas, mais je n'en mange pas souvent. (〜わけではない)",
+   "apres": "Ce n'est pas que je sois fatigué, mais je n'ai pas envie de sortir. (〜わけではない)",
+   "justification": "La consigne et le modèle copiaient l'exemple g66-2#0 (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0069",
+   "loc": "v1:unite:66#prod0",
+   "chemin": [
+    "modele"
+   ],
+   "avant": "嫌{きら}いなわけではないが、あまり食{た}べない。",
+   "apres": "疲{つか}れているわけではないが、出{で}かけたくない。",
+   "justification": "Modèle nouveau, distinct de l'exemple (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0070",
+   "loc": "v1:unite:66#prod1",
+   "chemin": [
+    "consigne"
+   ],
+   "avant": "C'est une réunion importante, je ne peux pas m'absenter. (〜わけにはいかない)",
+   "apres": "J'ai un rendez-vous important aujourd'hui, je ne peux pas me permettre d'être en retard. (〜わけにはいかない)",
+   "justification": "La consigne et le modèle copiaient l'exemple g66-4#1 (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0071",
+   "loc": "v1:unite:66#prod1",
+   "chemin": [
+    "modele"
+   ],
+   "avant": "大切{たいせつ}な会議{かいぎ}なので、休{やす}むわけにはいかない。",
+   "apres": "今日{きょう}は大事{だいじ}な約束{やくそく}があるので、遅{おく}れるわけにはいかない。",
+   "justification": "Modèle nouveau, distinct de l'exemple (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0072",
+   "loc": "v1:vocab:66#0",
+   "chemin": [
+    "sens"
+   ],
+   "avant": "être convaincu, comprendre",
+   "apres": "être convaincu, admettre (après avoir compris)",
+   "justification": "納得 n’est pas 理解 (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0073",
+   "loc": "v1:quiz:66#0",
+   "chemin": [
+    "question"
+   ],
+   "avant": "彼{かれ}は毎日{まいにち}三時間{さんじかん}練習{れんしゅう}している。上手{じょうず}になる（　）。",
+   "apres": "彼{かれ}は毎日{まいにち}三時間{さんじかん}練習{れんしゅう}している。なるほど、上手{じょうず}な（　）ね。",
+   "justification": "Sans marqueur de constat, わけではない restait lisible ; なるほど et 上手な fixent わけだ (AC-1, AC-2, AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0074",
+   "loc": "v1:ecoute:66",
+   "chemin": [
+    "lines",
+    2,
+    1
+   ],
+   "avant": "そうですか。じゃあ、早{はや}めに帰{かえ}れば？",
+   "apres": "そうですか。じゃあ、早{はや}めに帰{かえ}ったらどうですか。",
+   "justification": "Registre : M parle poliment, 「帰れば？」 détonnait (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0075",
+   "loc": "v1:grammaire:g67-1",
+   "chemin": [
+    "motif"
+   ],
+   "avant": "そのため(に)",
+   "apres": "そのため",
+   "justification": "「そのために」 exprime aussi le but ; le point enseigné est la cause (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0076",
+   "loc": "v1:grammaire:g67-1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Cause objective suivie de sa conséquence. Ton neutre, fréquent à l'écrit et dans les explications. La seconde phrase constate un fait.",
+   "apres": "Cause objective suivie de sa conséquence. Ton neutre, fréquent à l'écrit et dans les explications. La seconde phrase constate un fait. Ne pas confondre avec 「そのために」 (but, « pour cela »).",
+   "justification": "Mise en garde cause / but (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0077",
+   "loc": "v1:grammaire:g67-3",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Face à une situation, quelqu'un réagit volontairement. B est toujours une action décidée, jamais un simple résultat subi.",
+   "apres": "Face à une situation, quelqu'un réagit volontairement. Comme connecteur de conséquence, B est une action décidée, jamais un simple résultat subi.",
+   "justification": "そこで sert aussi de relance du discours ; « toujours » trop absolu (AC-1).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0078",
+   "loc": "v1:unite:67#nuance",
+   "chemin": [
+    "texte"
+   ],
+   "avant": "Test rapide : B est-il une action voulue ? → 「そこで」. Un aboutissement après des efforts ? → 「その結果」. Un effet neutre ? → 「そのため」. Une déduction écrite ? → 「したがって」. Un ordre ou une demande ? → seul 「だから」 convient. Et si B contredit A, il faut un connecteur d'opposition : 「ところが」, 「しかし」.",
+   "apres": "Test rapide : B est-il une action voulue ? → 「そこで」. Un aboutissement après des efforts ? → 「その結果」. Un effet neutre ? → 「そのため」. Une déduction écrite ? → 「したがって」. Un ordre ou une demande ? → 「だから」 (ou 「ですから」) ; 「そのため」, 「それで」 et 「その結果」 ne sont pas suivis d'un ordre. Et si B contredit A, il faut un connecteur d'opposition : 「ところが」, 「しかし」.",
+   "justification": "« seul だから » trop absolu (ですから) (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0079",
+   "loc": "v1:quiz:67#5",
+   "chemin": [
+    "options",
+    1
+   ],
+   "avant": "そのため",
+   "apres": "したがって",
+   "justification": "そのため devenait recevable (la clientèle va au concurrent) ; したがって est exclu (AC-1, AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0080",
+   "loc": "v1:lecture:67",
+   "chemin": [
+    "paras",
+    2
+   ],
+   "avant": "その結果{けっか}、一年{いちねん}で袋{ふくろ}を買{か}う客{きゃく}は三割{さんわり}から一割{いちわり}に減{へ}った。ごみの量{りょう}も大{おお}きく減{へ}り、町{まち}はこの取{と}り組{く}みをほかの店{みせ}にも広{ひろ}げる予定{よてい}だ。",
+   "apres": "その結果{けっか}、一年{いちねん}で袋{ふくろ}を買{か}う客{きゃく}は三割{さんわり}から一割{いちわり}に減{へ}った。ごみの量{りょう}も大{おお}きく減{へ}り、このスーパーはこの取{と}り組{く}みをほかの店{みせ}にも広{ひろ}げる予定{よてい}だ。",
+   "justification": "Le sujet de l'initiative est le supermarché, non la municipalité (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0081",
+   "loc": "v1:ecoute:67",
+   "chemin": [
+    "lines",
+    2,
+    1
+   ],
+   "avant": "その結果{けっか}、みんな水曜日{すいようび}までに仕事{しごと}を終{お}わらせようとするので、仕事{しごと}のスピードが上{あ}がりました。",
+   "apres": "その結果{けっか}、みんな水曜日{すいようび}は六時{ろくじ}までに仕事{しごと}を終{お}わらせようとするので、仕事{しごと}のスピードが上{あ}がりました。",
+   "justification": "« d’ici mercredi » ne correspond pas à la règle « départ à 18 h le mercredi » (AC-1).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0082",
+   "loc": "v1:grammaire:g68-1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Critique d'une personne dont le comportement contredit sa situation. Ton accusateur, à éviter envers un supérieur ; ne s'emploie pas pour soi-même.",
+   "apres": "Critique d'une personne dont le comportement contredit sa situation. Ton accusateur, à éviter envers un supérieur ; vise surtout autrui (l'auto-reproche est possible, mais rare).",
+   "justification": "Trop absolu (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0083",
+   "loc": "v1:unite:68#nuance",
+   "chemin": [
+    "texte"
+   ],
+   "avant": "「のに」 peut parler de soi (« j'ai travaillé, et pourtant… ») ; 「くせに」 vise toujours quelqu'un d'autre avec reproche. 「にしては」 part d'un cas concret (初めて, 十月, 小学生) ; 「わりに」 compare un degré (値段, 年) et s'emploie aussi pour des généralités.",
+   "apres": "「のに」 peut parler de soi (« j'ai travaillé, et pourtant… ») ; 「くせに」 vise le plus souvent quelqu'un d'autre, avec reproche (ton familier et péjoratif). 「にしては」 part d'un cas concret (初めて, 十月, 小学生) ; 「わりに」 compare un degré (値段, 年) et s'emploie aussi pour des généralités. Forme : 「にしては」 suit un nom ou un verbe, pas un adjectif (✕ 「簡単{かんたん}なにしては」) ; 「わりに」 accepte aussi les adjectifs : 「簡単なわりに」.",
+   "justification": "Surgénéralisation ; registre et emploi fautif manquants (AC-1, AC-2). Construction de にしては vérifiée le 20/11/2026 (bunpro.jp, japanistry.com ; sources divergentes, avis le plus restrictif retenu).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0084",
+   "loc": "v1:unite:68#prod0",
+   "chemin": [
+    "consigne"
+   ],
+   "avant": "Il le sait, mais il ne me dit rien. (〜くせに)",
+   "apres": "Il est lui-même arrivé en retard, mais il fait des reproches aux autres. (〜くせに)",
+   "justification": "Le modèle copiait l'exemple g68-1#0 (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0085",
+   "loc": "v1:unite:68#prod0",
+   "chemin": [
+    "modele"
+   ],
+   "avant": "知{し}っているくせに、教{おし}えてくれない。",
+   "apres": "自分{じぶん}が遅{おく}れたくせに、人{ひと}に文句{もんく}を言{い}う。",
+   "justification": "Modèle nouveau (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0086",
+   "loc": "v1:quiz:68#0",
+   "chemin": [
+    "options",
+    1
+   ],
+   "avant": "にしては",
+   "apres": "ついでに",
+   "justification": "「料理をしないものだから」 laissait une lecture causale ; 「料理をしないついでに」 est exclu (AC-2, recontrôle).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0087",
+   "loc": "v1:quiz:68#0",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "わりに",
+   "apres": "からには",
+   "justification": "「料理をしないわりに」 est naturel : seconde bonne réponse (AC-1, AC-2, AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0088",
+   "loc": "v1:quiz:68#3",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "にしては",
+   "apres": "ものだから",
+   "justification": "「説明したにしては」 est grammatical : seconde bonne réponse (AC-1, AC-2, AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0089",
+   "loc": "v1:quiz:68#3",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Déception sur sa propre action → 「のに」 ; 「くせに」 ne s'emploie pas pour soi.",
+   "apres": "Regret sur sa propre action → 「のに」 (「くせに」 serait un reproche adressé à autrui).",
+   "justification": "Explication alignée sur g68-1 corrigé (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0090",
+   "loc": "v1:quiz:68#4",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "わりで",
+   "apres": "からには",
+   "justification": "Fragment sans sens « わりで » (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0091",
+   "loc": "v1:ecoute:68",
+   "chemin": [
+    "lines",
+    1,
+    1
+   ],
+   "avant": "うん。値段{ねだん}が安{やす}いのに、量{りょう}が多{おお}いからね。",
+   "apres": "うん。値段{ねだん}が安{やす}いし、量{りょう}も多{おお}いからね。",
+   "justification": "のに (concession) ne convient pas à deux avantages cités comme cause (AC-1).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0092",
+   "loc": "v1:ecoute:68",
+   "chemin": [
+    "qs",
+    0,
+    "w"
+   ],
+   "avant": "« 値段が安いのに、量が多いからね ».",
+   "apres": "« 値段が安いし、量も多いからね ».",
+   "justification": "Citation alignée sur la réplique corrigée (AC-1).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0093",
+   "loc": "v1:grammaire:g70-2",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Conviction forte du locuteur, souvent fondée sur un indice. Style plutôt écrit ; à l'oral on préfère 「きっと〜と思{おも}う」.",
+   "apres": "Conviction forte du locuteur, souvent fondée sur un indice. Style plutôt affirmé, courant aussi à l'oral ; 「きっと〜と思{おも}う」 est plus atténué.",
+   "justification": "Contredisait l'écoute 70 et l'usage oral courant (AC-1).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0094",
+   "loc": "v1:unite:70#nuance",
+   "chemin": [
+    "texte"
+   ],
+   "avant": "Échelle de certitude : 「だろう」 < 「はずだ」 (raisonnement objectif) ≈ 「に違いない」 (conviction) < 「に決まっている」 (évidence affective, orale). Seul 「はず」 s'emploie avec 「なのに」 pour une attente déçue : 「来{く}るはずなのに来{こ}ない」.",
+   "apres": "Degrés de certitude approximatifs : 「だろう」 (supposition) ; 「はずだ」 (déduction fondée sur une raison) ; 「に違{ちが}いない」 (conviction) ; 「に決{き}まっている」 (évidence affective, orale). 「はず」 est la forme la plus courante pour une attente déçue : 「来{く}るはずなのに来{こ}ない」 ; 「だろう」 s'y combine mal.",
+   "justification": "« Seul はず … なのに » faux (に決まっているのに existe) ; échelle simplifiée à tort (AC-1, AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0095",
+   "loc": "v1:quiz:70#1",
+   "chemin": [
+    "options",
+    1
+   ],
+   "avant": "に違{ちが}いだ",
+   "apres": "わけにはいかない",
+   "justification": "Distracteurs inexistants : le quiz testait la morphologie (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0096",
+   "loc": "v1:quiz:70#1",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "のはずがある",
+   "apres": "ものだから",
+   "justification": "Idem (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0097",
+   "loc": "v1:quiz:70#1",
+   "chemin": [
+    "options",
+    3
+   ],
+   "avant": "に決{き}まりだ",
+   "apres": "からには",
+   "justification": "Idem (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0098",
+   "loc": "v1:quiz:70#1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Forme correcte : 「〜に違いない」.",
+   "apres": "Conviction fondée sur un indice (la vitre brisée) → 「〜に違いない」.",
+   "justification": "Explication alignée sur les nouveaux distracteurs (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0099",
+   "loc": "v1:quiz:70#2",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Seul 「はず」 peut être suivi de 「なのに」.",
+   "apres": "Devant 「なのに」, il faut le nom 「はず」 : 「入れたはずなのに」.",
+   "justification": "« Seul はず » trop absolu (AC-2).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0100",
+   "loc": "v1:lecture:70",
+   "chemin": [
+    "paras",
+    3
+   ],
+   "avant": "そのとき、夫{おっと}がシャツにクリームをつけたまま起{お}きてきた。「夜中{よなか}に仕事{しごと}をしていたら、急{きゅう}に甘{あま}い物{もの}が食{た}べたくなって……」。人{ひと}を疑{うたが}う前{まえ}に、よく確{たし}かめるべきだと思{おも}った。",
+   "apres": "そのとき、夫{おっと}がシャツにクリームをつけたまま起{お}きてきた。「夜中{よなか}に仕事{しごと}をしていたら、急{きゅう}に甘{あま}い物{もの}が食{た}べたくなって……」。人{ひと}を疑{うたが}う前{まえ}に、よく確{たし}かめたほうがいいと思{おも}った。",
+   "justification": "べきだ n’est enseigné qu’en leçon 103 ; ほうがいい (N4) (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0101",
+   "loc": "v1:lecture:70",
+   "chemin": [
+    "qs",
+    2,
+    "o",
+    0
+   ],
+   "avant": "人{ひと}を疑{うたが}う前{まえ}によく確{たし}かめるべきだ",
+   "apres": "人{ひと}を疑{うたが}う前{まえ}によく確{たし}かめたほうがいい",
+   "justification": "Idem (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0102",
+   "loc": "v1:lecture:70",
+   "chemin": [
+    "qs",
+    2,
+    "o",
+    2
+   ],
+   "avant": "夫{おっと}は夜中{よなか}に仕事{しごと}をするべきではない",
+   "apres": "夫{おっと}は夜中{よなか}に仕事{しごと}をしないほうがいい",
+   "justification": "Idem (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0103",
+   "loc": "v1:lecture:70",
+   "chemin": [
+    "qs",
+    2,
+    "w"
+   ],
+   "avant": "Dernière phrase : « 人を疑う前に、よく確かめるべきだ ».",
+   "apres": "Dernière phrase : « 人を疑う前に、よく確かめたほうがいい ».",
+   "justification": "Idem (AC-3).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0104",
+   "loc": "v1:quiz:67#5",
+   "chemin": [
+    "question"
+   ],
+   "avant": "新{あたら}しい店{みせ}がオープンした。（　）、客{きゃく}はあまり来{こ}なかった。",
+   "apres": "新{あたら}しい店{みせ}がオープンした。（　）、その店{みせ}には客{きゃく}があまり来{こ}なかった。",
+   "justification": "La passe à l'aveugle juge 「その結果」 grammatical : sans possesseur, 客 peut désigner la clientèle d'un autre commerce. 「その店には」 rend le résultat contraire à l'attente (AC-1, AC-4).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
+   }
+  },
+  {
+   "id": "C-0105",
+   "loc": "v1:quiz:67#4",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Suivi d'un ordre → seul 「だから」 convient.",
+   "apres": "Suivi d'un ordre → 「だから」 (à l'oral poli : 「ですから」). 「それで」 et 「その結果」 énoncent une conséquence de fait et ne précèdent pas un ordre ; 「したがって」, écrit et soutenu, ne convient pas au ton familier de 「時間{じかん}がないよ」.",
+   "justification": "« seul だから » trop absolu, comme la nuance 67 corrigée (recontrôle AC-2). Formulation reprise du second contre-contrôle (したがって exclu par le registre, non par la grammaire).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N3-L3-20261120.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Tu disposes désormais d'une autonomie complète pour les décisions techniques, pédagogiques, linguistiques, de design et d'organisation. […] Enchaîne sur les lots suivants sans attendre mon intervention. »"
    }
   }
  ]

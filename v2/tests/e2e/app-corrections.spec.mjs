@@ -10,7 +10,9 @@ test('leçon 58 : la réplique corrigée 「帰ったら渡そう」 est affich�
   await expect(transcription).toContainText('帰(かえ)ったら渡(わた)そうと思(おも)って');
   await expect(transcription).not.toContainText('帰(かえ)る際(さい)に渡');
   await expect(ecoute).toContainText('corrigé (C-0010)');
-  await expect(ecoute).toContainText('à recontrôler après correction');
+  // lot N3-L1 servi : l'écoute corrigée est recontrôlée (apresCorrection), elle porte son contrôle et non « à recontrôler »
+  await expect(ecoute).toContainText('contrôle par IA (AC-0, AC-1, AC-2, AC-3, AC-4), sans relecture humaine : conforme');
+  await expect(ecoute).not.toContainText('à recontrôler après correction');
   expect(await axe(page)).toEqual([]);
 });
 
