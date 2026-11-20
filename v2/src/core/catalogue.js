@@ -4,6 +4,9 @@
 // Champs séparés (socle S3) : origine, fondement, validation, droits. Le niveau JLPT est porté avec son statut de
 // provenance (Q-12) : « estime-v1 », jamais « verifie » (D-55 non satisfait). La validation vient d'une surcouche en
 // ajout seul (v2/donnees/controles/) : la retirer rend le corpus d'origine à l'identique.
+import { tableCorrections, corrigerElement, correctionsOrphelines } from './corrections.js';
+// Les corrections autorisées (donnees/corrections/, corrections.js) s'appliquent après la vérification des empreintes, par appliquerCorrections.
+
 
 /** Empreintes SHA-256 des fichiers du catalogue (octets exacts, fins de ligne LF). Tout écart est fatal. */
 export const MANIFESTE = Object.freeze({
@@ -47,6 +50,8 @@ export async function chargerCatalogue(lire) {
   return construire(d);
 }
 
+const AUCUNE_CORRECTION = Object.freeze({ de: () => null, taille: 0, ids: () => [] });
+
 function construire(d) {
   const parUnite = (liste) => { const m = new Map(); for (const x of liste) { if (!m.has(x.unite)) m.set(x.unite, []); m.get(x.unite).push(x); } return m; };
   const gram = parUnite(d.grammaire), voc = parUnite(d.vocabulaire), kan = parUnite(d.kanji), qz = parUnite(d.quiz), ordo = parUnite(d.ordonner);
@@ -76,9 +81,47 @@ function construire(d) {
   return Object.freeze({
     niveaux,
     nombre: lecons.size,
+    corrections: AUCUNE_CORRECTION,
     /** @param {number|string} n */
     lecon: (n) => lecons.get(String(n)) ?? null,
     lecons: () => [...lecons.values()],
+  });
+}
+
+/**
+ * Applique la surcouche de corrections { corrections: [...] } à un catalogue vérifié. Rend un nouveau catalogue dont les
+ * éléments visés sont corrigés (« adapté », liste `corrections`), y compris exemples imbriqués, questions de lecture et
+ * d'écoute, lignes d'écoute, nuances et productions (qui se répercutent dans `champs`). Échoue sur une correction
+ * orpheline ou dont le texte « avant » ne correspond pas ; ne corrige rien en partie.
+ */
+export function appliquerCorrections(c, surcouche) {
+  const table = tableCorrections(surcouche);
+  if (!table.size) return c;
+  const connus = new Set(), marques = new Map();
+  const fixe = (el) => { if (!table.has(el.loc)) return el; const k = corrigerElement(el, table); marques.set(el.loc, k.corrections); return k; };
+  const synth = (loc, el) => { const k = fixe({ ...el, loc }); return k; };
+  const lecons = c.lecons().map((l) => {
+    for (const e of elementsDeLecon(l)) connus.add(e.loc);
+    const grammaire = l.grammaire.map((g) => {
+      const exemples = g.exemples.map(fixe);
+      return fixe(exemples.some((e, i) => e !== g.exemples[i]) ? { ...g, exemples } : g);
+    });
+    let champs = l.champs;
+    if (typeof champs?.nuance === 'string' && champs.nuance) { const k = synth(`${l.loc}#nuance`, { texte: champs.nuance }); if (k.texte !== champs.nuance) champs = { ...champs, nuance: k.texte }; }
+    if (Array.isArray(champs?.prod)) {
+      const prod = champs.prod.map((p, i) => { const k = synth(`${l.loc}#prod${i}`, { consigne: p[0], modele: p[1] }); return k.consigne === p[0] && k.modele === p[1] ? p : [k.consigne, k.modele, ...p.slice(2)]; });
+      if (prod.some((p, i) => p !== champs.prod[i])) champs = { ...champs, prod };
+    }
+    return Object.freeze({ ...l, champs, grammaire, vocabulaire: l.vocabulaire.map(fixe), kanji: l.kanji.map(fixe), quiz: l.quiz.map(fixe), lecture: l.lecture ? fixe(l.lecture) : null, ecoute: l.ecoute ? fixe(l.ecoute) : null });
+  });
+  const orphelines = correctionsOrphelines(table, connus);
+  if (orphelines.length) throw new Error(`corrections : localisateur(s) inconnu(s) du catalogue : ${orphelines.join(', ')}`);
+  const parNumero = new Map(lecons.map((l) => [String(l.numero), l]));
+  return Object.freeze({
+    niveaux: c.niveaux, nombre: parNumero.size,
+    corrections: Object.freeze({ de: (loc) => marques.get(loc) ?? null, taille: marques.size, ids: () => [...new Set([...marques.values()].flat())].sort() }),
+    lecon: (n) => parNumero.get(String(n)) ?? null,
+    lecons: () => [...parNumero.values()],
   });
 }
 
@@ -115,7 +158,7 @@ export function tableValidation(surcouches) {
     if (!['conforme', 'incertain', 'erreur'].includes(v.resultat)) throw new Error(`surcouche ${s.lot} : résultat inconnu pour ${loc}`);
     if (!Array.isArray(v.passes) || !v.passes.length || !v.passes.every((p) => /^AC-(0|1|2|3|4|4N1)$/.test(p))) throw new Error(`surcouche ${s.lot} : passes invalides pour ${loc}`);
     if (t.has(loc)) throw new Error(`surcouche ${s.lot} : ${loc} déjà contrôlé par ${t.get(loc).lot}`);
-    t.set(loc, Object.freeze({ valeur: v.passes.length === 1 && v.passes[0] === 'AC-0' ? 'controle-automatique' : 'autocontrole-ia', lot: s.lot, date: s.date, resultat: v.resultat, passes: Object.freeze([...v.passes]), note: v.note ?? null }));
+    t.set(loc, Object.freeze({ valeur: v.passes.length === 1 && v.passes[0] === 'AC-0' ? 'controle-automatique' : 'autocontrole-ia', lot: s.lot, date: s.date, resultat: v.resultat, passes: Object.freeze([...v.passes]), note: v.note ?? null, apresCorrection: Object.freeze([...(v.apresCorrection ?? [])]) }));
   }
   return { de: (loc) => t.get(loc) ?? SANS_CONTROLE, taille: t.size };
 }
