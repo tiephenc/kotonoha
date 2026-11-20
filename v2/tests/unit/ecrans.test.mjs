@@ -127,7 +127,7 @@ test('validation affichée : lots N4-L1 et N3-L1 prioritaires (recontrôlés apr
     if (manquants.some((m) => nom.endsWith(m))) return { ok: false, status: 404 };
     return { ok: true, json: async () => JSON.parse(readFileSync(new URL(nom, base), 'utf8')) };
   };
-  assert.deepEqual(LOTS_CONTROLES, ['N4-L1', 'N3-L1']);
+  assert.deepEqual(LOTS_CONTROLES, ['N4-L1', 'N3-L1', 'N3-L2', 'N3-L3', 'N2-L1']);
   const t = await chargerValidation(base.href, servir());
   const g = t.de('v1:exemple:g3-3#2');
   assert.equal(g.valeur, 'autocontrole-ia'); assert.equal(g.resultat, 'conforme'); assert.ok(g.passes.includes('AC-3')); assert.deepEqual([...g.apresCorrection], ['C-0001']);

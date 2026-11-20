@@ -149,12 +149,22 @@ test('surcouche AC-N3-L1 : couvre exactement le lot figé, recontrôlée après 
   for (const l of lot.locs) { const ids = reg.filter((c) => c.loc === l).map((c) => c.id); if (ids.length) assert.deepEqual([...t.de(l).apresCorrection], ids, l); }
 });
 
-test('surcouches N3-L2, N3-L3 et N2-L1 : bloquées (plafond dépassé), donc non servies', async () => {
-  const { LOTS_CONTROLES } = await import('../../src/ui/app/validation.js');
-  const ctl = new URL('../../donnees/controles/', import.meta.url);
+test('surcouches N3-L2, N3-L3 et N2-L1 : 0 erreur, servies (décision du 20/11/2026 : l’étiquette JLPT n’est plus bloquante) ; éléments corrigés depuis signalés à recontrôler', async () => {
+  const { LOTS_CONTROLES, chargerValidation } = await import('../../src/ui/app/validation.js');
+  const donnees = new URL('../../donnees/', import.meta.url);
+  const ctl = new URL('controles/', donnees);
+  const reg = JSON.parse(await readFile(new URL('corrections/CORRECTIONS.json', donnees), 'utf8')).corrections;
+  const servir = async (url) => ({ ok: true, json: async () => JSON.parse(await readFile(new URL(url), 'utf8')) });
+  const t = await chargerValidation(donnees.href, servir);
   for (const lot of ['N3-L2', 'N3-L3', 'N2-L1']) {
     const s = JSON.parse(await readFile(new URL(`AC-${lot}.json`, ctl), 'utf8'));
-    assert.ok(s.bilan.incertain / s.denominateur > 0.02, lot); assert.match(s.bilan.statut, /BLOQUÉ/);
-    assert.ok(!LOTS_CONTROLES.includes(lot), lot);
+    assert.equal(s.bilan.erreur, 0, lot);
+    assert.ok(LOTS_CONTROLES.includes(lot), lot);
+    for (const l of Object.keys(s.elements)) assert.equal(t.de(l).lot, lot, l);
+  }
+  // C-0106 et C-0107 sont postérieures au contrôle : leur recontrôle ne les couvre pas, l'affichage le dit
+  for (const id of ['C-0106', 'C-0107']) {
+    const c = reg.find((k) => k.id === id);
+    assert.ok(!(t.de(c.loc).apresCorrection ?? []).includes(id), id);
   }
 });
