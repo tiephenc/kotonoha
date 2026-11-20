@@ -1,8 +1,8 @@
 // KOTONOHA 2.0 · règles Firestore du projet DÉDIÉ à la V2 (Q-36 : jamais le projet de la V1).
 // Sources : 08 §7.3 (lots en création seule, D-101), §19.11 (suppression différée du compte, gel),
 // §19.16 (cycle de vie d'un effacement : erase-lot, erased, unerase ; D = 72 h, M = 1 h, N = 1 000).
-// ÉTAT : PROJET, NON VÉRIFIÉ. Ces règles n'ont été ni compilées ni éprouvées : aucun émulateur n'est
-// installé (Q-39) et le projet de test (P-11) n'existe pas encore. V-REG-01 à V-REG-07 décident.
+// ÉTAT : éprouvées sur l'ÉMULATEUR Firestore local seulement (v2/tests/firebase/) ; NON VÉRIFIÉES sur un projet réel (P-11 n'existe
+// pas encore) : V-REG-01 à V-REG-07 décident.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -59,7 +59,8 @@ service cloud.firestore {
         return exists(path(uid, 'erase-lot', e)) && !exists(path(uid, 'unerase', e))
           && request.time >= get(path(uid, 'erase-lot', e)).data.createdAt + D() + M();
       }
-      allow get: if owner(uid);
+      // list : la procédure de suppression du compte énumère les objets (suppression-compte.js, purger) ; sans elle, elle échouait.
+      allow get, list: if owner(uid);
       allow create: if owner(uid) && !frozen(uid) && validObj() && creatable();
       allow update: if false;
       allow delete: if owner(uid) && (purgeOpen(uid) || (exists(marker()) && erasedLongEnough()));

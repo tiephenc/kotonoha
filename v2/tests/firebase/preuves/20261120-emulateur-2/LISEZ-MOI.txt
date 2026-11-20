@@ -1,0 +1,5 @@
+Preuves du 2026-11-20 (PH-1, émulateur 2). Émulateur Firestore LOCAL (demo-kotonoha-v2*), jamais un projet réel.
+Commande : node v2/tools/emulateur-firebase.mjs --preuves=<dossier>   (depuis la racine du worktree)
+Unitaires : node --test "v2/tests/unit/*.test.mjs"  -> 680 tests, 679 réussis, 0 échec, 1 ignoré (unit-sortie-brute.txt)
+Émulateur : 36 tests, 29 réussis, 0 échec, 7 sautés avec motif (sortie-brute.txt). Versions : versions.txt.
+Les cas à délais raccourcis (D = 5 s, M = 3 s) prouvent la structure des règles, pas les délais réels de 72 h / 1 h.
