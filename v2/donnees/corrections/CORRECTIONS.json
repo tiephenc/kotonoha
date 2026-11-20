@@ -1,5 +1,316 @@
 {
  "registre": "docs/developpement/REGISTRE-CORRECTIONS-CONTENUS.md",
- "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. Aucune n'est autorisée au 15/11/2026.",
- "corrections": []
+ "regle": "Ajout seul. Une correction n'entre ici qu'avec l'autorisation explicite de l'utilisateur, citée et datée. C-0001 à C-0020 autorisées le 19/11/2026.",
+ "corrections": [
+  {
+   "id": "C-0001",
+   "loc": "v1:exemple:g3-3#2",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Ce café n'est pas très calme.",
+   "apres": "Ce magasin n'est pas très calme.",
+   "justification": "店 désigne un magasin ou un établissement ; « café » ajoute une précision absente du japonais. Cohérent avec g4-2#0 (店 = magasin).",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N4-L1-20261115.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0002",
+   "loc": "v1:exemple:g2-1#2",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Appelez-moi par mon nom, s'il vous plaît.",
+   "apres": "Appelez mon nom, s'il vous plaît.",
+   "justification": "名前を呼ぶ = prononcer le nom de quelqu'un pour l'appeler ; « appeler quelqu'un par son nom » se dit plutôt 名前で呼ぶ. Le japonais est inchangé.",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N4-L1-20261115.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0003",
+   "loc": "v1:lecture:1",
+   "chemin": [
+    "qs",
+    1,
+    "w"
+   ],
+   "avant": "« 十時まで帰りませんでした » : il est rentré vers 22 h.",
+   "apres": "« 十時まで帰りませんでした » : il n'est pas rentré avant 22 h ; la réponse la plus proche est « 十時ごろ ».",
+   "justification": "〜まで帰らなかった fixe une borne, pas l'heure exacte du retour ; la clé reste la meilleure option, seule l'explication affirmait trop.",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N4-L1-20261115.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0004",
+   "loc": "v1:lecture:5",
+   "chemin": [
+    "qs",
+    1,
+    "o",
+    3
+   ],
+   "avant": "六時{ろくじ}に行{い}くこと",
+   "apres": "駅{えき}の北口{きたぐち}を出{で}ること",
+   "justification": "La fête dure de 18 h à 21 h : arriver à 18 h n'est pas obligatoire, donc l'option 六時に行くこと était une seconde bonne réponse. 駅の北口を出る est exigé par le texte (駅の北口を出て). Clé inchangée (0). Option nouvelle : à contrôler (AC-2) avant usage.",
+   "source": "connaissance du modèle, non sourcée ; passes AC-1 à AC-4 (docs/developpement/controles/CONTROLE-N4-L1-20261115.md)",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0005",
+   "loc": "v1:quiz:5#2",
+   "chemin": [
+    "question"
+   ],
+   "avant": "毎朝{まいあさ}、公園{こうえん}（　）散歩{さんぽ}します。",
+   "apres": "毎日{まいにち}、この川{かわ}（　）渡{わた}って学校{がっこう}へ行{い}きます。",
+   "justification": "Avec 散歩する, 「公園で」 est aussi correct mais absent des choix : l'item ne se résout que par élimination. Avec 渡る (espace franchi, 橋を渡る en g5-2), を est la seule particule possible parmi les choix.",
+   "source": "rédigée par kotonoha-linguiste (variante A', classée 1re) ; AC-2 en contexte neuf : conforme ; AC-3 : très bon alignement ; connaissance du modèle, non sourcée, sans relecture native",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0006",
+   "loc": "v1:quiz:5#2",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "へ",
+   "apres": "で",
+   "justification": "へ remplacé par で : distracteur qui teste la distinction de g5-3 (で = lieu d'une action). 「この川で渡って」 est exclu.",
+   "source": "rédigée par kotonoha-linguiste (variante A', classée 1re) ; AC-2 en contexte neuf : conforme ; AC-3 : très bon alignement ; connaissance du modèle, non sourcée, sans relecture native",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0007",
+   "loc": "v1:quiz:5#2",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Lieu qu'on parcourt → 「を」 (「公園で」 serait aussi possible, mais ne figure pas parmi les choix).",
+   "apres": "Espace franchi ou parcouru → 「を」 (「橋を渡る」). 「で」 marquerait le lieu d'une action (「川で泳ぐ」), 「に」 la destination.",
+   "justification": "Explication alignée sur la nouvelle question ; elle ne cite plus de réponse correcte absente des choix.",
+   "source": "rédigée par kotonoha-linguiste (variante A', classée 1re) ; AC-2 en contexte neuf : conforme ; AC-3 : très bon alignement ; connaissance du modèle, non sourcée, sans relecture native",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0008",
+   "loc": "v1:grammaire:g56-4",
+   "chemin": [
+    "forme"
+   ],
+   "avant": "N ＋ 中{ちゅう} (en cours) · N ＋ 中{じゅう} (tout au long, d'ici la fin)",
+   "apres": "N ＋ 中{ちゅう} (en cours ; d'ici la fin : 今週中{こんしゅうちゅう}) · N ＋ 中{じゅう} (tout au long : 一日中{いちにちじゅう} ; aussi 今日中{きょうじゅう}) ; la lecture dépend du mot",
+   "justification": "La lecture de 中 dépend du mot : ちゅう (en cours, d'ici la fin) ou じゅう (tout au long). JMdict consulté par AC-2 le 19/11/2026 : 今週中 こんしゅうちゅう, 今日中 きょうじゅう.",
+   "source": "JMdict (consulté par AC-2 le 19/11/2026) ; connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0009",
+   "loc": "v1:unite:56#nuance",
+   "chemin": [
+    "texte"
+   ],
+   "avant": "「間{あいだ}に」 désigne une période aux limites nettes (夏休{なつやす}みの間{あいだ}に). 「うちに」 ajoute l'idée « avant que ça change » : on dit 「若{わか}いうちに」 et non « 若い間に ». 「最中{さいちゅう}に」 suppose une interruption soudaine ; on ne l'emploie pas pour une action simplement faite pendant une autre.",
+   "apres": "「間{あいだ}に」 désigne une période aux limites nettes (夏休{なつやす}みの間{あいだ}に). 「うちに」 ajoute l'idée « avant que ça change » : on préfère 「若{わか}いうちに」 ; 「若{わか}い間{あいだ}に」 reste possible, mais neutre, sans l'idée d'urgence. 「最中{さいちゅう}に」 introduit en général un événement soudain ou gênant ; on ne l'emploie pas pour une action simplement faite pendant une autre.",
+   "justification": "« 若い間に » est possible en japonais ; seule l'idée d'urgence distingue 「うちに」. 「最中に」 n'impose pas une interruption.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0010",
+   "loc": "v1:ecoute:58",
+   "chemin": [
+    "lines",
+    3,
+    1
+   ],
+   "avant": "うん。今日{きょう}は母{はは}の誕生日{たんじょうび}だから、帰{かえ}る際{さい}に渡{わた}そうと思{おも}って。毎年{まいとし}、誕生日{たんじょうび}のたびに花{はな}をあげてるんだ。",
+   "apres": "うん。今日{きょう}は母{はは}の誕生日{たんじょうび}だから、帰{かえ}ったら渡{わた}そうと思{おも}って。毎年{まいとし}、誕生日{たんじょうび}のたびに花{はな}をあげてるんだ。",
+   "justification": "Réplique alignée sur la leçon 58 : 「帰ったら」 est naturel dans ce contexte.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0011",
+   "loc": "v1:unite:56#prod0",
+   "chemin": [
+    "consigne"
+   ],
+   "avant": "Mangez le gâteau tant qu'il est frais. (〜うちに)",
+   "apres": "Mangez le gâteau tant qu'il est bon. (〜うちに)",
+   "justification": "Le modèle 「おいしいうちに」 (C-0012) est plus naturel pour un gâteau que 「新鮮なうちに」.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0012",
+   "loc": "v1:unite:56#prod0",
+   "chemin": [
+    "modele"
+   ],
+   "avant": "新鮮{しんせん}なうちに、ケーキを食{た}べてください。",
+   "apres": "おいしいうちに、ケーキを食{た}べてください。",
+   "justification": "Voir C-0011 : 「新鮮」 qualifie plutôt des produits frais, pas un gâteau.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0013",
+   "loc": "v1:grammaire:g57-2",
+   "chemin": [
+    "forme"
+   ],
+   "avant": "Vる / N ＋ と同時{どうじ}に",
+   "apres": "Vる / adj. い / N ＋ と同時{どうじ}に",
+   "justification": "と同時に se construit aussi avec un adjectif en い.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0014",
+   "loc": "v1:quiz:58#4",
+   "chemin": [
+    "options",
+    2
+   ],
+   "avant": "際{さい}",
+   "apres": "とたん",
+   "justification": "Distracteur clairement exclu : とたん exige la forme en た.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0015",
+   "loc": "v1:grammaire:g59-4",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "À partir d'un moment donné, passé ou futur. Plus neutre et plus formel que 「以来」, et utilisable pour l'avenir (来月{らいげつ}以降{いこう}).",
+   "apres": "À partir d'un moment donné, passé ou futur. Plus neutre et plus formel que 「以来」, et utilisable pour l'avenir (来月{らいげつ}以降{いこう}). Le point de repère est inclus : 「六時{ろくじ}以降{いこう}」 = à partir de 6 h. Après un verbe : 「卒業{そつぎょう}して以降{いこう}」.",
+   "justification": "Précision : 以降 inclut le repère ; l'explication ne le disait pas.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0016",
+   "loc": "v1:exemple:g59-4#0",
+   "chemin": [
+    "fr"
+   ],
+   "avant": "Après 18 h, les lignes téléphoniques sont souvent saturées.",
+   "apres": "À partir de 18 h, il devient difficile d'obtenir la ligne.",
+   "justification": "Traduction fidèle : 電話がつながりにくくなります = il devient difficile d'obtenir la ligne ; « souvent saturées » ajoutait un sens absent du japonais.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0017",
+   "loc": "v1:quiz:56#4",
+   "chemin": [
+    "options",
+    1
+   ],
+   "avant": "間{あいだ}",
+   "apres": "たびに",
+   "justification": "Distracteur : 間 restait une réponse défendable ; たびに est clairement exclu.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0018",
+   "loc": "v1:grammaire:g60-3",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Un changement est imminent (nature, objets). Au passé, 「〜ようとしたとき」 : « au moment où j'allais… ». Pour une personne, la forme peut aussi signifier « essayer de » (unité 107).",
+   "apres": "Un changement est imminent (nature, objets). Au passé, 「〜ようとしたとき」 : « au moment où j'allais… ». Avec un sujet humain et un verbe volontaire, 「〜ようとする」 signifie plutôt « essayer de » : ce sens est étudié à l'unité 107.",
+   "justification": "Précision de l'emploi avec un sujet humain.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0019",
+   "loc": "v1:quiz:60#1",
+   "chemin": [
+    "question"
+   ],
+   "avant": "物価{ぶっか}は上{あ}がる（　）で、生活{せいかつ}が苦{くる}しい。",
+   "apres": "物価{ぶっか}は上{あ}がる（　）だ。生活{せいかつ}が苦{くる}しい。",
+   "justification": "Avec 一方で, la phrase n'avait pas de lecture unique ; 「〜一方だ」 (tendance à sens unique) est la forme attendue.",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  },
+  {
+   "id": "C-0020",
+   "loc": "v1:quiz:60#1",
+   "chemin": [
+    "explication"
+   ],
+   "avant": "Tendance continue → 「上がる一方で」.",
+   "apres": "Tendance continue, à sens unique → 「上がる一方だ」.",
+   "justification": "Explication alignée sur la question corrigée (C-0019).",
+   "source": "connaissance du modèle, non sourcée ; contrôle N3-L1 (CONTROLE-N3-L1-20261119.md) ; décision du 19/11/2026",
+   "autorisation": {
+    "date": "2026-11-19",
+    "citation": "« Ne me sollicite plus pour : C-0001 à C-0005. Les 13 corrections de N3-L1. […] Pour chaque décision : 1. Utilise les preuves et ressources disponibles. 2. Prends la meilleure décision raisonnable selon ton expertise. […] 4. Applique-la. »"
+   }
+  }
+ ]
 }
