@@ -7,6 +7,7 @@ import { createErasure } from '../../infra/effacement.js';
 import { createAccountDeletion } from '../../infra/suppression-compte.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { backupJournal } from '../../infra/backup.js';
+import { requestPersist } from '../../infra/storage.js';
 import { MANIFESTE } from '../../core/catalogue.js';
 import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
@@ -78,6 +79,8 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     return;
   }
   ctx.journal = journal;
+  // Stockage persistant (07 §17.8) : demandé dès qu'il existe une progression à protéger, sans bloquer le démarrage.
+  if (journal.ops?.length) requestPersist().catch(() => {});
   ctx.prefs = () => journal.view.prefs;
   const appliquerPrefs = () => {
     html.dataset.furigana = lirePref(journal, 'affichage.furigana', true) ? 'visible' : 'masque';
