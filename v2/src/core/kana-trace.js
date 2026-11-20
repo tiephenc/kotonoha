@@ -167,11 +167,12 @@ const phrasePluriel = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
  * Corrige un tracé.
  * @param {{traits: {poly: number[][], pts: number[][], longueur: number}[], boite: object}} modele issu de `preparerModele`
  * @param {number[][][]} trace traits de l'apprenant, points [x, y] dans le cadre 109 × 109 (ou dans n'importe quel cadre si `recalage` est vrai)
- * @param {{recalage?: boolean}} [o] `recalage` (défaut vrai) : recaler le dessin sur la boîte du modèle
+ * @param {{recalage?: boolean, decalage?: number}} [o] `recalage` (défaut vrai) : recaler le dessin sur la boîte du modèle ; `decalage` : numéro du premier trait moins 1 (un signe à plusieurs parties : kana-yoon.js)
  * @returns {{reussi: boolean, score: number, nbAttendus: number, nbTraces: number, diagnostics: {type: string, trait: number|null, message: string}[],
  *   traits: {trait: number, distance: number, tolerance: number, ok: boolean}[], fautifs: number[]}}
  */
-export function corriger(modele, trace, { recalage = true } = {}) {
+export function corriger(modele, trace, { recalage = true, decalage = 0 } = {}) {
+  const dec = decalage;
   const nbAttendus = modele.traits.length;
   const bruts = trace.filter((t) => t.length >= 2 && longueur(t) >= SEUILS.longueurMin);
   const base = { nbAttendus, nbTraces: bruts.length, diagnostics: [], traits: [], fautifs: [] };
@@ -192,7 +193,7 @@ export function corriger(modele, trace, { recalage = true } = {}) {
   const fautifs = new Set();
   const traits = [];
 
-  for (let i = 0; i < nb; i++) traits.push({ trait: i + 1, distance: D[i][i], tolerance: tol[i], ok: D[i][i] <= tol[i] });
+  for (let i = 0; i < nb; i++) traits.push({ trait: i + 1 + dec, distance: D[i][i], tolerance: tol[i], ok: D[i][i] <= tol[i] });
 
   if (nbUser !== nbAttendus) {
     diagnostics.push({ type: 'nombre', trait: null, message: `${phrasePluriel(nbAttendus, 'trait attendu', 'traits attendus')}, ${phrasePluriel(nbUser, 'tracé', 'tracés')}.` });
@@ -220,25 +221,25 @@ export function corriger(modele, trace, { recalage = true } = {}) {
       if (meilleur < 0) continue;
       const j = meilleur;
       if (mauvais.includes(j) && D[j][i] <= tol[i]) {
-        diagnostics.push({ type: 'ordre', trait: i + 1, message: `L’ordre des traits n’est pas respecté : les traits ${Math.min(i, j) + 1} et ${Math.max(i, j) + 1} sont inversés.` });
-        fautifs.add(i + 1); fautifs.add(j + 1); traites.add(i); traites.add(j);
+        diagnostics.push({ type: 'ordre', trait: i + 1 + dec, message: `L’ordre des traits n’est pas respecté : les traits ${Math.min(i, j) + 1 + dec} et ${Math.max(i, j) + 1 + dec} sont inversés.` });
+        fautifs.add(i + 1 + dec); fautifs.add(j + 1 + dec); traites.add(i); traites.add(j);
       } else {
-        diagnostics.push({ type: 'ordre', trait: i + 1, message: `L’ordre des traits n’est pas respecté : le trait tracé en position ${i + 1} correspond au trait ${j + 1} du modèle.` });
-        fautifs.add(i + 1); traites.add(i);
+        diagnostics.push({ type: 'ordre', trait: i + 1 + dec, message: `L’ordre des traits n’est pas respecté : le trait tracé en position ${i + 1 + dec} correspond au trait ${j + 1 + dec} du modèle.` });
+        fautifs.add(i + 1 + dec); traites.add(i);
       }
     }
     // 2. Sens, puis position ou forme.
     for (const i of mauvais) {
       if (traites.has(i)) continue;
-      traites.add(i); fautifs.add(i + 1);
+      traites.add(i); fautifs.add(i + 1 + dec);
       if (Dinv[i][i] <= tol[i] && Dinv[i][i] < D[i][i] * SEUILS.gainInverse) {
-        diagnostics.push({ type: 'sens', trait: i + 1, message: `Le trait ${i + 1} est tracé à l’envers : il commence là où il devrait finir.` });
+        diagnostics.push({ type: 'sens', trait: i + 1 + dec, message: `Le trait ${i + 1 + dec} est tracé à l’envers : il commence là où il devrait finir.` });
         continue;
       }
       const c = centre(pts[i]), cm = centre(modele.traits[i].pts);
       const recentre = distanceMoyenne(decaler(pts[i], cm[0] - c[0], cm[1] - c[1]), modele.traits[i].pts);
-      if (recentre <= tol[i]) diagnostics.push({ type: 'position', trait: i + 1, message: `Le trait ${i + 1} est bien formé mais mal placé dans le signe.` });
-      else diagnostics.push({ type: 'forme', trait: i + 1, message: `Le trait ${i + 1} est trop éloigné du modèle : sa forme ou sa direction diffère.` });
+      if (recentre <= tol[i]) diagnostics.push({ type: 'position', trait: i + 1 + dec, message: `Le trait ${i + 1 + dec} est bien formé mais mal placé dans le signe.` });
+      else diagnostics.push({ type: 'forme', trait: i + 1 + dec, message: `Le trait ${i + 1 + dec} est trop éloigné du modèle : sa forme ou sa direction diffère.` });
     }
     // Les diagnostics suivent l'ordre des traits.
     diagnostics.sort((x, y) => (x.trait ?? 0) - (y.trait ?? 0));
