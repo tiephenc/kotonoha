@@ -10,7 +10,7 @@ import { validate } from '../../src/core/ops.js';
 import { consolidate } from '../../src/core/consolidation.js';
 import { preparerRevision, jourLocal } from '../../src/core/revision.js';
 import { groupesParcours } from '../../src/core/niv0-lecon.js';
-import { idItemEcriture, sujetEcriture, itemEcriture, itemsEcriture, groupesEcriture, avancementEcriture, ordreSeance, reinserer, MAX_REPRISES, ECART_REPRISE } from '../../src/core/niv0-ecriture.js';
+import { idItemEcriture, sujetEcriture, itemEcriture, itemsEcriture, groupesEcriture, aUnTrace, avancementEcriture, ordreSeance, reinserer, MAX_REPRISES, ECART_REPRISE } from '../../src/core/niv0-ecriture.js';
 import { creerSession } from '../../src/core/exercices.js';
 import { melangerItem } from '../../src/core/melange.js';
 import { analyser, hashEcriture } from '../../src/ui/app/routeur.js';
@@ -71,14 +71,26 @@ test('item d’écriture : identité stable et déterministe, dans la nomenclatu
   assert.equal(ji.copie, true); assert.match(ji.question, /ぢ/);
   const petit = itemEcriture(KANA.entrees.find((e) => e.caractere === 'ぁ'), TRACES);
   assert.equal(petit.copie, true);
-  // pas de tracé : pas d'item (yōon à deux caractères)
-  assert.equal(itemEcriture(KANA.entrees.find((e) => [...e.caractere].length === 2), TRACES), null);
+  // un petit kana porte une disposition à une partie (petit, en bas à gauche de sa case) ; sa consigne le dit
+  assert.equal(petit.disposition.parties.length, 1); assert.equal(petit.disposition.parties[0].petit, true); assert.equal(petit.disposition.largeur, 109);
+  assert.match(petit.question, /Petit signe : écrivez-le petit, en bas à gauche de la case./);
+  // un yōon (きゃ) a un item, de même nomenclature, composé du tracé de き puis de celui de ゃ ; hors parcours (ぢゃ…) : pas d'item
+  const kya = ITEMS.find((i) => i.entreeId === 'niv0:hira:kya');
+  assert.equal(kya.id, 'niv0:item:ecriture:hira:kya'); assert.equal(kya.facette, 'S-ECR'); assert.equal(kya.copie, false);
+  assert.equal(kya.traits.length, TRACES.kana['niv0:hira:ki'].traits.length + TRACES.kana['niv0:hira:xya'].traits.length);
+  assert.deepEqual(kya.traits, [...TRACES.kana['niv0:hira:ki'].traits, ...TRACES.kana['niv0:hira:xya'].traits]);
+  assert.equal(kya.disposition.parties.length, 2); assert.equal(kya.disposition.parties[1].petit, true); assert.ok(kya.disposition.largeur > 109);
+  assert.match(kya.question, /se lit « kya ». Deux caractères/);
+  assert.equal(sujetEcriture('niv0:hira:kya'), 'kf:niv0:hira:kya#S-ECR');
+  assert.equal(itemEcriture(KANA.entrees.find((e) => e.id === 'niv0:hira:dya'), TRACES), null);
+  // pas de tracé : pas d'item
+  assert.equal(itemEcriture({ id: 'niv0:hira:zzz', caractere: 'ＸＹ', ecriture: 'hiragana', romanisation: 'zz', type: 'yoon' }, TRACES), null);
 });
 
 test('groupes d’écriture : ceux du parcours, restreints aux signes tracés', () => {
   const g = groupesEcriture(groupesParcours(KANA), TRACES);
   assert.ok(g.length > 0 && g.length <= 86);
-  assert.ok(g.every((x) => x.signes.every((s) => TRACES.kana[s.id])));
+  assert.ok(g.every((x) => x.signes.every((s) => aUnTrace(s, TRACES))));
   assert.equal(g[0].id, 'g01');
 });
 
