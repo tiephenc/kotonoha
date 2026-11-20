@@ -18,11 +18,24 @@ const NB = ' ';
 const RESULTAT_AC0 = { conforme: 'aucun défaut détecté', incertain: 'signalement à examiner', erreur: 'défaut bloquant' };
 
 /** Étiquette de validation d'un contenu (jamais « validé par un humain »). */
-export function etiquetteValidation(ctx, loc) {
-  const v = ctx.validation.de(loc);
+function etiquetteBrute(v) {
   if (typeof v === 'string') return h('span', { class: 'validation', dataset: { validation: 'aucune' } }, v);
   if (v.valeur === 'controle-automatique') return h('span', { class: 'validation', dataset: { validation: 'automatique' } }, `contrôle automatique AC-0${NB}: ${RESULTAT_AC0[v.resultat]}`);
   return h('span', { class: 'validation', dataset: { validation: 'ia' } }, `contrôle par IA (${v.passes.join(', ')}), sans relecture humaine${NB}: ${v.resultat}`);
+}
+/**
+ * Un élément corrigé (surcouche de corrections) est « adapté » : son ancien contrôle ne vaut plus pour le nouveau texte.
+ * Il reste « à recontrôler » sauf si une surcouche de contrôle le couvre explicitement après correction
+ * (`apresCorrection: ['C-00xx', …]`). La mention « corrigé (C-00xx) » est toujours affichée.
+ */
+export function etiquetteValidation(ctx, loc) {
+  const v = ctx.validation.de(loc);
+  const ids = ctx.cat?.corrections?.de(loc);
+  if (!ids) return etiquetteBrute(v);
+  const couvert = typeof v !== 'string' && ids.every((i) => v.apresCorrection?.includes(i));
+  return h('span', { class: 'validation-corrige' },
+    couvert ? etiquetteBrute(v) : h('span', { class: 'validation', dataset: { validation: 'a-recontroler' } }, 'à recontrôler après correction'),
+    ' · ', h('span', { class: 'mention-correction', dataset: { correction: ids.join(' ') } }, `corrigé (${ids.join(', ')})`));
 }
 const meta = (ctx, loc) => h('span', { class: 'meta-element' }, etiquetteValidation(ctx, loc));
 

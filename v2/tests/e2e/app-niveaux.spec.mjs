@@ -117,7 +117,7 @@ test('leçon 56 : nuances et production (saisie libre, modèle à comparer, rien
   await expect(pr.locator('.prod-modele').first()).toBeHidden();
   await btn.click();
   await expect(pr.locator('.prod-modele').first()).toBeVisible();
-  await expect(pr.locator('.prod-modele').first()).toContainText('新鮮');
+  await expect(pr.locator('.prod-modele').first()).toContainText('おいしいうちに'); // modèle corrigé (C-0012)
   await expect(pr.getByRole('button', { name: 'Masquer le modèle' }).first()).toHaveAttribute('aria-expanded', 'true');
   await expect(saisie).toHaveValue('新鮮なうちに、ケーキを食べて。');
   await pr.getByRole('checkbox', { name: 'Section étudiée' }).check();
