@@ -1,21 +1,20 @@
 // L21-A : parcours d'étude réel avec le corpus V1 et l'étude personnelle (réglage activé par l'apprenant).
 import { test, expect } from '@playwright/test';
-import { ouvrir, axe } from '../lib/app-aide.mjs';
+import { ouvrir, ouvrirSansEtudePerso, axe } from '../lib/app-aide.mjs';
 
-test('étude personnelle désactivée : message habituel et lien vers les réglages', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/1');
+test('étude personnelle désactivée par l’apprenant : message habituel et lien vers les réglages', async ({ page }) => {
+  await ouvrirSansEtudePerso(page, null, '#/lecon/1');
   const sec = page.locator('#s-quiz');
   await expect(sec).toContainText('Exercices indisponibles pour l’instant');
   await expect(sec).toContainText('Vous pouvez activer l’étude personnelle dans les réglages.');
   await sec.getByRole('link', { name: 'les réglages' }).click();
   await expect(page).toHaveURL(/#\/reglages/);
-  await expect(page.locator('#vue')).toContainText('Étude personnelle : proposer aussi les exercices de KOTONOHA V1 dont le niveau est seulement estimé.');
+  await expect(page.locator('#vue')).toContainText('Étude personnelle : proposer aussi les exercices dont le niveau est seulement estimé');
   await expect(page.getByRole('switch', { name: 'Étude personnelle' })).not.toBeChecked();
 });
 
-test('étude personnelle : réglage, leçon 1, exercices, section étudiée, rechargement, révision', async ({ page }) => {
+test('étude personnelle (activée par défaut) : réglage, leçon 1, exercices, section étudiée, rechargement, révision', async ({ page }) => {
   await ouvrir(page, null, '#/reglages');
-  await page.getByRole('switch', { name: 'Étude personnelle' }).click();
   await expect(page.getByRole('switch', { name: 'Étude personnelle' })).toBeChecked();
 
   await page.goto('/v2/index.html#/lecon/1');

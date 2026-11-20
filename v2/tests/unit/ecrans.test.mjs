@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { analyser, hashPour, entreeCourante } from '../../src/ui/app/routeur.js';
+import { analyser, hashPour, entreeCourante, etiquetteLecon } from '../../src/ui/app/routeur.js';
 import { etatLecon, sectionsDeLecon, groupesParModule, prochaineLecon, sujetSection, sujetLecon } from '../../src/core/parcours.js';
 import { poolDeLecon, preparer, creerSession, MESSAGE_INDISPONIBLE } from '../../src/core/exercices.js';
 import { codeSync, parametres, CODE_PAR_ETAT } from '../../src/ui/app/synchro.js';
@@ -29,7 +29,12 @@ test('routage : vues connues, bornes et adresses inconnues', () => {
   assert.deepEqual(analyser('#/parcours/N3'), { vue: 'parcours', niveau: 'N3' });
   assert.deepEqual(analyser('#/parcours/N2/'), { vue: 'parcours', niveau: 'N2' });
   assert.equal(hashPour('parcours', 'N4'), '#/parcours'); assert.equal(hashPour('parcours', 'N3'), '#/parcours/N3');
-  for (const h of ['#/lecon/211', '#/lecon/999', '#/parcours/N1', '#/parcours/N5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
+  // Parcours N5 et N1 (KOTONOHA 2.0) : unités 211-222 (N5-1 à N5-12) et 223-234 (N1-1 à N1-12) ; la V1 garde sa numérotation.
+  assert.deepEqual(analyser('#/lecon/211'), { vue: 'lecon', numero: 211 }); assert.deepEqual(analyser('#/lecon/222'), { vue: 'lecon', numero: 222 });
+  assert.deepEqual(analyser('#/parcours/N5'), { vue: 'parcours', niveau: 'N5' }); assert.equal(hashPour('parcours', 'N5'), '#/parcours/N5');
+  assert.deepEqual(analyser('#/lecon/234'), { vue: 'lecon', numero: 234 }); assert.deepEqual(analyser('#/parcours/N1'), { vue: 'parcours', niveau: 'N1' });
+  assert.deepEqual([1, 210, 211, 222, 223, 234].map(etiquetteLecon), ['1', '210', 'N5-1', 'N5-12', 'N1-1', 'N1-12']);
+  for (const h of ['#/lecon/235', '#/lecon/999', '#/parcours/N6', '#/parcours/n5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
     assert.equal(analyser(h).vue, 'introuvable', h);
   for (const [v, n] of [['accueil'], ['parcours'], ['reglages'], ['lecon', 7]]) assert.equal(analyser(hashPour(v, n)).vue, v);
   assert.throws(() => hashPour('exercices'), RangeError);

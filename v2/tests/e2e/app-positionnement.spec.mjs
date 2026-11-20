@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole, reponsesJournal, relier } from '../lib/app-aide.mjs';
 import { fakeServer } from '../lib/serveur-factice.mjs';
 
-const MSG = 'Cette version commence au niveau N4 : elle suppose les kana et les bases du N5. Les kana et le N5 arriveront dans une version suivante.';
+const MSG = 'Ce test porte sur les niveaux N4 à N2. Si vous débutez, commencez par les kana, puis par le parcours N5.';
 
 test('positionnement, application réelle : message de PREM-1, test indisponible, deux actions sans lien mort', async ({ page }) => {
   const erreurs = surveillerConsole(page);

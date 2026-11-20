@@ -71,8 +71,8 @@ for (const [nom, hash, sorte] of VUES) {
   });
 }
 
-test('adresse inconnue ou leçon hors périmètre (unités 1 à 210) : page introuvable avec retour à l’accueil', async ({ page }) => {
-  for (const hash of ['#/nimportequoi', '#/lecon/211', '#/lecon/0', '#/lecon/abc']) {
+test('adresse inconnue ou leçon hors périmètre (unités 1 à 234) : page introuvable avec retour à l’accueil', async ({ page }) => {
+  for (const hash of ['#/nimportequoi', '#/lecon/235', '#/lecon/0', '#/lecon/abc']) {
     await ouvrir(page, null, hash);
     await expect(h1(page)).toHaveText('Page introuvable');
     expect(await axe(page), hash).toEqual([]);
@@ -98,14 +98,15 @@ test('erreur de chargement : catalogue indisponible, les vues qui en dépendent 
   let panne = true;
   await page.route('**/v2/donnees/catalogue-v1/**', (r) => (panne ? r.abort() : r.continue()));
   await page.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => r.abort());
-  for (const hash of ['#/', '#/parcours', '#/lecon/1']) {
+  // les révisions puisent dans le catalogue quand l’étude personnelle est active, ce qui est le cas par défaut
+  for (const hash of ['#/', '#/parcours', '#/lecon/1', '#/revision']) {
     await page.goto('/v2/index.html' + hash);
     await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
     await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' }), hash).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
     expect(await axe(page), hash).toEqual([]);
   }
-  for (const hash of ['#/revision', '#/positionnement', '#/compte', '#/reglages', '#/focus']) {
+  for (const hash of ['#/positionnement', '#/compte', '#/reglages', '#/focus']) {
     await page.evaluate((h) => { location.hash = h; }, hash);
     await expect(h1(page), hash).toBeVisible();
     await expect(h1(page), hash).not.toHaveText('Contenu indisponible');

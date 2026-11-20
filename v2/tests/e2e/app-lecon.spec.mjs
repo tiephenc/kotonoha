@@ -1,10 +1,10 @@
 // PH-4, écrans : leçon (furigana, validation, niveau estimé, écoute), exercices (état vide réel ; flux complet prouvé par
 // le jeu de démonstration, qui n'existe que dans les tests), et règle des 10 % jamais contournée.
 import { test, expect } from '@playwright/test';
-import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
+import { ouvrir, ouvrirSansEtudePerso, axe, surveillerConsole } from '../lib/app-aide.mjs';
 
-test('exercices : sur le corpus V1 réel, état vide explicite avec le motif de la sélection', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/1');
+test('exercices : sur le corpus V1 réel, étude personnelle désactivée, état vide explicite avec le motif de la sélection', async ({ page }) => {
+  await ouvrirSansEtudePerso(page, null, '#/lecon/1');
   const sec = page.locator('#s-quiz');
   await expect(sec.getByText('Exercices indisponibles pour l’instant : aucun contenu de ce niveau n’a de niveau vérifié par deux repères indépendants.')).toBeVisible();
   await expect(sec).toContainText('Motif : entraînement incomplet : 0 item(s) retenu(s) pour 5 demandé(s) ; plafond de 10 % sur');

@@ -41,3 +41,12 @@ test('preparer : sans réglage, aucun item V1 ; en étude personnelle, items ét
   assert.equal(ETIQUETTE_PERSONNEL, 'Niveau estimé, non certifié');
   assert.equal(rattacherPerso(pool[0]).id, pool[0].id);
 });
+
+test('preparer en étude personnelle : un item vérifié garde sa facette et n’est pas étiqueté « estimé »', () => {
+  const verifie = { id: 'demo:1:0', statut: 'verifie', element: 'demo-1-0', facette: 'G-REC', question: 'q', options: ['a', 'b'], reponse: 0 };
+  const estime = { id: 'v1:quiz:1#0', statut: 'estime-v1', question: 'q', options: ['a', 'b'], reponse: 0 };
+  const p = preparer([verifie, estime], { personnel: true, n: 2 });
+  const v = p.items.find((x) => x.id === verifie.id), e = p.items.find((x) => x.id === estime.id);
+  assert.deepEqual(v, verifie);
+  assert.equal(e.perso, true); assert.equal(e.facette, 'G-COMP');
+});

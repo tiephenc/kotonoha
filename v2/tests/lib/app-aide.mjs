@@ -49,6 +49,22 @@ export async function ouvrir(page, essai = null, hash = '') {
 }
 
 /** Relie la page au serveur factice (Node) : chaque méthode du port distant passe par `exposeFunction`. */
+/** L'étude personnelle est activée par défaut (ETUDE_PERSO_DEFAUT) : pour éprouver l'état « désactivée » (règle Q-12 seule),
+ *  l'apprenant la désactive dans les réglages, puis la page demandée s'ouvre. Le réglage est relu avant de continuer. */
+export async function ouvrirSansEtudePerso(page, essai, hash) {
+  await ouvrir(page, essai, '#/reglages');
+  const s = page.getByRole('switch', { name: 'Étude personnelle' });
+  await expect(s).toBeChecked();
+  await s.click();
+  await expect(s).not.toBeChecked();
+  await page.waitForTimeout(500);
+  await page.goto('/v2/index.html#/reglages');
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  await expect(page.getByRole('switch', { name: 'Étude personnelle' })).not.toBeChecked();
+  await page.goto('/v2/index.html' + hash);
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+}
+
 export async function relier(page, server, uid) {
   const { remote } = server.login(uid);
   await page.exposeFunction('kxRemote', async (m, args) => { try { return { v: await remote[m](...args) }; } catch (e) { return { e: { code: e.code, message: e.message } }; } });

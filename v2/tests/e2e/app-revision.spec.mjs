@@ -1,7 +1,7 @@
 // PH-4, écrans : séance de révision (PX-04). Application réelle : jamais rien à réviser. Flux complet : uniquement avec le jeu de
 // démonstration de tests/lib/app-aide.mjs (items `verifie`, fictifs) et une horloge avancée ; Q-12 jamais contournée.
 import { test, expect } from '@playwright/test';
-import { ouvrir, axe, surveillerConsole, repondre, reponsesJournal, cocherBonne } from '../lib/app-aide.mjs';
+import { ouvrir, ouvrirSansEtudePerso, axe, surveillerConsole, repondre, reponsesJournal, cocherBonne } from '../lib/app-aide.mjs';
 
 /** Travaille trois questions de la leçon 1, puis rouvre l'application 60 jours plus tard (même base locale). */
 async function preparerRevisionsDues(page, essai = {}) {
@@ -11,7 +11,9 @@ async function preparerRevisionsDues(page, essai = {}) {
   await repondre(page, sec, 3);
   expect((await reponsesJournal(page)).length).toBe(3);
   await page.goto('about:blank'); // vrai rechargement : une navigation par le hash seul garderait l'application ouverte
-  await ouvrir(page, { demo: true, avance: 60, ...essai }, '#/revision');
+  const { sansEtudePerso, ...reste } = essai;
+  if (sansEtudePerso) await ouvrirSansEtudePerso(page, { demo: true, avance: 60, ...reste }, '#/revision');
+  else await ouvrir(page, { demo: true, avance: 60, ...reste }, '#/revision');
 }
 
 test('application réelle : rien à réviser, aucune échéance, aucun contenu de leçon servi', async ({ page }) => {
@@ -97,8 +99,8 @@ test('séance : « Arrêter ici » conserve le reste sans perte ni pénalité', 
   expect((await reponsesJournal(page)).length).toBe(avant + 1);
 });
 
-test('Q-12 : des éléments dus mais aucun contenu admis (statut estimé) : message explicite, aucune question servie', async ({ page }) => {
-  await preparerRevisionsDues(page, { statutRevision: 'estime-v1' });
+test('Q-12 : étude personnelle désactivée, des éléments dus mais aucun contenu admis (statut estimé) : message explicite, aucune question servie', async ({ page }) => {
+  await preparerRevisionsDues(page, { statutRevision: 'estime-v1', sansEtudePerso: true });
   const zone = page.locator('.revision');
   await expect(zone).toContainText('aucun contenu de révision n’est disponible');
   await expect(zone).toContainText('sans contenu admissible');
