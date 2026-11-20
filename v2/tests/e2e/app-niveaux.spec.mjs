@@ -69,8 +69,7 @@ test('les 155 leçons N3 et N2 : aucune erreur, chaque section annoncée a son c
 
 test('étude personnelle au N3 : série de la leçon 56, réponses au journal, élément manqué repris le lendemain', async ({ page }) => {
   await ouvrir(page, {}, '#/reglages'); // `{}` : point d'entrée de test sans données, qui expose `window.kxApp`
-  await page.getByRole('switch', { name: 'Étude personnelle' }).click();
-  await expect(page.getByRole('switch', { name: 'Étude personnelle' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Étude personnelle' })).toBeChecked(); // activée par défaut
   await page.goto('/v2/index.html#/lecon/57');
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   const sec = page.locator('#s-quiz');

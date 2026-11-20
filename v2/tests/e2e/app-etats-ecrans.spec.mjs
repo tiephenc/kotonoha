@@ -1,7 +1,7 @@
 // PH-4, écrans : chaque nouvel écran et chaque état (vide, chargement, erreur, sécurité) : axe-core WCAG 2.2 A/AA, sans défilement horizontal à
 // 390 et 320 px, en thème jour et en thème nuit. Ne prouve pas l'accessibilité : mesure l'absence de violation détectable automatiquement.
 import { test, expect } from '@playwright/test';
-import { ouvrir, axe, sansDefilementHorizontal, repondre, cocherBonne, relier, ORIGINE } from '../lib/app-aide.mjs';
+import { ouvrir, ouvrirSansEtudePerso, axe, sansDefilementHorizontal, repondre, cocherBonne, relier, ORIGINE } from '../lib/app-aide.mjs';
 import { fakeServer } from '../lib/serveur-factice.mjs';
 
 const h2 = (page, nom) => expect(page.getByRole('heading', { level: 2, name: nom })).toBeVisible();
@@ -12,7 +12,9 @@ async function revisionsDues(page, essai = {}) {
   await sec.getByRole('button', { name: 'Commencer la série' }).click();
   await repondre(page, sec, 3);
   await page.goto('about:blank');
-  await ouvrir(page, { demo: true, avance: 60, ...essai }, '#/revision');
+  const { sansEtudePerso, ...reste } = essai;
+  if (sansEtudePerso) await ouvrirSansEtudePerso(page, { demo: true, avance: 60, ...reste }, '#/revision');
+  else await ouvrir(page, { demo: true, avance: 60, ...reste }, '#/revision');
 }
 
 const ETATS = {
@@ -21,7 +23,7 @@ const ETATS = {
   'révision : question': async (page) => { await revisionsDues(page); await page.getByRole('button', { name: 'Commencer la séance' }).click(); await expect(page.getByRole('radio').first()).toBeVisible(); },
   'révision : retour expliqué': async (page) => { await revisionsDues(page); const z = page.locator('.revision'); await z.getByRole('button', { name: 'Commencer la séance' }).click(); await z.getByRole('radio').first().check(); await z.getByRole('button', { name: 'Vérifier' }).click(); await expect(z.locator('.ex-explication')).toBeVisible(); },
   'révision : fin de séance': async (page) => { await revisionsDues(page); const z = page.locator('.revision'); await z.getByRole('button', { name: 'Commencer la séance' }).click(); await z.getByRole('radio').first().check(); await z.getByRole('button', { name: 'Vérifier' }).click(); await z.getByRole('button', { name: 'Arrêter ici' }).click(); await h2(page, 'Séance arrêtée'); },
-  'révision : éléments dus sans contenu admis (Q-12)': async (page) => { await revisionsDues(page, { statutRevision: 'estime-v1' }); await expect(page.locator('.revision')).toContainText('aucun contenu de révision n’est disponible'); },
+  'révision : éléments dus sans contenu admis (Q-12)': async (page) => { await revisionsDues(page, { statutRevision: 'estime-v1', sansEtudePerso: true }); await expect(page.locator('.revision')).toContainText('aucun contenu de révision n’est disponible'); },
   'révision : erreur de calcul': async (page) => {
     await ouvrir(page, {}, '#/parcours');
     await page.evaluate(async () => { const { journal } = await window.kxApp; Object.defineProperty(journal, 'derived', { configurable: true, get() { throw new Error('panne simulée'); } }); });
@@ -49,9 +51,9 @@ const ETATS = {
   'leçon : bilan par compétence (55)': async (page) => { await ouvrir(page, null, '#/lecon/55'); await h2(page, 'Bilan par compétence'); },
   'exercice : phrase à ordonner': async (page) => { await ouvrir(page, { verifie: 'ordonner' }, '#/lecon/1'); await page.getByRole('button', { name: 'Commencer la série' }).click(); await expect(page.locator('button.segment').first()).toBeVisible(); },
   'exercice : question de contenu V1 réel (japonais, furigana)': async (page) => { await ouvrir(page, { verifie: 'quiz' }, '#/lecon/7'); await page.getByRole('button', { name: 'Commencer la série' }).click(); await expect(page.locator('legend.question ruby').first()).toBeVisible(); },
-  'sécurité : catalogue altéré, les révisions restent utilisables': async (page) => {
+  'sécurité : catalogue altéré, étude personnelle désactivée, les révisions restent utilisables': async (page) => {
     await page.route('**/v2/donnees/catalogue-v1/v1-unites.json', async (r) => { const rep = await r.fetch(); await r.fulfill({ response: rep, body: (await rep.text()).replace('Les verbes', 'Les verbez') }); });
-    await ouvrir(page, null, '#/lecon/6'); await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' })).toBeVisible();
+    await ouvrirSansEtudePerso(page, null, '#/lecon/6'); await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' })).toBeVisible();
     await page.getByRole('link', { name: 'Révisions' }).click(); await h2(page, 'Rien à réviser pour l’instant.');
   },
 };

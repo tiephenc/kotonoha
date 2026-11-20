@@ -2,7 +2,7 @@
 // écoute, phrases à ordonner), les items sont marqués `verifie` DANS CE TEST SEULEMENT (essai.verifie) : l'application réelle n'en sert aucun.
 // Une leçon n'est pas « terminée » parce qu'elle s'affiche : ces tests vérifient le contenu de chaque section annoncée et l'exactitude des corrections.
 import { test, expect } from '@playwright/test';
-import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
+import { ouvrir, ouvrirSansEtudePerso, axe, surveillerConsole } from '../lib/app-aide.mjs';
 
 const norm = (t) => t.replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 
@@ -104,7 +104,7 @@ test('interaction « phrase à ordonner » (SORT) : segments mélangés, ordre j
 });
 
 test('bilan de module (unité 6) : synthèse par unité avec liens, test de module sous la règle Q-12', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/6');
+  await ouvrirSansEtudePerso(page, null, '#/lecon/6');
   const bilan = page.locator('#s-bilan');
   await expect(bilan.getByRole('heading', { level: 2, name: 'Bilan du module' })).toBeVisible();
   await expect(bilan.getByRole('link')).toHaveCount(5);
@@ -116,7 +116,7 @@ test('bilan de module (unité 6) : synthèse par unité avec liens, test de modu
 });
 
 test('unité 52 (lecture) : textes d’entraînement lisibles, conseils, questions sous Q-12 ; avec contenu vérifié, série correcte', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/52');
+  await ouvrirSansEtudePerso(page, null, '#/lecon/52');
   await expect(page.locator('#s-textes article')).toHaveCount(5);
   await expect(page.getByText('Lire la question avant le texte')).toBeVisible();
   await expect(page.locator('#s-quiz')).toContainText('Exercices indisponibles pour l’instant');
@@ -129,7 +129,7 @@ test('unité 52 (lecture) : textes d’entraînement lisibles, conseils, questio
 });
 
 test('unité 53 (écoute) : huit écoutes avec transcription et lecture sur action, questions sous Q-12 ; série correcte avec contenu vérifié', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/53');
+  await ouvrirSansEtudePerso(page, null, '#/lecon/53');
   await expect(page.locator('#s-ecoutes article')).toHaveCount(8);
   await expect(page.locator('#s-ecoutes button', { hasText: 'Écouter le dialogue' })).toHaveCount(8);
   await expect(page.locator('#s-ecoutes details.transcription')).toHaveCount(8);
