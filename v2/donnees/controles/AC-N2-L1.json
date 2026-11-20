@@ -11,11 +11,11 @@
   "AC-4": "deux passes à l’aveugle (Haiku) par deux agents distincts, mélanges d’options à graines distinctes, 55 items : 55 accords dans chaque passe ; 133#2 et 133#5 jugés hésitants par la passe B"
  },
  "bilan": {
-  "conforme": 200,
-  "erreur": 1,
-  "incertain": 34,
-  "tauxIncertain": 14.47,
-  "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  "conforme": 219,
+  "erreur": 0,
+  "incertain": 16,
+  "tauxIncertain": 6.81,
+  "statut": "BLOQUÉ : 0 erreur(s), 6.81 % d'incertains (plafond 2 %, M2-03)"
  },
  "avertissement": "Contrôle par IA, aucune relecture humaine. Verdicts avant correction ; corrections C-0042 à C-0062 proposées, à recontrôler.",
  "elements": {
@@ -60,7 +60,7 @@
    ]
   },
   "v1:grammaire:g130-2": {
-   "resultat": "erreur",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -68,7 +68,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : sens tronqué « aller toujours en »."
+   "note": "AC-1 : sens tronqué « aller toujours en ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0039"
+   ]
   },
   "v1:exemple:g130-2#0": {
    "resultat": "conforme",
@@ -101,7 +104,7 @@
    ]
   },
   "v1:grammaire:g130-3": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -109,7 +112,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : « un peu plus émotionnel », glose non fondée."
+   "note": "AC-2 : « un peu plus émotionnel », glose non fondée. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0040"
+   ]
   },
   "v1:exemple:g130-3#0": {
    "resultat": "conforme",
@@ -142,7 +148,7 @@
    ]
   },
   "v1:grammaire:g130-4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -150,7 +156,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : « À force d’entraînement » (cause cumulative) pour につれて."
+   "note": "AC-2 : « À force d’entraînement » (cause cumulative) pour につれて. Recontrôle du 20/11/2026 : son exemple 2 est corrigé (v1:exemple:g130-4#1), jugé conforme."
   },
   "v1:exemple:g130-4#0": {
    "resultat": "conforme",
@@ -163,7 +169,7 @@
    ]
   },
   "v1:exemple:g130-4#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -171,7 +177,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : idem."
+   "note": "AC-2 : idem. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0041"
+   ]
   },
   "v1:exemple:g130-4#2": {
    "resultat": "conforme",
@@ -184,7 +193,7 @@
    ]
   },
   "v1:unite:130#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -192,7 +201,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : « つつある souvent neutre ou positif » trompeur ; pas de paire minimale."
+   "note": "AC-1, AC-2 : « つつある souvent neutre ou positif » trompeur ; pas de paire minimale. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0042"
+   ]
   },
   "v1:unite:130#prod0": {
    "resultat": "conforme",
@@ -657,7 +669,7 @@
    ]
   },
   "v1:unite:131#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -665,7 +677,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : registre de 際 omis ; 契機 « surtout collectivités » non fondé."
+   "note": "AC-1, AC-2 : registre de 際 omis ; 契機 « surtout collectivités » non fondé. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0043"
+   ]
   },
   "v1:unite:131#prod0": {
    "resultat": "conforme",
@@ -898,7 +913,7 @@
    ]
   },
   "v1:quiz:131#1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -906,7 +921,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : distracteur 加えて grammatical."
+   "note": "AC-2 : distracteur 加えて grammatical. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0044"
+   ]
   },
   "v1:quiz:131#2": {
    "resultat": "conforme",
@@ -959,7 +977,7 @@
    ]
   },
   "v1:ecoute:131": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -967,7 +985,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : « ご利用 » ne nomme pas le petit-déjeuner visé par la question 2."
+   "note": "AC-3 : « ご利用 » ne nomme pas le petit-déjeuner visé par la question 2. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0045"
+   ]
   },
   "v1:grammaire:g132-1": {
    "resultat": "conforme",
@@ -1090,7 +1111,7 @@
    ]
   },
   "v1:grammaire:g132-4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1098,7 +1119,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : renvoi à l’unité 115 non vérifiable dans l’extrait ; vérifié exact par AC-2 et AC-3 (g115-4)."
+   "note": "AC-1 : renvoi à l’unité 115 non vérifiable dans l’extrait ; vérifié exact par AC-2 et AC-3 (g115-4). Recontrôle du 20/11/2026 : le renvoi à l’unité 115 est exact : g115-4 (〜次第) existe, vérifié par AC-2 et AC-3."
   },
   "v1:exemple:g132-4#0": {
    "resultat": "conforme",
@@ -1131,7 +1152,7 @@
    ]
   },
   "v1:unite:132#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1139,7 +1160,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : « Passé » inexact pour かと思うと et か〜ないかのうちに."
+   "note": "AC-1, AC-2 : « Passé » inexact pour かと思うと et か〜ないかのうちに. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0046"
+   ]
   },
   "v1:unite:132#prod0": {
    "resultat": "conforme",
@@ -1406,7 +1430,7 @@
    ]
   },
   "v1:quiz:132#4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1414,10 +1438,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : distracteur fragmentaire « かのうちに »."
+   "note": "AC-3 : distracteur fragmentaire « かのうちに ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0047"
+   ]
   },
   "v1:quiz:132#5": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1425,7 +1452,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2, AC-3 : distracteur fragmentaire « かないか »."
+   "note": "AC-2, AC-3 : distracteur fragmentaire « かないか ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0048"
+   ]
   },
   "v1:lecture:132": {
    "resultat": "conforme",
@@ -1608,7 +1638,7 @@
    ]
   },
   "v1:unite:133#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1616,7 +1646,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2 : 末に présenté comme excluant le négatif."
+   "note": "AC-1, AC-2 : 末に présenté comme excluant le négatif. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0049"
+   ]
   },
   "v1:unite:133#prod0": {
    "resultat": "conforme",
@@ -1832,7 +1865,7 @@
    "note": "AC-1, AC-3 : 緯, kanji généralement classé N1 dans les listes non officielles (dépend de D-55)."
   },
   "v1:kanji:133#4": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1840,7 +1873,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : lien 挙 / 挙げ句 non montré."
+   "note": "AC-3 : lien 挙 / 挙げ句 non montré. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0053"
+   ]
   },
   "v1:quiz:133#0": {
    "resultat": "incertain",
@@ -1851,7 +1887,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-3 : l’opposition 末に / あげく n’est jamais testée."
+   "note": "AC-3 : l’opposition 末に / あげく n’est jamais testée. Recontrôle du 20/11/2026 : C-0050 et C-0051 annulées par C-0062 et C-0063 : la passe à l’aveugle a jugé あげく acceptable (seconde bonne réponse). Item revenu à l’original ; le défaut pédagogique relevé par AC-3 (opposition 末に / あげく jamais testée) demeure.",
+   "apresCorrection": [
+    "C-0050",
+    "C-0051",
+    "C-0062",
+    "C-0063"
+   ]
   },
   "v1:quiz:133#1": {
    "resultat": "conforme",
@@ -1864,7 +1906,7 @@
    ]
   },
   "v1:quiz:133#2": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1872,7 +1914,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-4 (passe B) : 末に jugé possible."
+   "note": "AC-4 (passe B) : 末に jugé possible. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par AC-2 ; passe à l’aveugle sur le quiz modifié : clé retrouvée, aucune seconde bonne réponse.",
+   "apresCorrection": [
+    "C-0052"
+   ]
   },
   "v1:quiz:133#3": {
    "resultat": "conforme",
@@ -1895,7 +1940,7 @@
    ]
   },
   "v1:quiz:133#5": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1903,7 +1948,7 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-4 (passe B) : からといって jugé possible."
+   "note": "AC-4 (passe B) : からといって jugé possible. Recontrôle du 20/11/2026 : le doute de la passe B est levé : 「もらってからといって」 est agrammatical (からといって suit la forme neutre) ; seule からでないと convient après la forme en て."
   },
   "v1:lecture:133": {
    "resultat": "conforme",
@@ -1926,7 +1971,7 @@
    ]
   },
   "v1:grammaire:g134-1": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1934,7 +1979,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1, AC-2, AC-3 : 「昨日以来」 ✗ trop catégorique (attesté)."
+   "note": "AC-1, AC-2, AC-3 : 「昨日以来」 ✗ trop catégorique (attesté). Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0054"
+   ]
   },
   "v1:exemple:g134-1#0": {
    "resultat": "conforme",
@@ -1975,10 +2023,13 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : sens « à compter de » contraire à l’emploi de fin ; niveau probablement N1 (dépend de D-55). AC-2 : calque « ce jour »."
+   "note": "AC-1 : sens « à compter de » contraire à l’emploi de fin ; niveau probablement N1 (dépend de D-55). AC-2 : calque « ce jour ». Recontrôle du 20/11/2026 : sens et exemple corrigés, jugés conformes ; reste incertain pour le niveau (をもって, probablement N1 ; dépend de D-55).",
+   "apresCorrection": [
+    "C-0055"
+   ]
   },
   "v1:exemple:g134-2#0": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -1986,7 +2037,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-2 : calque « Nous fermons définitivement ce jour »."
+   "note": "AC-2 : calque « Nous fermons définitivement ce jour ». Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0056"
+   ]
   },
   "v1:exemple:g134-2#1": {
    "resultat": "conforme",
@@ -2091,7 +2145,7 @@
    ]
   },
   "v1:unite:134#nuance": {
-   "resultat": "incertain",
+   "resultat": "conforme",
    "passes": [
     "AC-0",
     "AC-1",
@@ -2099,7 +2153,10 @@
     "AC-3",
     "AC-4"
    ],
-   "note": "AC-1 : emploi « moyen » de をもって omis du contraste ; pas de paire minimale."
+   "note": "AC-1 : emploi « moyen » de をもって omis du contraste ; pas de paire minimale. Recontrôle du 20/11/2026 : texte corrigé jugé conforme par le contre-contrôle AC-2.",
+   "apresCorrection": [
+    "C-0057"
+   ]
   },
   "v1:unite:134#prod0": {
    "resultat": "conforme",
@@ -2404,5 +2461,17 @@
     "AC-4"
    ]
   }
+ },
+ "recontrole": {
+  "date": "2026-11-20",
+  "avant": {
+   "conforme": 200,
+   "erreur": 1,
+   "incertain": 34,
+   "tauxIncertain": 14.47,
+   "statut": "BLOQUÉ : incertains au-dessus du plafond de 2 % (M2-03)"
+  },
+  "passes": "AC-2 (kotonoha-linguiste, contexte neuf, deux contre-contrôles des textes corrigés) ; AC-4 (passe à l’aveugle, Haiku, sur les quiz modifiés)",
+  "elementsRevus": 21
  }
 }

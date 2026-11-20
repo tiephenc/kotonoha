@@ -56,7 +56,11 @@ test('les 155 leçons N3 et N2 : aucune erreur, chaque section annoncée a son c
     if (presentes.includes('s-quiz')) await expect(page.locator('#s-quiz')).toContainText(/Exercices indisponibles pour l’instant|Commencer la série/);
     // chaque élément affiche sa validation : contrôle automatique AC-0 (rapports N3, N2), jamais « validé par un humain »
     if (n % 10 === 6 && await page.locator('#vue .validation').count()) {
-      await expect(page.locator('#vue .validation').first()).toContainText(/contrôle automatique AC-0|extrait sans contrôle/);
+      // leçons 56 à 60 : lot N3-L1 servi (contrôle par IA) ; 61 à 70 et 130 à 134 : corrigées, lots non servis ; ailleurs, AC-0 seul
+      const attendu = n >= 56 && n <= 60 ? /^contrôle par IA \(AC-0, AC-1, AC-2, AC-3(, AC-4)?\), sans relecture humaine/
+        : (n >= 61 && n <= 70) || (n >= 130 && n <= 134) ? /contrôle automatique AC-0|extrait sans contrôle|^à recontrôler après correction$/
+        : /contrôle automatique AC-0|extrait sans contrôle/;
+      await expect(page.locator('#vue .validation').first()).toContainText(attendu);
       expect(texte).not.toMatch(/validé par un humain/);
     }
   }
