@@ -74,10 +74,12 @@ test('validation et niveau : chaque élément indique son contrôle, jamais « v
   const textes = await page.locator('.validation').allTextContents();
   const AUTO = /^contrôle automatique AC-0\s: (aucun défaut détecté|signalement à examiner|défaut bloquant)$/;
   const IA = /^contrôle par IA \(AC-0, AC-1, AC-2, AC-3(, AC-4)?\), sans relecture humaine\s: (conforme|incertain|erreur)$/;
-  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || AUTO.test(t) || IA.test(t))).toBe(true);
+  const RECONTROLE = 'à recontrôler après correction'; // élément corrigé (C-0001 à C-0020) : l'ancien contrôle ne vaut plus
+  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || t === RECONTROLE || AUTO.test(t) || IA.test(t))).toBe(true);
   expect(textes.some((t) => t.startsWith('autocontrôle'))).toBe(false);
   // Leçon 1 appartient au lot N4-L1 (AC-0 à AC-4) : chaque élément y porte le contrôle par IA, aucun n'est réduit à AC-0.
-  expect(textes.every((t) => IA.test(t))).toBe(true);
+  expect(textes.every((t) => IA.test(t) || t === RECONTROLE)).toBe(true);
+  expect(textes.filter((t) => t === RECONTROLE).length).toBe(await page.locator('.mention-correction').count());
 });
 
 test('validation hors lot : leçon 7, contrôle automatique AC-0 seul, libellé exact', async ({ page }) => {
