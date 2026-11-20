@@ -8,6 +8,18 @@ Hypothèse du test confirmée : l'émulateur accepte les jetons d'identité non 
 
 Trois cas d'autorisation ont été ajoutés (accès sans jeton et contrôle positif, hors schéma, confidentialité entre comptes et `deletion/`).
 
+## Ajouts du 2026-11-20 (preuves/20261120-emulateur-2/)
+
+Suite émulateur : 36 tests, 29 réussis, 0 échec, 7 sautés (motifs ci-dessous). Unitaires : 680 tests, 679 réussis, 0 échec, 1 ignoré. Distinction : faux serveur (tests/lib, simulation) / émulateur (ici) / service réel (NON fait).
+
+- `regles-schema.test.mjs` : confidentialité entre comptes sur les 5 collections et `deletion/`, collections et racines hors schéma, champs en trop ou manquants, types, formats d'identifiants, tailles (lot 900 000 caractères, objet 200 000, liste d'effacement 1 000). La règle compte des caractères ; la limite de 1 Mio d'un document est celle du service.
+- `regles-delais-courts.test.mjs` : mêmes règles avec D = 5 s et M = 3 s (seules ces deux lignes changent, vérifié par un test). Couvre le cycle d'effacement complet (lot, marqueurs, refus avant T + M, annulation refusée après T, suppression à T + M, objet non recréable), l'annulation, « effacer à nouveau » (remplacement du marqueur), la suppression différée du compte (annulation, gel, purge, registre en dernier) et `createAccountDeletion.purger` du client réel. Ne prouve PAS les délais de 72 h / 1 h.
+- `aide-emulateur.mjs` : aide commune ; un projet de démonstration par fichier.
+
+**Défaut trouvé et corrigé (règles).** `users/{uid}/obj` n'autorisait que `get` : `purger` (suppression du compte) énumère les objets et était refusée. Ajout de `list` (propriétaire seulement).
+
+**Revue de sécurité côté client** (`tests/unit/securite-client.test.mjs`, 7 tests) : aucun `innerHTML`/eval dans `v2/src` ; CSP sans unsafe-* ; pas de service worker en V2. Défauts corrigés : `verifyBackup` levait une exception sur un fichier fabriqué et n'avait pas de plafond de taille (100 Mo décimaux, contrôlé avant lecture dans Réglages et diagnostic) ; `diagnostic.html` et `focus.html` n'avaient pas de CSP (ajoutée). Import .apkg : plafonds P1/P2, ZIP64 et archives invalides déjà couverts par `import-zip-flux.test.mjs`.
+
 ## Prérequis
 
 Aucun paquet n'est ajouté au dépôt. Node 20 ou plus (`fetch` intégré).
