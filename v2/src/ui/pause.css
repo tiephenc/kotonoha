@@ -42,3 +42,8 @@ html[data-pause] .lien-evitement { display: none; }
   .pz, .pz *, .pz *::before, .pz *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
   .pz .btn:hover, .pz .btn:active { transform: none !important; }
 }
+
+/* Micro-activités à scène (sable, lucioles, gouttes d'encre, ensō) : Canvas 4 : 3, jamais plus large que l'écran. */
+.pz-toile { display: block; box-sizing: border-box; width: 100%; max-width: 30rem; aspect-ratio: 4 / 3; height: auto; touch-action: none; border: var(--border-hair) solid var(--color-border); border-radius: var(--radius-r); background: var(--color-surface-2); cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.pz-toile:focus-visible { outline: 3px solid var(--color-action); outline-offset: 3px; }
+.pz-jeu-commandes { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
