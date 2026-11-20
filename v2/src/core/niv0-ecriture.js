@@ -6,6 +6,7 @@
 import { facetSubject } from './consolidation.js';
 import { HORS_NIVEAU } from './statut-niveau.js';
 import { permutation } from './melange.js';
+import { dispositionPetit, dispositionYoon } from './kana-yoon.js';
 
 export const FACETTE_ECRITURE = 'S-ECR';
 /** Nombre maximal de reprises d'un même kana raté dans une séance (le retour est espacé : voir `reinserer`). */
@@ -20,21 +21,50 @@ export const sujetEcriture = (entreeId) => facetSubject(`kc:${entreeId}`, FACETT
 
 const NOM = { hiragana: 'hiragana', katakana: 'katakana' };
 
+/** Tracés d'un signe composé : les deux caractères d'un yōon (き + ゃ) sont cherchés dans les tracés des signes d'un caractère. */
+const parCaractere = new WeakMap();
+const indexCaracteres = (traces) => {
+  let m = parCaractere.get(traces);
+  if (!m) { m = new Map(Object.values(traces.kana).map((k) => [k.caractere, k])); parCaractere.set(traces, m); }
+  return m;
+};
+/** Les deux tracés d'un yōon (premier signe, petit signe), ou null. Un yōon hors parcours (ぢゃ…, presque inemployés) n'a pas d'item. */
+function tracesYoon(entree, traces) {
+  if (entree.type !== 'yoon' || entree.parcours === false) return null;
+  const [c1, c2, ...reste] = [...entree.caractere];
+  if (!c2 || reste.length) return null;
+  const idx = indexCaracteres(traces), t1 = idx.get(c1), t2 = idx.get(c2);
+  return t1 && t2 ? [t1, t2] : null;
+}
+/** Un signe a-t-il de quoi s'écrire (tracé propre, ou deux tracés composés pour un yōon) ? */
+export const aUnTrace = (entree, traces) => !!traces.kana[entree.id] || tracesYoon(entree, traces) !== null;
+
 /**
  * Item d'écriture d'un signe, ou null s'il n'a pas de tracé.
  * Le signe n'est montré dans l'énoncé que s'il n'a pas de lecture propre ou si sa lecture est partagée avec un autre signe (ぢ, づ, を…) : l'énoncé
  * désigne alors le signe lui-même (`copie` : copie d'un modèle montré, enregistrée comme réponse aidée).
- * @param {{id: string, caractere: string, ecriture: string, romanisation?: string, secondaire?: boolean}} entree
- * @param {{kana: Record<string, {traits: string[]}>}} traces contenu de kana-traces.json
+ * Deux dispositions particulières (`disposition`, kana-yoon.js) : un petit kana (ゃ, っ, ぁ…) s'écrit petit, en bas à gauche de sa case ; un yōon
+ * (きゃ…) s'écrit en deux caractères, le second petit. Leur identité d'item reste celle du signe (`niv0:item:ecriture:hira:kya`).
+ * @param {{id: string, caractere: string, ecriture: string, romanisation?: string, secondaire?: boolean, type?: string, parcours?: boolean}} entree
+ * @param {{kana: Record<string, {traits: string[], caractere: string}>}} traces contenu de kana-traces.json
  */
 export function itemEcriture(entree, traces) {
-  const t = traces.kana[entree.id];
-  if (!t) return null;
+  const t = traces.kana[entree.id], deux = t ? null : tracesYoon(entree, traces);
+  if (!t && !deux) return null;
   const copie = !entree.romanisation || entree.secondaire === true;
   const nom = NOM[entree.ecriture] ?? entree.ecriture;
-  const question = copie ? `Écrivez ce signe (${nom}) : ${entree.caractere}` : `Écrivez en ${nom} le signe qui se lit « ${entree.romanisation} ».`;
+  let question = copie ? `Écrivez ce signe (${nom}) : ${entree.caractere}` : `Écrivez en ${nom} le signe qui se lit « ${entree.romanisation} ».`;
+  let traits = t?.traits, disposition;
+  if (deux) {
+    traits = [...deux[0].traits, ...deux[1].traits];
+    disposition = dispositionYoon(deux[0].traits, deux[1].traits);
+    question += ' Deux caractères : le second est petit, en bas à droite du premier.';
+  } else if (entree.type === 'petit') {
+    disposition = dispositionPetit(t.traits);
+    question += ' Petit signe : écrivez-le petit, en bas à gauche de la case.';
+  }
   return { id: idItemEcriture(entree.id), element: entree.id, facette: FACETTE_ECRITURE, type: 'trace', source: 'ecriture', statut: HORS_NIVEAU, niveau: null,
-    entreeId: entree.id, caractere: entree.caractere, ecriture: entree.ecriture, lecture: entree.romanisation || '', copie, question, traits: t.traits };
+    entreeId: entree.id, caractere: entree.caractere, ecriture: entree.ecriture, lecture: entree.romanisation || '', copie, question, traits, ...(disposition ? { disposition } : {}) };
 }
 
 /** Tous les items d'écriture (un par signe qui a un tracé), dans l'ordre de kana.json. */
@@ -44,7 +74,7 @@ export function itemsEcriture(doc, traces) {
 
 /** Groupes du parcours restreints aux signes qui ont un tracé (un groupe sans signe tracé disparaît). @param {object[]} groupes issus de `groupesParcours` */
 export function groupesEcriture(groupes, traces) {
-  return groupes.map((g) => ({ ...g, signes: g.signes.filter((s) => traces.kana[s.id]) })).filter((g) => g.signes.length > 0);
+  return groupes.map((g) => ({ ...g, signes: g.signes.filter((s) => aUnTrace(s, traces)) })).filter((g) => g.signes.length > 0);
 }
 
 /**
