@@ -34,7 +34,9 @@ test('routage : vues connues, bornes et adresses inconnues', () => {
   assert.deepEqual(analyser('#/parcours/N5'), { vue: 'parcours', niveau: 'N5' }); assert.equal(hashPour('parcours', 'N5'), '#/parcours/N5');
   assert.deepEqual(analyser('#/lecon/234'), { vue: 'lecon', numero: 234 }); assert.deepEqual(analyser('#/parcours/N1'), { vue: 'parcours', niveau: 'N1' });
   assert.deepEqual([1, 210, 211, 222, 223, 234].map(etiquetteLecon), ['1', '210', 'N5-1', 'N5-12', 'N1-1', 'N1-12']);
-  for (const h of ['#/lecon/235', '#/lecon/999', '#/parcours/N6', '#/parcours/n5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
+  // bilans de module N5 (235-237) et N1 (238-240)
+  assert.deepEqual(analyser('#/lecon/240'), { vue: 'lecon', numero: 240 }); assert.deepEqual([235, 237, 238, 240].map(etiquetteLecon), ['N5-B1', 'N5-B3', 'N1-B1', 'N1-B3']);
+  for (const h of ['#/lecon/241', '#/lecon/999', '#/parcours/N6', '#/parcours/n5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
     assert.equal(analyser(h).vue, 'introuvable', h);
   for (const [v, n] of [['accueil'], ['parcours'], ['reglages'], ['lecon', 7]]) assert.equal(analyser(hashPour(v, n)).vue, v);
   assert.throws(() => hashPour('exercices'), RangeError);

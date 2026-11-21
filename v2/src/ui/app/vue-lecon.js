@@ -9,7 +9,7 @@ import { sansFurigana } from '../../core/catalogue.js';
 import { poolComplet, poolSpecial } from '../../core/exercices.js';
 import { selectionnerExamen } from '../../core/selection-evaluation.js';
 import { COMPETENCES } from '../../core/positionnement.js';
-import { sectionExercices } from './vue-exercices.js';
+import { sectionExercices, NB_QUESTIONS_BILAN } from './vue-exercices.js';
 import { voixJaponaise, surVoix, lire } from './voix.js';
 import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 import { blocAnkiLecon } from './anki-lecon.js';
@@ -109,10 +109,12 @@ function sectionsMethode(ctx, l) {
   const exercices = (pool) => sec('quiz', 'Exercices', sectionExercices(ctx, l, ctx.itemsExercices ? ctx.itemsExercices(l) : pool).element);
   if (c.bilan) {
     const unites = (c.units ?? []).map((n) => ctx.cat.lecon(n)).filter(Boolean);
-    sec('bilan', `Bilan du module`, h('p', {}, 'Relisez la synthèse du module, puis passez le test : les questions manquées sont regroupées par unité pour cibler ce qu’il faut revoir.'),
+    sec('bilan', `Bilan du module`, h('p', {}, 'Relisez la synthèse du module, puis passez le test : les questions manquées sont regroupées par leçon pour cibler ce qu’il faut revoir.'),
+      ...(Array.isArray(c.tips) ? [h('h3', {}, 'Points à vérifier'), ...conseils()] : []),
       h('ul', { class: 'bilan-unites' }, ...unites.map((u) => h('li', {}, lien(hashPour('lecon', u.numero), `Leçon ${etiquetteLecon(u.numero)} · ${u.titre}`),
         u.grammaire.length ? h('ul', {}, ...u.grammaire.map((g) => h('li', {}, jaFurigana(g.motif)))) : null))));
-    exercices(unites.flatMap((u) => poolComplet(u)));
+    const lecons = unites.map((u) => ({ numero: u.numero, nom: `Leçon ${etiquetteLecon(u.numero)} · ${u.titre}`, lien: hashPour('lecon', u.numero) }));
+    sec('quiz', 'Test de module', sectionExercices(ctx, l, ctx.itemsExercices ? ctx.itemsExercices(l) : unites.flatMap((u) => poolComplet(u)), { n: NB_QUESTIONS_BILAN, lecons }).element);
   } else if (c.kind === 'lecture') {
     sec('textes', 'Textes d’entraînement', ...conseils(), ...(c.texts ?? []).map((t, i) => h('article', { class: 'texte-entrainement', 'aria-labelledby': `txt-${i}` },
       h('h3', { id: `txt-${i}` }, jaFurigana(t.title)), h('p', { class: 'aide-courte' }, jaFurigana(t.type), ` · environ ${t.min} min`), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' })))));

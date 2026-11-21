@@ -108,10 +108,32 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume,
   question();
 }
 
-export function sectionExercices(ctx, lecon, pool) {
+/** Nombre de questions du test d'un bilan de module (une série de leçon en compte 5). */
+export const NB_QUESTIONS_BILAN = 15;
+
+/** Résumé d'un test de module : questions manquées regroupées par leçon, avec le lien vers chaque leçon à revoir. */
+function resumeParLecon(r, items, lecons) {
+  const deLecon = new Map(items.map((q) => [q.id, q.lecon]));
+  const parLecon = new Map(lecons.map((l) => [l.numero, { l, total: 0, manquees: 0 }]));
+  for (const d of r.detail) { const e = parLecon.get(deLecon.get(d.id)); if (e) { e.total++; if (!d.juste) e.manquees++; } }
+  const aRevoir = [...parLecon.values()].filter((e) => e.manquees > 0), reussies = [...parLecon.values()].filter((e) => e.total > 0 && e.manquees === 0);
+  return [
+    h('h5', {}, 'À revoir, par leçon'),
+    aRevoir.length
+      ? h('ul', { class: 'bilan-a-revoir' }, ...aRevoir.map((e) => h('li', {}, lien(e.l.lien, e.l.nom), ` : ${e.manquees} question${e.manquees > 1 ? 's' : ''} manquée${e.manquees > 1 ? 's' : ''} sur ${e.total}`)))
+      : h('p', {}, 'Aucune question manquée dans ce test.'),
+    reussies.length ? h('p', { class: 'aide-courte' }, `Sans erreur : ${reussies.map((e) => e.l.nom).join(', ')}.`) : null,
+  ];
+}
+
+/**
+ * @param {any} ctx @param {any} lecon @param {any[]} pool
+ * @param {{n?: number, lecons?: {numero: number, nom: string, lien: string}[]}} [o] `lecons` : test de module (bilan), résumé regroupé par leçon
+ */
+export function sectionExercices(ctx, lecon, pool, { n, lecons = null } = {}) {
   const zone = h('div', { class: 'exercices' });
   const personnel = lirePref(ctx.journal, 'etude.personnel', ETUDE_PERSO_DEFAUT) === true;
-  const prep = preparer(pool, { graine: lecon.numero, personnel });
+  const prep = preparer(pool, { graine: lecon.numero, personnel, ...(n ? { n } : {}) });
   if (!prep.disponible) {
     zone.append(note({ type: 'info', texte: MESSAGE_INDISPONIBLE }),
       personnel ? null : h('p', {}, 'Vous pouvez activer l’étude personnelle dans ', lien('#/reglages', 'les réglages'), '.'),
@@ -128,6 +150,7 @@ export function sectionExercices(ctx, lecon, pool) {
       resume: (r, _partiel, aff) => {
         const t = h('h4', { tabindex: '-1', class: 'ex-titre' }, 'Résumé de la série');
         aff([t, h('p', { class: 'ex-score' }, `Vous avez répondu juste à ${r.justes} question${r.justes > 1 ? 's' : ''} sur ${r.total}.`),
+          ...(lecons ? resumeParLecon(r, prep.items, lecons) : []),
           h('ul', {}, ...r.detail.map((d, k) => h('li', {}, `Question ${k + 1} : ${d.juste ? 'juste' : 'à revoir'}`))),
           h('div', { class: 'barre-actions' }, bouton('Refaire une série', 'btn-secondaire', async () => demarrer()))]);
         t.focus();

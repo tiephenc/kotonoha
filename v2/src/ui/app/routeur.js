@@ -1,5 +1,5 @@
 // KOTONOHA 2.0 · routage par `location.hash` (PH-4, PREM-1). Domaine pur : aucune lecture du DOM.
-// Vues : accueil, parcours (N5 à N1), leçon (unités 1 à 210 du corpus V1 ; 211 à 222 du parcours N5, 223 à 234 du N1), révisions, fiches Anki, positionnement, compte, réglages, focus. Tout le reste est « introuvable » : pas de lien mort.
+// Vues : accueil, parcours (N5 à N1), leçon (unités 1 à 210 du corpus V1 ; 211 à 222 du parcours N5, 223 à 234 du N1 ; bilans de module N5 235 à 237, N1 238 à 240), révisions, fiches Anki, positionnement, compte, réglages, focus. Tout le reste est « introuvable » : pas de lien mort.
 
 export const NIVEAU_PREM1 = 'N4';
 export const NB_LECONS_PREM1 = 55;
@@ -8,11 +8,15 @@ export const NIVEAUX_OUVERTS = Object.freeze(['N5', 'N4', 'N3', 'N2', 'N1']);
 export const NB_UNITES = 210;
 /** Parcours rédigés pour KOTONOHA 2.0 : numéros internes, affichés « N5-1 » à « N5-12 » et « N1-1 » à « N1-12 ». */
 export const UNITES_SUPPLEMENTS = Object.freeze([Object.freeze(['N5', 211, 222]), Object.freeze(['N1', 223, 234])]);
-export const DERNIERE_UNITE = 234;
+/** Bilans de module de ces parcours, numérotés après toutes leurs leçons (aucune leçon renumérotée) : affichés « N5-B1 » à « N5-B3 », « N1-B1 » à « N1-B3 ». */
+export const BILANS_SUPPLEMENTS = Object.freeze([Object.freeze(['N5', 235, 237]), Object.freeze(['N1', 238, 240])]);
+export const DERNIERE_UNITE = 240;
 /** Numéro de leçon tel qu'il s'affiche. @param {number} n */
 export function etiquetteLecon(n) {
   const s = UNITES_SUPPLEMENTS.find(([, de, a]) => n >= de && n <= a);
-  return s ? `${s[0]}-${n - s[1] + 1}` : String(n);
+  if (s) return `${s[0]}-${n - s[1] + 1}`;
+  const b = BILANS_SUPPLEMENTS.find(([, de, a]) => n >= de && n <= a);
+  return b ? `${b[0]}-B${n - b[1] + 1}` : String(n);
 }
 /** Numéro de module tel qu'il s'affiche : global pour la V1 (comme dans la V1), propre au niveau pour N5 et N1. @param {number} m @param {any[][]} modules */
 export function etiquetteModule(m, modules) {

@@ -8,13 +8,14 @@ import { createHash } from 'node:crypto';
 import { segmenterFurigana } from '../../src/core/catalogue.js';
 
 const NIVEAUX = {
-  N5: { source: './n5-source.mjs', premier: 211, phase: 0, autres: [] },
-  N1: { source: './n1-source.mjs', premier: 223, phase: 4, autres: ['./n5-source.mjs'] },
+  // `bilan` : numéro du premier bilan de module, à la suite de toutes les leçons (N5 211-222, N1 223-234) : aucune leçon n'est renumérotée.
+  N5: { source: './n5-source.mjs', premier: 211, bilan: 235, phase: 0, autres: [] },
+  N1: { source: './n1-source.mjs', premier: 223, bilan: 238, phase: 4, autres: ['./n5-source.mjs'] },
 };
 const NIV = process.argv[2];
 if (!NIVEAUX[NIV]) { console.error('usage : construire.mjs N5|N1 [--verifier]'); process.exit(2); }
 const CONF = NIVEAUX[NIV];
-const { LECONS, MODULES, NIVEAU } = await import(CONF.source);
+const { LECONS, MODULES, NIVEAU, BILANS } = await import(CONF.source);
 const PREMIER_NUMERO = CONF.premier;
 const SORTIE = new URL(`../../donnees/catalogue-${NIV.toLowerCase()}/${NIV.toLowerCase()}.json`, import.meta.url);
 const tables = JSON.parse(readFileSync(new URL('../../donnees/catalogue-v1/v1-tables.json', import.meta.url), 'utf8'));
@@ -58,6 +59,18 @@ LECONS.forEach((L, i) => {
   d.ecoutes.push({ loc: `v2:ecoute:${u}`, unite: u, valeur: { title: jp(L.ecoute.title, ou), lines: L.ecoute.lines.map(([p, t]) => [p, jp(t, `${ou} écoute`)]), qs: L.ecoute.qs.map(([q, o, w], r) => qcm(q, o, w, `${ou} écoute q${r}`)) } });
   verif(L.gram.length >= 3 && L.voc.length >= 8 && L.kan.length >= 6 && L.quiz.length >= 5 && L.lect.qs.length >= 3 && L.ecoute.qs.length >= 2, `${ou} : volume minimal non atteint`);
 });
+// Bilans de module : synthèse (points à vérifier) et test tiré des exercices des leçons du module ; rangés après la dernière leçon du module.
+verif(BILANS.length === MODULES.length && BILANS.every((b, m) => b.module === m), 'un bilan par module, dans l’ordre');
+const lecons = d.unites; d.unites = [];
+MODULES.forEach(([de, a, nom], m) => {
+  d.unites.push(...lecons.slice(de, a + 1));
+  const b = BILANS[m], u = String(CONF.bilan + m), ou = `bilan ${NIV}-B${m + 1}`;
+  verif(b.tips.length >= 3, `${ou} : au moins 3 points à vérifier`);
+  d.unites.push({ loc: `v2:unite:${u}`, unite: u, niveau: NIV, module: moduleDe(de), syl: { id: Number(u), lv: NIV, t: typo(`Bilan : ${nom}`), g: 'test de module' },
+    ordreChamps: ['bilan', 'mod', 'units', 'intro', 'tips'],
+    champs: { bilan: true, mod: moduleDe(de), units: lecons.slice(de, a + 1).map((x) => Number(x.unite)), intro: typo(b.intro), tips: b.tips.map(([t, x]) => [typo(jp(t, ou)), typo(jp(x, ou))]) } });
+});
+verif(d.unites.length === lecons.length + BILANS.length, 'leçons perdues au rangement des bilans');
 const enseignes = new Set(d.kanji.map((k) => k.valeur[0]));
 if (NIV === 'N5') { const manquants = [...KANJI_N5].filter((c) => !enseignes.has(c)); verif(!manquants.length, `kanji N5 non enseignés : ${manquants.join('')}`); }
 const dejaV1 = new Set(JSON.parse(readFileSync(new URL('../../donnees/catalogue-v1/v1-kanji.json', import.meta.url), 'utf8')).map((k) => k.valeur[0]));
@@ -71,7 +84,7 @@ if (erreurs.length) { console.error(erreurs.join('\n')); process.exit(1); }
 const fichier = {
   format: 'kotonoha-catalogue-supplement/1',
   niveau: NIVEAU.lv, origine: 'produit pour KOTONOHA 2.0 (rédaction originale, 20/11/2026)',
-  table: { lv: NIVEAU.lv, n: LECONS.length, from: PREMIER_NUMERO, to: PREMIER_NUMERO + LECONS.length - 1, phase: CONF.phase, title: NIVEAU.title, goal: NIVEAU.goal },
+  table: { lv: NIVEAU.lv, n: LECONS.length, from: PREMIER_NUMERO, to: PREMIER_NUMERO + LECONS.length - 1, bilans: [CONF.bilan, CONF.bilan + BILANS.length - 1], phase: CONF.phase, title: NIVEAU.title, goal: NIVEAU.goal },
   modules: MODULES.map(([de, a, nom, lv, x]) => [PREMIER_NUMERO + de, PREMIER_NUMERO + a, nom, lv, x]),
   ...d,
 };
@@ -84,5 +97,5 @@ if (process.argv.includes('--verifier')) {
 } else {
   mkdirSync(new URL('.', SORTIE), { recursive: true });
   writeFileSync(SORTIE, texte);
-  console.log(`${NIV.toLowerCase()}.json : ${LECONS.length} leçons, ${d.grammaire.length} points de grammaire, ${d.exemples.length} exemples, ${d.vocabulaire.length} mots, ${d.kanji.length} kanji, ${d.quiz.length} quiz, ${d.lectures.length} lectures, ${d.ecoutes.length} écoutes\nSHA-256 ${sha}`);
+  console.log(`${NIV.toLowerCase()}.json : ${LECONS.length} leçons, ${BILANS.length} bilans, ${d.grammaire.length} points de grammaire, ${d.exemples.length} exemples, ${d.vocabulaire.length} mots, ${d.kanji.length} kanji, ${d.quiz.length} quiz, ${d.lectures.length} lectures, ${d.ecoutes.length} écoutes\nSHA-256 ${sha}`);
 }

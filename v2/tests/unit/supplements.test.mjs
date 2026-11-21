@@ -14,14 +14,20 @@ const lire = (d) => (n) => readFile(new URL(n, d), 'utf8');
 const complet = () => chargerCatalogue(lire(v1), { lireSupplement: lire(donnees) });
 const NIV = { N5: [211, 222], N1: [223, 234] };
 const duNiveau = (c, n) => c.lecons().filter((l) => l.niveau === n);
+/** Leçons d'enseignement (hors bilans de module). */
+const leconsDu = (c, n) => duNiveau(c, n).filter((l) => !l.champs.bilan);
+/** Bilans de module, numérotés après toutes les leçons : N5 235-237, N1 238-240. */
+const BILANS = { N5: 235, N1: 238 };
+/** Ordre d'étude : les 4 leçons de chaque module, puis son bilan. */
+const ordre = (n) => [0, 1, 2].flatMap((m) => [...Array.from({ length: 4 }, (_, i) => NIV[n][0] + 4 * m + i), BILANS[n] + m]);
 
 test('suppléments : N5 (211-222) et N1 (223-234) ajoutés au corpus V1, qui reste identique', async () => {
   const seul = await chargerCatalogue(lire(v1)), c = await complet();
-  assert.equal(c.nombre, 234);
+  assert.equal(c.nombre, 240);
   assert.deepEqual(Object.keys(c.niveaux), ['N5', 'N4', 'N3', 'N2', 'N1']);
-  for (const [n, [de, a]] of Object.entries(NIV)) assert.deepEqual(c.niveaux[n].unites, Array.from({ length: a - de + 1 }, (_, i) => de + i));
+  for (const n of Object.keys(NIV)) assert.deepEqual(c.niveaux[n].unites, ordre(n));
   for (let n = 1; n <= 210; n++) assert.deepEqual(c.lecon(n), seul.lecon(n), `leçon ${n} inchangée`);
-  for (const n of Object.keys(NIV)) for (const l of duNiveau(c, n)) {
+  for (const n of Object.keys(NIV)) for (const l of leconsDu(c, n)) {
     assert.equal(l.statutNiveau, STATUT_NIVEAU_SUPPLEMENT); assert.equal(l.origine, 'produit'); assert.match(l.loc, /^v2:unite:2\d\d$/);
     assert.ok(l.titre && l.champs.intro.length > 100, `intro ${l.numero}`);
     assert.deepEqual(sectionsDeLecon(l).map((s) => s.cle), ['intro', 'grammar', 'vocab', 'kanji', 'reading', 'listen']);
@@ -33,7 +39,7 @@ test('suppléments : N5 (211-222) et N1 (223-234) ajoutés au corpus V1, qui res
 
 test('suppléments : furigana bien formés, phrases à ordonner fidèles, QCM à 4 options distinctes et expliqués, typographie', async () => {
   const c = await complet();
-  for (const n of Object.keys(NIV)) for (const l of duNiveau(c, n)) {
+  for (const n of Object.keys(NIV)) for (const l of leconsDu(c, n)) {
     const ex = l.grammaire.flatMap((g) => g.exemples);
     for (const t of [...ex.map((e) => e.jp), ...l.lecture.paras, ...l.ecoute.lines.map((x) => x[1]), ...l.kanji.map((k) => k.exemples)]) segmenterFurigana(t);
     assert.equal(l.ordonner.length, ex.length);
@@ -74,7 +80,7 @@ test('suppléments : ouverture servie avec corrections et identifiants bloqués,
   const { chargerCatalogueServi } = await import('../../src/infra/catalogue-fetch.js');
   const f = async (adresse) => { const nom = adresse.slice(adresse.lastIndexOf('/donnees/') + 9); return { ok: true, status: 200, text: async () => readFile(new URL(nom, donnees), 'utf8') }; };
   const c = await chargerCatalogueServi({ base: 'http://x/v2/donnees/catalogue-v1/', baseSupplements: 'http://x/v2/donnees/', manifesteBloques: 'http://x/v2/donnees/identifiants-bloques-1890.tsv', corrections: 'http://x/v2/donnees/corrections/CORRECTIONS.json', fetch: f });
-  assert.equal(c.nombre, 234);
+  assert.equal(c.nombre, 240);
   assert.ok(c.corrections.taille > 0, 'corrections V1 toujours appliquées');
   assert.deepEqual(c.modulesSupplement.map((m) => m[3]), ['N5', 'N5', 'N5', 'N1', 'N1', 'N1']);
   const ids = identifiantsDuCatalogue(c);
@@ -86,16 +92,37 @@ test('suppléments : modules et numéros propres au niveau, exercices disponible
   const c = await complet();
   const tables = JSON.parse(await lire(v1)('v1-tables.json'));
   const modules = [...tables.MODULES, ...c.modulesSupplement];
-  assert.deepEqual(groupesParModule(c, modules, 'N5').map((x) => [etiquetteModule(x.module, modules), x.nom, x.lecons.length]), [['N5-1', 'Premiers pas', 4], ['N5-2', 'Lieux, temps et choses', 4], ['N5-3', 'Dire ce qu’on veut et ce qu’on fait', 4]]);
-  assert.deepEqual(groupesParModule(c, modules, 'N1').map((x) => [etiquetteModule(x.module, modules), x.lecons.length]), [['N1-1', 4], ['N1-2', 4], ['N1-3', 4]]);
+  assert.deepEqual(groupesParModule(c, modules, 'N5').map((x) => [etiquetteModule(x.module, modules), x.nom, x.lecons.length]), [['N5-1', 'Premiers pas', 5], ['N5-2', 'Lieux, temps et choses', 5], ['N5-3', 'Dire ce qu’on veut et ce qu’on fait', 5]]);
+  assert.deepEqual(groupesParModule(c, modules, 'N1').map((x) => [etiquetteModule(x.module, modules), x.lecons.length]), [['N1-1', 5], ['N1-2', 5], ['N1-3', 5]]);
   assert.equal(etiquetteModule(0, modules), '1');
-  assert.deepEqual([210, 211, 222, 223, 234].map(etiquetteLecon), ['210', 'N5-1', 'N5-12', 'N1-1', 'N1-12']);
-  for (const n of Object.keys(NIV)) for (const l of duNiveau(c, n)) {
+  assert.deepEqual([210, 211, 222, 223, 234, 235, 237, 238, 240].map(etiquetteLecon), ['210', 'N5-1', 'N5-12', 'N1-1', 'N1-12', 'N5-B1', 'N5-B3', 'N1-B1', 'N1-B3']);
+  for (const n of Object.keys(NIV)) for (const l of leconsDu(c, n)) {
     const pool = poolComplet(l);
     assert.equal(pool.length, l.quiz.length + l.lecture.qs.length + l.ecoute.qs.length + l.ordonner.length);
     const p = preparer(pool, { personnel: true, graine: l.numero });
     assert.equal(p.disponible, true); assert.equal(p.items.length, 5);
     // hors étude personnelle, le plafond des contenus estimés s'applique comme pour la V1
     assert.equal(preparer(pool, { personnel: false }).disponible, false);
+  }
+});
+
+test('bilans de module N5 et N1 : un par module, après ses leçons ; synthèse relue, test tiré des leçons du module seulement', async () => {
+  const c = await complet();
+  for (const n of Object.keys(NIV)) {
+    const bilans = duNiveau(c, n).filter((l) => l.champs.bilan);
+    assert.deepEqual(bilans.map((l) => l.numero), [0, 1, 2].map((m) => BILANS[n] + m));
+    bilans.forEach((l, m) => {
+      const unites = Array.from({ length: 4 }, (_, i) => NIV[n][0] + 4 * m + i);
+      assert.deepEqual(l.champs.units, unites);
+      assert.ok(unites.every((u) => c.lecon(u).module === l.module), 'bilan rangé dans son module');
+      assert.match(l.titre, /^Bilan : /); assert.equal(l.statutNiveau, STATUT_NIVEAU_SUPPLEMENT); assert.equal(l.origine, 'produit');
+      assert.deepEqual(sectionsDeLecon(l).map((s) => s.cle), ['intro']);
+      assert.ok(l.champs.tips.length >= 4 && l.champs.tips.every(([t, x]) => t && x.length > 60));
+      for (const [, x] of l.champs.tips) { segmenterFurigana(x); assert.doesNotMatch(x, / [:;?!]/, 'typographie'); }
+      assert.equal(l.grammaire.length + l.quiz.length + l.vocabulaire.length, 0, 'rien de nouveau n’est enseigné dans un bilan');
+      const pool = unites.flatMap((u) => poolComplet(c.lecon(u)));
+      const p = preparer(pool, { personnel: true, graine: l.numero, n: 15 });
+      assert.equal(p.items.length, 15); assert.ok(p.items.every((it) => unites.includes(it.lecon)));
+    });
   }
 });
