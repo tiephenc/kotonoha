@@ -494,3 +494,38 @@ export const LECONS = [
     ] },
   },
 ];
+
+// Bilans de module (un par module, après sa dernière leçon) : synthèse des points à vérifier, puis test de module
+// tiré des exercices des leçons du module. Rien n'y est enseigné de nouveau.
+export const BILANS = [
+  {
+    module: 0,
+    intro: 'Ce bilan reprend le module « Premiers pas » (leçons N5-1 à N5-4) : se présenter, montrer et situer, agir au quotidien, se déplacer. Relisez les points ci-dessous, puis passez le test de module : les questions manquées sont regroupées par leçon pour cibler ce qu’il faut revoir.',
+    tips: [
+      ['は ou の ?', 'は (prononcé « wa ») présente le thème : わたしは学生{がくせい}です. の relie deux noms, le premier précisant le second : 日本語{にほんご}の先生{せんせい}, わたしの本{ほん}.'],
+      ['これ ou この ?', 'これ・それ・あれ s’emploient seuls : これは本{ほん}です. この・その・あの précèdent toujours un nom : この本は…. ここ・そこ・あそこ désignent un lieu.'],
+      ['Le temps du verbe', '〜ます : présent ou futur ; 〜ました : passé ; 〜ません et 〜ませんでした : leurs négations. を marque l’objet : パンを食{た}べます.'],
+      ['に・へ, で, と, から・まで', 'に ou へ : la destination (学校{がっこう}に行{い}きます). で : le moyen (バスで) ou le lieu de l’action. と : la personne avec qui l’on agit (友{とも}だちと). から… まで : de… à…'],
+    ],
+  },
+  {
+    module: 1,
+    intro: 'Ce bilan reprend le module « Lieux, temps et choses » (leçons N5-5 à N5-8) : l’heure, l’existence et la position, les adjectifs en い et en な. Relisez les points ci-dessous, puis passez le test de module : les questions manquées sont regroupées par leçon.',
+    tips: [
+      ['Quand mettre に ?', 'に suit un moment précis : 七時{しちじ}に起{お}きます. On ne le met pas après 毎日{まいにち}, 毎朝{まいあさ}, 今日{きょう} ou 明日{あした} : 毎朝コーヒーを飲{の}みます.'],
+      ['あります ou います ?', 'あります pour les choses, います pour les personnes et les animaux. « lieu に chose が あります » dit ce qu’il y a quelque part ; « chose は lieu に あります » dit où elle se trouve.'],
+      ['Adjectifs en い', '高{たか}い → 高くないです (négation), 高かったです (passé), 高くなかったです (passé négatif). Exception : いい → よくない, よかった.'],
+      ['Adjectifs en な', '静{しず}かな町{まち} devant un nom ; 静かです en fin de phrase ; négation 静かじゃありません, passé 静かでした, passé négatif 静かじゃありませんでした. Pour dire qu’une chose a une qualité : A は B が + adjectif (東京{とうきょう}は人{ひと}が多{おお}いです). きれい et 嫌{きら}い finissent par い mais sont des adjectifs en な.'],
+    ],
+  },
+  {
+    module: 2,
+    intro: 'Ce bilan reprend le module « Dire ce qu’on veut et ce qu’on fait » (leçons N5-9 à N5-12) : goûts et envies, invitations, nombres et compteurs, forme て. Relisez les points ci-dessous, puis passez le test de module : les questions manquées sont regroupées par leçon.',
+    tips: [
+      ['が avec 好き, 上手, 欲しい', 'Ces mots se construisent avec が : 音楽{おんがく}が好{す}きです, 新{あたら}しい車{くるま}が欲{ほ}しいです. 〜たい se forme sur le radical en ます : 食{た}べます → 食べたいです (l’objet prend を ou が).'],
+      ['Inviter, proposer, offrir', '〜ませんか invite poliment (いっしょに行{い}きませんか). 〜ましょう propose de faire ensemble, ou accepte (行きましょう). 〜ましょうか offre son aide : 窓{まど}を開{あ}けましょうか.'],
+      ['Les compteurs', '〜つ pour les petits objets, de un à dix (一{ひと}つ, 二{ふた}つ), 〜個{こ} pour les petits objets compacts, 〜人{にん} pour les personnes (一人{ひとり}, 二人{ふたり}), 〜本{ほん} pour les objets longs, 〜枚{まい} pour les objets plats, 〜冊{さつ} pour les livres. Attention aux lectures : 三本{さんぼん}, 六本{ろっぽん}.'],
+      ['La forme て', 'Elle se forme selon le groupe du verbe : 書{か}く → 書いて, 飲{の}む → 飲んで, 食{た}べる → 食べて, する → して ; exception : 行{い}く → 行って. 〜てください demande poliment ; 〜ています décrit une action en cours (今{いま}、雨{あめ}が降{ふ}っています) ou un état (結婚{けっこん}しています).'],
+    ],
+  },
+];

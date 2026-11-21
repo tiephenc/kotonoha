@@ -492,3 +492,38 @@ export const LECONS = [
     ] },
   },
 ];
+
+// Bilans de module (un par module, après sa dernière leçon) : synthèse des oppositions à maîtriser, puis test de module
+// tiré des exercices des leçons du module. Rien n'y est enseigné de nouveau.
+export const BILANS = [
+  {
+    module: 0,
+    intro: 'Ce bilan reprend le module « Temps, limites et oppositions » (leçons N1-1 à N1-4). Ces expressions se ressemblent trois par trois : relisez les oppositions ci-dessous, puis passez le test de module. Les questions manquées sont regroupées par leçon.',
+    tips: [
+      ['や否や, が早いか, なり', 'Les trois disent « à peine… que ». や否{いな}や et が早{はや}いか sont surtout écrits. が早いか souligne la rapidité de la seconde action. なり enchaîne, au passé et à la troisième personne, deux actions du même sujet, la seconde soudaine et surprenante (部屋{へや}に入{はい}るなり泣{な}き出{だ}した). Aucun des trois n’est suivi d’une volonté ou d’un ordre.'],
+      ['を皮切りに, に至っては, そばから', 'を皮切{かわき}りに : premier élément d’une série (東京{とうきょう}を皮切りに全国{ぜんこく}で公演{こうえん}する). に至{いた}っては : le cas le plus extrême d’une énumération, souvent négatif. そばから : une action aussitôt annulée, de façon répétée (覚{おぼ}えるそばから忘{わす}れる).'],
+      ['をものともせず, といえども, ではあるまいし', 'をものともせず : braver un obstacle ; se dit d’autrui, avec admiration. といえども : « tout… que », « même » (子{こ}どもといえども). ではあるまいし : « ce n’est pas comme si… », suivi d’un reproche ou d’un conseil.'],
+      ['すら, たりとも, なりとも', 'すら équivaut à さえ, en plus écrit. 一＋compteur＋たりとも＋négation : « pas un seul » (一日{いちにち}たりとも休{やす}まない). なりとも : « ne serait-ce que », avec un souhait ou une demande (少{すこ}しなりとも).'],
+    ],
+  },
+  {
+    module: 1,
+    intro: 'Ce bilan reprend le module « Exclusion, ajout, sentiment et valeur » (leçons N1-5 à N1-8). Relisez les oppositions ci-dessous, puis passez le test de module. Les questions manquées sont regroupées par leçon.',
+    tips: [
+      ['をおいて, なくして, ことなしに', 'N をおいて（ほかに）〜ない : « nul autre que N » (彼{かれ}をおいてほかにいない). N なくして（は）〜ない : sans N, impossible (努力{どりょく}なくして成功{せいこう}はない). V ことなしに : sans faire V (équivalent écrit de 〜ないで) ; dans « 〜ことなしに〜ない », V est indispensable au résultat.'],
+      ['はおろか, もさることながら, にもまして', 'N はおろか… も／さえ〜ない : « sans parler de N, même… ne… pas » ; le second élément est plus élémentaire que N (漢字{かんじ}はおろか、ひらがなも読{よ}めない). もさることながら : « A, certes, mais B plus encore », sur un ton plutôt positif. にもまして : « plus encore que » (以前{いぜん}にもまして).'],
+      ['を禁じ得ない, てやまない, ずにはおかない', 'を禁{きん}じ得{え}ない : ne pas pouvoir retenir une émotion (同情{どうじょう}を禁じ得ない). てやまない : un souhait ou un sentiment profond et durable, celui du locuteur ou d’une personne dont on parle (願{ねが}ってやまない, 愛{あい}してやまなかった). ずにはおかない : une chose provoque inévitablement un effet.'],
+      ['に足る, に堪えない, に値する', 'に足{た}る : qui mérite, suffisant pour (信頼{しんらい}するに足る). に堪{た}えない : « insupportable à » (見{み}るに堪えない) ou, en formule, un sentiment intense (感謝{かんしゃ}に堪えない). に値{あたい}する : qui vaut la peine (一読{いちどく}に値する).'],
+    ],
+  },
+  {
+    module: 2,
+    intro: 'Ce bilan reprend le module « Circonstance, cause, apparence et but » (leçons N1-9 à N1-12). Relisez les oppositions ci-dessous, puis passez le test de module. Les questions manquées sont regroupées par leçon.',
+    tips: [
+      ['にあって, ともなると, とあって', 'にあって : dans une situation particulière (非常時{ひじょうじ}にあって). ともなると : arrivé à tel statut ou tel moment, on attend autre chose. とあって : une circonstance spéciale explique ce que l’on observe (連休{れんきゅう}とあって、どこも混{こ}んでいる).'],
+      ['ばこそ, ゆえ（に）, 手前', 'ばこそ : « c’est justement parce que » (愛{あい}すればこそ). ゆえ（に） : cause, écrit et soutenu. 手前{てまえ} : parce qu’on a dit ou fait quelque chose, ou parce que d’autres nous regardent, on ne peut agir autrement sans perdre la face (約束{やくそく}した手前).'],
+      ['めく, んばかり, とばかりに', 'めく : prendre l’air de ; peu de noms s’y prêtent (春{はる}めく, 謎{なぞ}めいた). んばかり : « comme sur le point de… » ; ない devient ん (泣{な}き出{だ}さない → 泣き出さんばかり, する → せんばかり). とばかりに : « comme pour dire… », par l’attitude (待{ま}ってましたとばかりに).'],
+      ['んがため, までもない, いかん', 'んがため（に） : but poursuivi avec détermination, très écrit (勝{か}たんがため ; する → せんがため). までもない : « inutile de » (言{い}うまでもない). N いかんで, N いかんによっては : « selon N, tout dépend de N » (結果{けっか}いかんで) ; N いかんによらず, N いかんを問{と}わず : « quel que soit N ».'],
+    ],
+  },
+];
