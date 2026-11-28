@@ -10,7 +10,7 @@ const V2 = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sortie = process.argv[2];
 if (!sortie) throw new Error('usage : node v2/tools/publication.mjs <dossier>');
 const FICHIERS = ['index.html', 'focus.html', 'diagnostic.html', 'ETUDIER.md'];
-const DOSSIERS = ['src', 'donnees', 'vendor', 'sons', 'demo'];
+const DOSSIERS = ['src', 'donnees', 'vendor', 'sons', 'demo', 'polices'];
 
 // Garde : le contenu du dossier de sortie est remplacé. On refuse tout dossier qui contient ou est contenu dans les sources
 // (dépôt, v2), et tout dossier non vide qui n'est pas déjà une publication KOTONOHA 2.0 (VERSION.json).
@@ -35,7 +35,7 @@ writeFileSync(join(sortie, 'LICENCES.md'), [
   '- Tracés des kana : projet KanjiVG (Ulrich Apel), licence CC BY-SA 3.0, https://kanjivg.tagaini.net',
   '- Contenus des leçons : corpus KOTONOHA V1, usage personnel ; licence de diffusion à fixer (Q-16).',
   '- Données issues de JMdict, le cas échéant : EDRDG, licence CC BY-SA 4.0.',
-  '- Ambiances sonores : reprises de KOTONOHA V1 (dossier sons).', '',
+  '- Ambiances sonores : reprises de KOTONOHA V1 (dossier sons).', '- Polices Shippori Mincho B1 et Zen Kaku Gothic New : SIL Open Font License 1.1 (dossier polices, fichiers OFL-*.txt).', '',
 ].join('\n'));
 writeFileSync(join(sortie, 'README.md'), '# KOTONOHA 2.0\n\nVersion d\'étude publiée de KOTONOHA 2.0 : https://tiephenc.github.io/kotonoha-v2/\n\nCe dépôt ne contient que les fichiers d\'exécution, construits par `v2/tools/publication.mjs` depuis le dépôt de développement (voir `VERSION.json`). La progression est enregistrée dans le navigateur (IndexedDB), sur chaque appareil ; aucune donnée n\'est envoyée.\n');
 
@@ -44,7 +44,8 @@ writeFileSync(join(sortie, 'README.md'), '# KOTONOHA 2.0\n\nVersion d\'étude pu
 writeFileSync(join(sortie, 'src/app/hors-ligne-config.js'), '// Généré par v2/tools/publication.mjs : hors ligne activé dans le dossier publié.\nexport const HORS_LIGNE_ACTIF = true;\n');
 const HORS_CACHE = new Set(['sons', 'demo', 'README.md', 'LICENCES.md', 'ETUDIER.md', 'VERSION.json', '.nojekyll', '.gitattributes', '.git', 'sw.js']);
 const aCacher = [];
-const lister = (p, rel) => { for (const e of readdirSync(p).sort()) { if (!rel && HORS_CACHE.has(e)) continue; const q = join(p, e), r = rel ? `${rel}/${e}` : e; if (statSync(q).isDirectory()) lister(q, r); else aCacher.push(r); } };
+// Tranches de polices (.woff2, 15 Mo en tout) : hors préchargement, mises en cache à la première utilisation (k2v2-polices).
+const lister = (p, rel) => { for (const e of readdirSync(p).sort()) { if ((!rel && HORS_CACHE.has(e)) || e.endsWith('.woff2')) continue; const q = join(p, e), r = rel ? `${rel}/${e}` : e; if (statSync(q).isDirectory()) lister(q, r); else aCacher.push(r); } };
 lister(sortie, '');
 if (!aCacher.includes('index.html') || !aCacher.includes('src/ui/app/amorce.js')) throw new Error('liste hors ligne incomplète');
 const modele = readFileSync(join(V2, 'tools/sw-modele.js'), 'utf8');
