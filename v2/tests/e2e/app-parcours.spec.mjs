@@ -43,7 +43,7 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   // toute la leçon marquée : terminée
   await page.goto('/v2/index.html#/lecon/1');
   await page.getByRole('button', { name: 'Marquer toute la leçon comme étudiée' }).click();
-  await expect(page.locator('.etat-lecon')).toHaveText('Leçon terminée.');
+  await expect(page.locator('.etat-lecon')).toHaveText('Leçon terminée (marquée comme étudiée dans son ensemble).');
   await page.goto('/v2/index.html#/parcours');
   await expect(page.locator('.lecon-ligne[data-etat="terminee"]')).toHaveCount(1);
   expect(erreurs).toEqual([]);

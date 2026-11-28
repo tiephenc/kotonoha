@@ -28,7 +28,7 @@ test('routage : vues connues, bornes et adresses inconnues', () => {
   assert.deepEqual(analyser('#/lecon/210'), { vue: 'lecon', numero: 210 }); // dernière unité N2
   assert.deepEqual(analyser('#/parcours/N3'), { vue: 'parcours', niveau: 'N3' });
   assert.deepEqual(analyser('#/parcours/N2/'), { vue: 'parcours', niveau: 'N2' });
-  assert.equal(hashPour('parcours', 'N4'), '#/parcours'); assert.equal(hashPour('parcours', 'N3'), '#/parcours/N3');
+  assert.equal(hashPour('parcours'), '#/parcours'); assert.equal(hashPour('parcours', 'N4'), '#/parcours/N4'); assert.equal(hashPour('parcours', 'N3'), '#/parcours/N3');
   // Parcours N5 et N1 (KOTONOHA 2.0) : unités 211-222 (N5-1 à N5-12) et 223-234 (N1-1 à N1-12) ; la V1 garde sa numérotation.
   assert.deepEqual(analyser('#/lecon/211'), { vue: 'lecon', numero: 211 }); assert.deepEqual(analyser('#/lecon/222'), { vue: 'lecon', numero: 222 });
   assert.deepEqual(analyser('#/parcours/N5'), { vue: 'parcours', niveau: 'N5' }); assert.equal(hashPour('parcours', 'N5'), '#/parcours/N5');

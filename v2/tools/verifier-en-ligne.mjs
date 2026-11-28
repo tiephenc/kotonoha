@@ -107,6 +107,24 @@ for (const h of ['#/', '#/parcours', '#/lecon/56', '#/revision', '#/kana', '#/re
   if (deb > 1) echec(`mobile ${h} : défilement horizontal de ${deb} px`);
 }
 ok('mobile (Pixel 7) : accueil, parcours, leçon 56, révision, kana, réglages, focus sans défilement horizontal');
+for (const h of ['#/parcours/N5', '#/lecon/236', '#/lecon/229', '#/examen/N3']) {
+  await aller(page, h);
+  const deb = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (deb > 1) echec(`mobile ${h} : défilement horizontal de ${deb} px`);
+}
+ok('mobile : parcours N5, bilan N5-B2, leçon N1-7 (production, nuances), examen d’entraînement N3 sans défilement horizontal');
+
+// ——— 5. Hors ligne (service worker du dossier publié) ———
+await aller(page, '#/');
+const actif = await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 120000 }).then(() => true, () => false);
+if (!actif) echec('hors ligne : service worker non activé');
+await page.waitForFunction(async () => { for (const k of await caches.keys()) if (k.startsWith('k2v2-') && k !== 'k2v2-sons' && (await (await caches.open(k)).keys()).length > 100) return true; return false; }, null, { timeout: 120000 })
+  .catch(() => echec('hors ligne : fichiers de l’application non mis en cache'));
+await ctx.setOffline(true);
+for (const h of ['#/lecon/180', '#/lecon/240', '#/examen/N1', '#/revision']) await aller(page, h);
+await page.reload(); await pret(page);
+await ctx.setOffline(false);
+ok('hors ligne : application, leçons N2 et N1, examen et révisions disponibles sans réseau, rechargement compris');
 await b.close();
 
 const graves = erreurs.filter((e) => !/favicon/i.test(e));

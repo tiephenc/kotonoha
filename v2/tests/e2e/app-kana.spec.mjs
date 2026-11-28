@@ -91,7 +91,8 @@ test('un groupe complet répondu juste : présentation, correction, bilan, group
   expect(n).toBe(6);
   await expect(page.locator('#kana-score')).toContainText('6 questions sur 6 (100 %)');
   await expect(page.locator('#kana-verdict')).toContainText('Groupe terminé');
-  await expect(page.locator('#kana-verdict')).toContainText('[Hyp');
+  await expect(page.locator('#kana-verdict')).toContainText(/le seuil de \d+\s%\s?est atteint/);
+  await expect(page.locator('#kana-exercices')).not.toContainText('[Hyp'); // marqueur interne retiré de l’interface
   expect(await nbReponses(page)).toBe(6);
   expect(await axe(page)).toEqual([]);
   await page.locator('#kana-exercices').getByRole('link', { name: 'Retour à la liste des groupes' }).click();

@@ -21,7 +21,7 @@ test('accueil et parcours : trois niveaux, onglets, leçon N3 et retour au bon p
   await expect(page.getByRole('heading', { level: 1, name: 'Parcours N2' })).toBeVisible();
   await expect(page.locator('.lecon-ligne')).toHaveCount(81);
   await page.getByRole('link', { name: 'Niveau N4' }).click();
-  await expect(page).toHaveURL(/#\/parcours$/);
+  await expect(page).toHaveURL(/#\/parcours\/N4$/);
   await expect(page.locator('.lecon-ligne')).toHaveCount(55);
   expect(erreurs).toEqual([]);
 });
