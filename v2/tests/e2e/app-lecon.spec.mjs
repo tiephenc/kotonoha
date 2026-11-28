@@ -103,7 +103,10 @@ test('validation : chaque élément, niveau estimé, jamais « officiel »', asy
 test('écoute : voix japonaise indisponible (état annoncé), puis voix simulée : lecture seulement sur action', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: { getVoices: () => [], speak() {}, cancel() {}, addEventListener() {}, removeEventListener() {} } }); });
   await ouvrir(page, null, '#/lecon/1');
-  await expect(page.locator('#s-listen')).toContainText('Synthèse vocale indisponible : aucune voix japonaise n’est installée sur cet appareil.');
+  await expect(page.locator('#s-listen')).toContainText('Écoute indisponible : aucune voix japonaise n’est installée sur cet appareil.');
+  await expect(page.locator('#s-listen')).toContainText('Voix de synthèse de votre appareil, pas un enregistrement');
+  await page.locator('#s-listen').getByText('Installer une voix japonaise').click();
+  await expect(page.locator('#s-listen .aide-voix')).toContainText('Android');
   await expect(page.getByRole('button', { name: 'Écouter le dialogue' })).toHaveAttribute('aria-disabled', 'true');
   await page.getByText('Afficher la transcription').click();
   await expect(page.locator('.dialogue li')).toHaveCount(6);
@@ -115,7 +118,7 @@ test('écoute : avec une voix japonaise, rien ne parle seul ; l’action lance l
     window.__dits = [];
     Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
       getVoices: () => [{ lang: 'ja-JP', name: 'Voix de test' }],
-      speak(u) { window.__dits.push(u.text); setTimeout(() => u.onend && u.onend(), 20); }, cancel() {}, addEventListener() {}, removeEventListener() {} } });
+      speak(u) { window.__dits.push(u.text); window.__params = [...(window.__params || []), { rate: u.rate, pitch: u.pitch }]; setTimeout(() => u.onend && u.onend(), 20); }, cancel() {}, addEventListener() {}, removeEventListener() {} } });
   });
   await ouvrir(page, null, '#/lecon/1');
   expect(await page.evaluate(() => window.__dits.length)).toBe(0);
@@ -125,6 +128,21 @@ test('écoute : avec une voix japonaise, rien ne parle seul ; l’action lance l
   const dits = await page.evaluate(() => window.__dits);
   expect(dits.length).toBe(6);
   expect(dits[0]).toBe('山田さん、毎朝何時に起きますか。'); // furigana retirés avant la synthèse
+  // deux locuteurs, deux hauteurs de voix ; vitesse normale
+  const p1 = await page.evaluate(() => window.__params);
+  expect(new Set(p1.map((p) => p.pitch)).size).toBe(2);
+  expect(p1.every((p) => p.rate === 1)).toBe(true);
+  // lecture lente : mémorisée (journal), appliquée après rechargement ; réécoute d'une seule réplique
+  await page.locator('#s-listen').getByLabel('Lecture lente').first().check();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  await expect(page.locator('#s-listen').getByLabel('Lecture lente').first()).toBeChecked();
+  await page.locator('#s-listen').getByText('Afficher la transcription').first().click();
+  await page.getByRole('button', { name: 'Réécouter la réplique 2' }).first().click();
+  await expect.poll(() => page.evaluate(() => window.__dits.length)).toBe(1);
+  const p2 = await page.evaluate(() => ({ t: window.__dits[0], p: window.__params[0] }));
+  expect(p2.p.rate).toBeLessThan(1);
+  expect(p2.t).not.toBe('山田さん、毎朝何時に起きますか。');
   // désactivée dans les réglages : la lecture n'est plus proposée
   await page.goto('/v2/index.html#/reglages');
   await page.getByRole('switch', { name: /Synthèse vocale/ }).click();

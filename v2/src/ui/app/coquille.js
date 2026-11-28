@@ -235,6 +235,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
   }
   window.addEventListener('hashchange', () => { rendre({ focus: true }); if (cat.statut === 'inactif' && besoinCatalogue()) chargerCatalogueEtModules(); });
+  // Mode de saisie : le cadre de focus des titres n'apparaît qu'après une touche de navigation, jamais à la souris ou au doigt.
+  document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') html.dataset.clavier = '1'; }, true);
+  document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
   html.dataset.pret = '0';
   rendre({ focus: false });

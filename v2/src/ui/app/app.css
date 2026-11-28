@@ -271,3 +271,23 @@ ul.barre-actions { list-style: none; padding-left: 0; }
 .liste-erreurs > li > p { margin: 0; }
 .limites > summary { cursor: pointer; font-weight: 600; }
 .limites[open] > summary { margin-bottom: var(--space-2); }
+
+/* En-tête mobile : marque et état de l'appareil sur une ligne, navigation sur une seule ligne défilante en dessous. */
+@media (max-width: 720px) {
+  .entete-rangee { gap: 0 var(--space-3); padding-block: var(--space-1) 0; }
+  .marque { order: 1; }
+  .entete .sync-zone { order: 2; }
+  .entete nav { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .entete nav::-webkit-scrollbar { display: none; }
+  .nav { flex-wrap: nowrap; gap: 0; }
+  .nav a { padding: 0 var(--space-3); white-space: nowrap; }
+}
+
+/* Titre de page : le focus déplacé à chaque changement de vue (lecteurs d'écran) n'est encadré qu'au clavier. */
+html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
+
+/* Écoute : lecture lente et réécoute d'une réplique */
+.option-lente { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font: var(--type-meta); cursor: pointer; }
+.option-lente input { width: 20px; height: 20px; accent-color: var(--color-action); }
+.dialogue .reecouter { min-height: 36px; font: var(--type-meta); vertical-align: middle; }
+.aide-voix > summary { cursor: pointer; font: var(--type-meta); }

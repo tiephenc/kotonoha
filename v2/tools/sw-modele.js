@@ -2,12 +2,14 @@
 // - Un cache par version publiée (« k2v2-<commit> ») : code, styles, catalogue et données vérifiées par empreinte forment un tout
 //   cohérent ; une nouvelle version est installée à côté, puis activée seulement quand l'apprenant l'accepte (message « activer »)
 //   ou à la prochaine ouverture. Préfixe distinct de la V1 (« kotonoha- »), dont le nettoyage ne touche donc pas ces caches.
-// - Ambiances sonores : mises en cache à la première écoute (« k2v2-sons »), gardées d'une version à l'autre.
+// - Ambiances sonores et tranches de polices : mises en cache à la première utilisation (« k2v2-sons », « k2v2-polices »),
+//   gardées d'une version à l'autre.
 // - Seules les requêtes GET de la portée de l'application sont servies : comptes, synchronisation et services distants passent
 //   toujours par le réseau. Les données de l'apprenant (IndexedDB) ne sont jamais concernées.
 const VERSION = '__VERSION__';
 const CACHE = `k2v2-${VERSION}`;
 const SONS = 'k2v2-sons';
+const POLICES = 'k2v2-polices';
 const FICHIERS = __FICHIERS__;
 const PORTEE = new URL('./', self.location).href;
 
@@ -17,7 +19,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
-    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('k2v2-') && k !== CACHE && k !== SONS).map((k) => caches.delete(k))))
+    .then((ks) => Promise.all(ks.filter((k) => k.startsWith('k2v2-') && k !== CACHE && k !== SONS && k !== POLICES).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -30,8 +32,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith(PORTEE)) return;
   const chemin = req.url.slice(PORTEE.length).split(/[?#]/)[0];
   if (chemin === 'VERSION.json' || chemin === 'sw.js') return; // toujours le réseau
-  if (chemin.startsWith('sons/')) {
-    e.respondWith(caches.open(SONS).then((c) => c.match(req)).then((hit) => hit || fetch(req).then((res) => mettreEnCache(SONS, req, res))));
+  const durable = chemin.startsWith('sons/') ? SONS : chemin.startsWith('polices/') && chemin.endsWith('.woff2') ? POLICES : null;
+  if (durable) {
+    e.respondWith(caches.open(durable).then((c) => c.match(req)).then((hit) => hit || fetch(req).then((res) => mettreEnCache(durable, req, res))));
     return;
   }
   // navigation : la coquille de cette version (« ./ » et « ./index.html » sont la même page)
