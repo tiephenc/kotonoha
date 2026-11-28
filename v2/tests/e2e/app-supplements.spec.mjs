@@ -143,3 +143,30 @@ test('bilan N1-B3 : rattaché au module N1-3, après la leçon N1-12', async ({ 
   await expect(page.locator('#s-bilan .conseils > li')).toHaveCount(4);
   await expect(page.locator('#s-quiz')).toContainText('Une série de 15 questions, sans note.');
 });
+
+test('leçon N1-7 : « Ne pas confondre » et « Produire » dans la Grammaire, modèle masqué puis affiché, sections à cocher inchangées', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, null, '#/lecon/229');
+  const gram = page.locator('#s-grammar');
+  await expect(gram.getByRole('heading', { level: 3, name: 'Ne pas confondre' })).toBeVisible();
+  await expect(gram.getByRole('heading', { level: 3, name: 'Produire' })).toBeVisible();
+  await expect(gram.locator('.prod-item')).toHaveCount(3);
+  const premier = gram.locator('.prod-item').first();
+  await expect(premier.locator('.prod-modele')).toBeHidden();
+  await premier.locator('textarea').fill('このような不正には、怒りを禁じ得ない。');
+  await premier.getByRole('button', { name: 'Comparer avec un modèle' }).click();
+  await expect(premier.locator('.prod-modele')).toBeVisible();
+  await expect(premier.getByRole('button', { name: 'Masquer le modèle' })).toHaveAttribute('aria-expanded', 'true');
+  // aucune section nouvelle à cocher : l'état des leçons déjà terminées ne change pas
+  await expect(page.getByRole('checkbox', { name: 'Section étudiée' })).toHaveCount(6);
+  expect(await sansDefilementHorizontal(page)).toBe(true);
+  await axe(page);
+  expect(erreurs).toEqual([]);
+});
+
+test('leçon N5-3 : trois consignes de production, pas de « Ne pas confondre »', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/213');
+  const gram = page.locator('#s-grammar');
+  await expect(gram.locator('.prod-item')).toHaveCount(3);
+  await expect(gram.getByRole('heading', { name: 'Ne pas confondre' })).toHaveCount(0);
+});
