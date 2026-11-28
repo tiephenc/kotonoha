@@ -11,8 +11,11 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   await expect(page.getByText('Vous n’avez pas encore commencé.')).toBeVisible();
   // accueil -> parcours
   await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Parcours' }).click();
-  await expect(page).toHaveTitle('Parcours N4 · KOTONOHA');
+  // nouvel apprenant : le parcours ouvre le niveau de la leçon que l'accueil recommande (N5-1)
+  await expect(page).toHaveTitle('Parcours N5 · KOTONOHA');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  await page.getByRole('link', { name: 'Niveau N4' }).click();
+  await expect(page).toHaveTitle('Parcours N4 · KOTONOHA');
   await expect(page.getByRole('link', { name: /^Leçon \d+ ·/ })).toHaveCount(55);
   await expect(page.getByRole('heading', { level: 2 })).toHaveCount(10); // 9 modules N4 + « S’entraîner comme à l’examen »
   await expect(page.locator('.lecon-ligne[data-etat="non-commencee"]')).toHaveCount(55);
@@ -65,7 +68,7 @@ test('clavier seul : lien d’évitement, navigation, ouverture d’une leçon, 
   await expect(page.getByRole('link', { name: 'Aller au contenu' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('#contenu')).toBeFocused();
-  await page.goto('/v2/index.html#/parcours');
+  await page.goto('/v2/index.html#/parcours/N4');
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   const lien = page.getByRole('link', { name: /^Leçon 2 ·/ });
   await lien.focus();
