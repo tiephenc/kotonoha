@@ -33,7 +33,13 @@ test('suppléments : N5 (211-222) et N1 (223-234) ajoutés au corpus V1, qui res
     assert.deepEqual(sectionsDeLecon(l).map((s) => s.cle), ['intro', 'grammar', 'vocab', 'kanji', 'reading', 'listen']);
     assert.ok(l.grammaire.length >= 3 && l.grammaire.every((g) => g.exemples.length === 3 && g.explication.length > 80));
     assert.ok(l.vocabulaire.length >= 8 && l.kanji.length >= 6 && l.quiz.length >= 5 && l.lecture.qs.length >= 3 && l.ecoute.qs.length >= 2);
-    assert.ok(elementsDeLecon(l).every((e) => e.el.origine === 'produit' && e.loc.startsWith('v2:')));
+    // nuance et production : textes de la leçon elle-même (pas de champ `origine` propre, comme en V1) ; leur origine est celle de la leçon
+    assert.ok(elementsDeLecon(l).every((e) => (['nuance', 'production'].includes(e.famille) ? l.origine : e.el.origine) === 'produit' && e.loc.startsWith('v2:')));
+    // production : une consigne par point de grammaire, rangée hors des sections à cocher ; nuances au N1 seulement
+    assert.equal(l.champs.prod.length, l.grammaire.length);
+    for (const [fr, modele] of l.champs.prod) { assert.match(fr, /(.+)$/, 'forme visée entre parenthèses'); segmenterFurigana(modele); assert.match(modele, /[。？]$/); }
+    assert.equal(typeof l.champs.nuance === 'string', n === 'N1');
+    assert.ok(!l.ordreChamps.includes('prod') && !l.ordreChamps.includes('nuance'));
   }
 });
 

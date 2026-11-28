@@ -9,13 +9,16 @@ import { segmenterFurigana } from '../../src/core/catalogue.js';
 
 const NIVEAUX = {
   // `bilan` : numéro du premier bilan de module, à la suite de toutes les leçons (N5 211-222, N1 223-234) : aucune leçon n'est renumérotée.
-  N5: { source: './n5-source.mjs', premier: 211, bilan: 235, phase: 0, autres: [] },
-  N1: { source: './n1-source.mjs', premier: 223, bilan: 238, phase: 4, autres: ['./n5-source.mjs'] },
+  N5: { source: './n5-source.mjs', production: './n5-production.mjs', premier: 211, bilan: 235, phase: 0, autres: [] },
+  N1: { source: './n1-source.mjs', production: './n1-production.mjs', premier: 223, bilan: 238, phase: 4, autres: ['./n5-source.mjs'] },
 };
 const NIV = process.argv[2];
 if (!NIVEAUX[NIV]) { console.error('usage : construire.mjs N5|N1 [--verifier]'); process.exit(2); }
 const CONF = NIVEAUX[NIV];
 const { LECONS, MODULES, NIVEAU, BILANS } = await import(CONF.source);
+// Production écrite (et nuances, N1) : rangées dans la section Grammaire, hors `ordreChamps`, pour ne pas ajouter de section à cocher
+// aux leçons déjà publiées (une leçon terminée le reste).
+const { PRODUCTIONS, NUANCES = null } = await import(CONF.production);
 const PREMIER_NUMERO = CONF.premier;
 const SORTIE = new URL(`../../donnees/catalogue-${NIV.toLowerCase()}/${NIV.toLowerCase()}.json`, import.meta.url);
 const tables = JSON.parse(readFileSync(new URL('../../donnees/catalogue-v1/v1-tables.json', import.meta.url), 'utf8'));
@@ -37,7 +40,11 @@ const moduleDe = (i) => DEBUT_MODULES + modulesAvant + MODULES.findIndex(([de, a
 LECONS.forEach((L, i) => {
   const u = String(PREMIER_NUMERO + i), ou = `leçon ${NIV}-${i + 1}`;
   verif(moduleDe(i) >= DEBUT_MODULES, `${ou} : module introuvable`);
-  d.unites.push({ loc: `v2:unite:${u}`, unite: u, niveau: NIV, module: moduleDe(i), syl: { id: Number(u), lv: NIV, t: typo(L.t), g: L.g }, ordreChamps: ORDRE, champs: { intro: typo(L.intro) } });
+  const prod = PRODUCTIONS[i] ?? [];
+  verif(prod.length === L.gram.length, `${ou} : une consigne de production par point de grammaire`);
+  verif(!NUANCES || (typeof NUANCES[i] === 'string' && NUANCES[i].length > 80), `${ou} : nuance attendue`);
+  d.unites.push({ loc: `v2:unite:${u}`, unite: u, niveau: NIV, module: moduleDe(i), syl: { id: Number(u), lv: NIV, t: typo(L.t), g: L.g }, ordreChamps: ORDRE,
+    champs: { intro: typo(L.intro), prod: prod.map(([fr, modele], k) => [typo(jp(fr, `${ou} production ${k}`)), jp(modele, `${ou} production ${k}`)]), ...(NUANCES ? { nuance: typo(jp(NUANCES[i], `${ou} nuance`)) } : {}) } });
   let rangOrdo = 0;
   L.gram.forEach(([pat, form, mean, expl, exemples], r) => {
     const id = `${NIV.toLowerCase()}g${i + 1}-${r + 1}`;
