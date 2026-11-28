@@ -26,11 +26,24 @@ test('chaque page HTML de v2 déclare une CSP sans unsafe-inline ni unsafe-eval,
   }
 });
 
-test('index.html : connect-src limité à l’origine et aux trois hôtes Firebase ; aucun service worker en V2', () => {
+test('index.html : connect-src limité à l’origine et aux trois hôtes Firebase ; service worker seulement dans le dossier publié, confiné à sa portée', () => {
   const t = readFileSync(join(v2, 'index.html'), 'utf8');
   assert.match(t, /connect-src 'self' https:\/\/firestore\.googleapis\.com https:\/\/identitytoolkit\.googleapis\.com https:\/\/securetoken\.googleapis\.com;/);
+  // dépôt : aucun sw.js, hors ligne désactivé ; un seul point d'enregistrement, gardé par l'interrupteur
   assert.ok(!existsSync(join(v2, 'sw.js')));
-  assert.ok(!walk(join(v2, 'src')).some((f) => /serviceWorker\.register/.test(readFileSync(f, 'utf8'))));
+  assert.match(readFileSync(join(v2, 'src/app/hors-ligne-config.js'), 'utf8'), /export const HORS_LIGNE_ACTIF = false;/);
+  const enregistrent = walk(join(v2, 'src')).filter((f) => /serviceWorker\.register/.test(readFileSync(f, 'utf8'))).map((f) => f.replace(/\\/g, '/').split('/src/').pop());
+  assert.deepEqual(enregistrent, ['app/hors-ligne.js']);
+  assert.match(readFileSync(join(v2, 'src/app/hors-ligne.js'), 'utf8'), /if \(!HORS_LIGNE_ACTIF/);
+  // modèle publié : GET de sa portée seulement (comptes et services distants jamais en cache) ; caches « k2v2- » (la V1 purge
+  // « kotonoha- ») ; suppression limitée à ses propres caches ; activation d'une nouvelle version seulement à la demande
+  const sw = readFileSync(join(v2, 'tools/sw-modele.js'), 'utf8');
+  assert.ok(sw.includes("if (req.method !== 'GET' || !req.url.startsWith(PORTEE)) return;"));
+  assert.ok(sw.includes('const CACHE = `k2v2-${VERSION}`;'));
+  assert.ok(!/['`]kotonoha-/.test(sw));
+  assert.ok(sw.includes("k.startsWith('k2v2-') && k !== CACHE && k !== SONS"));
+  assert.equal((sw.match(/skipWaiting\(\)/g) || []).length, 1);
+  assert.ok(sw.includes("if (e.data?.type === 'activer') self.skipWaiting();"));
 });
 
 const hdr = { format: BACKUP_FORMAT, version: 1, createdAt: 1, account: null, dev: 'dev:x', schema: 1, rules: 1, catalog: null, kind: 'complete' };

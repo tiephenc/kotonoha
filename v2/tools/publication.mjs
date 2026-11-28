@@ -1,8 +1,8 @@
 // KOTONOHA 2.0 · construit le dossier de publication (fichiers d'exécution seulement) : node v2/tools/publication.mjs <dossier>
 // Copie à l'octet près (les empreintes du catalogue sont vérifiées au chargement), sans tests, outils, configurations ni documents internes.
 // Ajoute VERSION.json (commit source), .nojekyll et .gitattributes (aucune conversion de fin de ligne).
-import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync, statSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { cpSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync, statSync, readFileSync } from 'node:fs';
+import { join, dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 
@@ -12,6 +12,15 @@ if (!sortie) throw new Error('usage : node v2/tools/publication.mjs <dossier>');
 const FICHIERS = ['index.html', 'focus.html', 'diagnostic.html', 'ETUDIER.md'];
 const DOSSIERS = ['src', 'donnees', 'vendor', 'sons', 'demo'];
 
+// Garde : le contenu du dossier de sortie est remplacé. On refuse tout dossier qui contient ou est contenu dans les sources
+// (dépôt, v2), et tout dossier non vide qui n'est pas déjà une publication KOTONOHA 2.0 (VERSION.json).
+const cible = resolve(sortie), racine = resolve(V2, '..');
+const dedans = (a, b) => a === b || a.startsWith(b + sep);
+if (dedans(V2, cible) || dedans(cible, V2) || cible === racine || dedans(racine, cible)) throw new Error(`dossier de sortie refusé (sources) : ${cible}`);
+if (existsSync(cible) && readdirSync(cible).some((n) => n !== '.git')) {
+  let marque = null; try { marque = JSON.parse(readFileSync(join(cible, 'VERSION.json'), 'utf8')).application; } catch { /* absent */ }
+  if (marque !== 'KOTONOHA 2.0') throw new Error(`dossier de sortie refusé : non vide et sans VERSION.json de KOTONOHA 2.0 (${cible})`);
+}
 mkdirSync(sortie, { recursive: true });
 for (const n of readdirSync(sortie)) if (n !== '.git') rmSync(join(sortie, n), { recursive: true, force: true });
 for (const f of FICHIERS) cpSync(join(V2, f), join(sortie, f));
@@ -29,6 +38,17 @@ writeFileSync(join(sortie, 'LICENCES.md'), [
   '- Ambiances sonores : reprises de KOTONOHA V1 (dossier sons).', '',
 ].join('\n'));
 writeFileSync(join(sortie, 'README.md'), '# KOTONOHA 2.0\n\nVersion d\'étude publiée de KOTONOHA 2.0 : https://tiephenc.github.io/kotonoha-v2/\n\nCe dépôt ne contient que les fichiers d\'exécution, construits par `v2/tools/publication.mjs` depuis le dépôt de développement (voir `VERSION.json`). La progression est enregistrée dans le navigateur (IndexedDB), sur chaque appareil ; aucune donnée n\'est envoyée.\n');
+
+// Hors ligne : activé dans le dossier publié seulement ; service worker généré avec la liste exacte des fichiers à garder en cache
+// (tout sauf les ambiances sonores, mises en cache à la demande, la démonstration et les documents).
+writeFileSync(join(sortie, 'src/app/hors-ligne-config.js'), '// Généré par v2/tools/publication.mjs : hors ligne activé dans le dossier publié.\nexport const HORS_LIGNE_ACTIF = true;\n');
+const HORS_CACHE = new Set(['sons', 'demo', 'README.md', 'LICENCES.md', 'ETUDIER.md', 'VERSION.json', '.nojekyll', '.gitattributes', '.git', 'sw.js']);
+const aCacher = [];
+const lister = (p, rel) => { for (const e of readdirSync(p).sort()) { if (!rel && HORS_CACHE.has(e)) continue; const q = join(p, e), r = rel ? `${rel}/${e}` : e; if (statSync(q).isDirectory()) lister(q, r); else aCacher.push(r); } };
+lister(sortie, '');
+if (!aCacher.includes('index.html') || !aCacher.includes('src/ui/app/amorce.js')) throw new Error('liste hors ligne incomplète');
+const modele = readFileSync(join(V2, 'tools/sw-modele.js'), 'utf8');
+writeFileSync(join(sortie, 'sw.js'), modele.replace('__VERSION__', commit.slice(0, 12)).replace('__FICHIERS__', JSON.stringify(aCacher)));
 
 let n = 0, octets = 0;
 const compter = (p) => { for (const e of readdirSync(p)) { if (e === '.git') continue; const q = join(p, e); const s = statSync(q); if (s.isDirectory()) compter(q); else { n++; octets += s.size; } } };
