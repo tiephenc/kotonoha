@@ -248,3 +248,7 @@ dialog.dlg h2 { margin: 0; }
 .gram-complement { margin-top: var(--space-5, 20px); }
 
 ul.barre-actions { list-style: none; padding-left: 0; }
+
+/* Points de restauration automatiques (Réglages) */
+.liste-points { list-style: none; padding: 0; margin: var(--space-2) 0 0; }
+.liste-points li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-top: 1px solid var(--color-border, rgba(0,0,0,.15)); }

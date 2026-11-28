@@ -26,7 +26,8 @@ import { vuePause } from './vue-pause.js';
 import { vueEffacement } from './vue-effacement.js';
 import { vueKana } from './vue-kana.js';
 import { vueAnki } from './vue-anki.js';
-import { sauvegardeComplete, telecharger, nomSauvegarde } from './sauvegarde.js';
+import { exporterSauvegarde } from './sauvegarde.js';
+import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -133,7 +134,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   ctx.effacementChange = () => { majBanniereEffacement(); for (const f of ecouteursEff) f(); };
   majBanniereEffacement();
   const exporterTout = async () => {
-    try { const { text } = await sauvegardeComplete(ctx); telecharger(nomSauvegarde(), text); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
+    try { await exporterSauvegarde(ctx); ctx.notifier('Sauvegarde téléchargée.', 'succes'); } catch (e) { ctx.signaler(`La sauvegarde a échoué${NB}: ${e.message}.`); }
   };
   let minuteur = 0, horsLigneVu = false;
   const cycle = async () => {
@@ -238,6 +239,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   premier = false;
   if (besoinCatalogue()) await chargerCatalogueEtModules();
   if (remote) cycle();
+  // Points de restauration automatiques (un par jour au plus) : état lu par l'écran Réglages.
+  ctx.sauvegardeAuto = { etat: 'en-attente' };
+  planifierSauvegardeAuto(() => ctx.journal, ctx.maintenant, (r) => { ctx.sauvegardeAuto = r; window.dispatchEvent(new CustomEvent('kx:sauvegarde-auto')); });
   html.dataset.pret = '1';
   return { ctx, sync, journal, cycle };
 }

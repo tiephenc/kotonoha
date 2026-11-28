@@ -1,7 +1,8 @@
 // KOTONOHA 2.0 · vues Accueil et Parcours N4, N3, N2 (PX-01, PX-02 ; ET-01, ET-05). L'état de chaque leçon vient du journal.
 // N4, N3 et N2 viennent du corpus V1 (210 unités) ; N5 et N1 sont rédigés pour la V2 (12 leçons chacun). Le niveau reste une estimation (Q-12), jamais un classement JLPT.
 import { h } from './dom.js';
-import { barre, lien } from './composants-app.js';
+import { rappelExport, dernierExport } from '../../app/sauvegarde-auto.js';
+import { barre, lien, note } from './composants-app.js';
 import { etatLecon, groupesParModule, prochaineLecon, LIBELLES_ETAT } from '../../core/parcours.js';
 import { hashPour, NIVEAU_PREM1, NB_LECONS_PREM1, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 
@@ -24,6 +25,7 @@ export function vueAccueil(ctx) {
   const titre = h('h1', { tabindex: '-1' }, h('span', { lang: 'ja' }, '言の葉'), ' KOTONOHA');
   const zoneReprise = h('section', { class: 'carte', 'aria-labelledby': 'acc-reprise' });
   const zoneBilan = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
+  const zoneRappel = h('div', { id: 'acc-rappel-export' });
   const total = NIVEAUX_OUVERTS.reduce((s, n) => s + leconsDu(ctx, n).length, 0);
   const rendre = () => {
     const prefs = ctx.prefs();
@@ -37,6 +39,12 @@ export function vueAccueil(ctx) {
       h('p', {}, commence ? `Prochaine leçon du parcours (niveau estimé ${cour.n})${NB}:` : `Vous n’avez pas encore commencé. La première leçon vous attend${NB}:`),
       h('p', { class: 'reprise-titre' }, `Leçon ${etiquetteLecon(suite.numero)} · ${suite.titre}`),
       lien(hashPour('lecon', suite.numero), commence ? `Reprendre la leçon ${etiquetteLecon(suite.numero)}` : `Commencer la leçon ${etiquetteLecon(suite.numero)}`, 'btn btn-principal'));
+    // Rappel d'export : sans synchronisation, un fichier téléchargé est la seule protection hors de ce navigateur.
+    const rappel = rappelExport({ operations: ctx.journal?.ops?.length ?? 0, dernier: dernierExport(), now: ctx.maintenant(), synchronise: !!ctx.remote });
+    zoneRappel.replaceChildren(...(rappel ? [note({ type: 'info', texte: rappel.jours == null
+      ? 'Votre travail est enregistré sur cet appareil seulement. Téléchargez une sauvegarde pour ne pas le perdre si les données du navigateur sont effacées.'
+      : `Votre dernière sauvegarde téléchargée date de ${rappel.jours} jours. Pensez à en faire une nouvelle.` }),
+      h('p', {}, lien(hashPour('reglages'), 'Faire une sauvegarde', 'btn btn-secondaire'))] : []));
     zoneBilan.replaceChildren(h('h2', { id: 'acc-bilan' }, 'Votre progression'));
     for (const n of NIVEAUX_OUVERTS) {
       const ls = leconsDu(ctx, n);
@@ -50,7 +58,7 @@ export function vueAccueil(ctx) {
   racine.append(titre,
     h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Cette version propose les niveaux N5 à N1${NB}: `, `${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute.`),
     h('p', {}, h('span', { class: 'etiquette' }, 'Niveaux estimés N5 à N1')),
-    zoneReprise, zoneBilan,
+    zoneReprise, zoneRappel, zoneBilan,
     h('p', {}, lien('#/positionnement', 'Faire le point sur mon niveau')),
     h('p', {}, 'Vous débutez ? ', lien('#/kana', 'Les kana'), ', puis ', lien(hashPour('parcours', 'N5'), 'le parcours N5'), '.'),
     h('section', { class: 'carte', 'aria-labelledby': 'acc-limites' }, h('h2', { id: 'acc-limites' }, 'Ce que cette version ne fait pas encore'),
