@@ -26,6 +26,7 @@ import { vuePause } from './vue-pause.js';
 import { vueEffacement } from './vue-effacement.js';
 import { vueKana } from './vue-kana.js';
 import { vueAnki } from './vue-anki.js';
+import { vueErreurs } from './vue-erreurs.js';
 import { exporterSauvegarde } from './sauvegarde.js';
 import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 
@@ -223,6 +224,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     else if (cat.statut === 'chargement' || cat.statut === 'inactif') v = ecranChargement();
     else if (cat.statut === 'erreur') v = ecranErreur(cat.erreur);
     else if (r.vue === 'revision') v = vueRevision(ctx);
+    else if (r.vue === 'erreurs') v = vueErreurs(ctx);
     else v = r.vue === 'accueil' ? vueAccueil(ctx) : r.vue === 'parcours' ? vueParcours(ctx, r) : r.vue === 'examen' ? vueExamen(ctx, r) : vueLecon(ctx, r);
     courante = v;
     vue.replaceChildren(v.element);

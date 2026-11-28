@@ -7,11 +7,11 @@ test('débutant : l’accueil propose la leçon N5-1, le parcours N5 liste 12 le
   const erreurs = surveillerConsole(page);
   await ouvrir(page, null, '#/');
   const vue = page.locator('#vue');
-  await expect(vue).toContainText('Cette version propose les niveaux N5 à N1');
+  await expect(vue).toContainText('Niveaux N5 à N1');
   await expect(vue.locator('.reprise-titre')).toHaveText('Leçon N5-1 · Se présenter');
   await expect(page.getByRole('link', { name: 'Commencer la leçon N5-1' })).toHaveAttribute('href', '#/lecon/211');
   await expect(page.getByRole('progressbar', { name: 'Leçons terminées, niveau N5' })).toBeVisible();
-  await page.getByRole('link', { name: 'le parcours N5', exact: true }).click();
+  await page.getByRole('link', { name: 'Voir le parcours N5', exact: true }).click();
   await expect(page).toHaveURL(/#\/parcours\/N5$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Parcours N5');
   await expect(page.locator('nav.niveaux a[aria-current="page"]')).toHaveText('Niveau N5');
@@ -63,7 +63,7 @@ test('leçon N5-5 : contenu, mention de rédaction, série d’exercices, sectio
   await page.goto('/v2/index.html#/');
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   await expect(page.locator('.reprise-titre')).toHaveText('Leçon N5-1 · Se présenter');
-  await expect(page.getByRole('heading', { name: 'Reprendre où vous en étiez' })).toBeVisible();
+  await expect(page.locator('#acc-jour-lecon').getByRole('heading', { name: 'Leçon suivante' })).toBeVisible();
   expect(await sansDefilementHorizontal(page)).toBe(true);
   expect(erreurs).toEqual([]);
 });
