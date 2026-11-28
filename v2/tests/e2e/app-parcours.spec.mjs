@@ -14,7 +14,7 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   await expect(page).toHaveTitle('Parcours N4 · KOTONOHA');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(page.getByRole('link', { name: /^Leçon \d+ ·/ })).toHaveCount(55);
-  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(9);
+  await expect(page.getByRole('heading', { level: 2 })).toHaveCount(10); // 9 modules N4 + « S’entraîner comme à l’examen »
   await expect(page.locator('.lecon-ligne[data-etat="non-commencee"]')).toHaveCount(55);
   // parcours -> leçon 1
   await page.getByRole('link', { name: /^Leçon 1 ·/ }).click();

@@ -10,11 +10,12 @@ import { enregistrerReponse } from '../../app/reponses.js';
 import { melangerItem } from '../../core/melange.js';
 import { graineSession } from './graine.js';
 import { reponseTrace } from './zone-trace.js';
+import { supportQuestion } from './support.js';
 
 const LIBELLE_STATUT = { 'estime-v1': 'niveau estimé', 'estime-un-repere': 'niveau estimé, une seule référence', 'estime-editorial-nouveau': 'niveau estimé, choix éditorial', verifie: 'niveau vérifié', 'hors-niveau': 'hors échelle JLPT, sans niveau attribué' };
 
 /** Zone de réponse d'une question à options : `lire()` rend l'index choisi (ou null), `figer()` bloque, `bonne(r)` décrit la bonne réponse. */
-function reponseOptions(q, n, groupe) {
+export function reponseOptions(q, n, groupe) {
   const radios = q.options.map((o, k) => {
     const input = h('input', { type: 'radio', class: 'chk-input', name: n, value: String(k), id: `${n}-o${k}` });
     groupe.append(h('label', { class: 'chk chk-radio', for: `${n}-o${k}` }, input, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, melange(o))));
@@ -30,7 +31,7 @@ function reponseOptions(q, n, groupe) {
 }
 
 /** Zone de réponse d'une phrase à ordonner : les éléments (mélangés) se posent dans l'ordre, un par un ; on peut retirer le dernier. */
-function reponseOrdre(q, n, groupe) {
+export function reponseOrdre(q, n, groupe) {
   const affiche = q.ordre.map((k) => q.segments[k]), pris = [];
   const phrase = h('p', { class: 'phrase-construite', id: `${n}-phrase`, 'aria-live': 'polite' });
   const boutons = affiche.map((seg, p) => h('button', { type: 'button', class: 'btn btn-secondaire segment', id: `${n}-s${p}`, on: { click: () => { pris.push(p); maj(); } } }, melange(seg)));
@@ -56,9 +57,10 @@ function reponseOrdre(q, n, groupe) {
  * Déroule une série dans `zone`. Chaque réponse est écrite au journal avant d'être corrigée à l'écran ; si l'écriture échoue,
  * le retour est retenu (le tampon garde la réponse) et « Réessayer l'enregistrement » est proposé.
  * @param {any} ctx @param {HTMLElement} zone @param {any[]} items items déjà mélangés (`melangerItem`)
- * @param {{prefixe: string, arreter?: boolean, resume: (r: any, partiel: boolean, aff: (e: any) => void) => void}} o
+ * @param {{prefixe: string, arreter?: boolean, resume: (r: any, partiel: boolean, aff: (e: any) => void) => void, supportOuvert?: boolean}} o
+ *   `supportOuvert` : texte ou dialogue d'une question de compréhension déplié (révision, test de module) ou replié (leçon, où il figure déjà)
  */
-export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null }) {
+export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null, supportOuvert = true }) {
   const aff = (el) => zone.replaceChildren(...[].concat(el).filter(Boolean));
   const s = creerSession(items);
   const fin = (partiel) => resume(partiel ? s.resumePartiel() : s.resume(), partiel, aff);
@@ -102,7 +104,7 @@ export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume,
     rep.valider = () => verifier.click();
     const stop = arreter ? bouton('Arrêter ici', 'btn-secondaire', async () => { if (s.repondue) s.suivante(); fin(true); }) : null;
     const origine = q.perso ? h('p', { class: 'aide-courte' }, h('span', { class: 'etiquette', dataset: { perso: '1' } }, ETIQUETTE_PERSONNEL)) : q.statut === 'verifie' ? null : h('p', { class: 'aide-courte' }, `Contenu d’entraînement, ${LIBELLE_STATUT[q.statut] ?? q.statut}.`);
-    aff([entete, groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, reessayer, suivante, stop)]);
+    aff([entete, supportQuestion(ctx, q, n, { ouvert: supportOuvert }), groupe, origine, retour, h('div', { class: 'barre-actions' }, verifier, reessayer, suivante, stop)]);
     rep.focus();
   };
   question();
@@ -147,6 +149,7 @@ export function sectionExercices(ctx, lecon, pool, { n, lecons = null } = {}) {
     const graine = `${graineSession()}|${serie++}`;
     jouerSerie(ctx, zone, prep.items.map((it) => melangerItem(it, graine)), {
       prefixe: `ex-${lecon.numero}`,
+      supportOuvert: !!lecons, // test de module : les textes ne sont pas sur la page
       resume: (r, _partiel, aff) => {
         const t = h('h4', { tabindex: '-1', class: 'ex-titre' }, 'Résumé de la série');
         aff([t, h('p', { class: 'ex-score' }, `Vous avez répondu juste à ${r.justes} question${r.justes > 1 ? 's' : ''} sur ${r.total}.`),

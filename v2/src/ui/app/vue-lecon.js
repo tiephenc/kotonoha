@@ -10,7 +10,8 @@ import { poolComplet, poolSpecial } from '../../core/exercices.js';
 import { selectionnerExamen } from '../../core/selection-evaluation.js';
 import { COMPETENCES } from '../../core/positionnement.js';
 import { sectionExercices, NB_QUESTIONS_BILAN } from './vue-exercices.js';
-import { voixJaponaise, surVoix, lire } from './voix.js';
+import { surVoix } from './voix.js';
+import { blocEcoute } from './support.js';
 import { hashPour, NIVEAUX_OUVERTS, etiquetteLecon, etiquetteModule } from './routeur.js';
 import { blocAnkiLecon } from './anki-lecon.js';
 
@@ -71,34 +72,7 @@ function sectionLecture(ctx, l) {
   const t = l.lecture;
   return [h('p', { class: 'sous-rubrique' }, jaFurigana(t.title)), meta(ctx, t.loc), ...t.paras.map((p) => jaFurigana(p, 'p', { class: 'lecture-texte' }))];
 }
-function sectionEcoute(ctx, l) { return blocEcoute(ctx, l.ecoute, 'ecoute'); }
-/** Dialogue à écouter : lecture seulement sur action ; transcription repliable. `e` : {title, lines, loc?}. */
-function blocEcoute(ctx, e, id) {
-  const etat = h('p', { class: 'aide-courte', role: 'status' });
-  const phrases = e.lines.map((x) => sansFurigana(x[1]));
-  const LIB = 'Écouter le dialogue', STOP = 'Arrêter la lecture';
-  let arret = null, bloque = false;
-  const btn = bouton(LIB, 'btn-secondaire', async () => {
-    if (bloque) return;
-    if (arret) { arret(); arret = null; btn.textContent = LIB; etat.textContent = 'Lecture arrêtée.'; return; }
-    etat.textContent = 'Lecture en cours.'; btn.textContent = STOP;
-    arret = lire(phrases, {
-      fin: () => { arret = null; btn.textContent = LIB; etat.textContent = 'Lecture terminée.'; },
-      erreur: () => { arret = null; btn.textContent = LIB; etat.textContent = 'La lecture a échoué : la voix du navigateur n’a pas répondu. Le texte reste lisible ci-dessous.'; },
-    });
-  });
-  const maj = () => {
-    const active = lirePref(ctx.journal, 'voix.active', true), voix = voixJaponaise();
-    bloque = !active || !voix;
-    if (bloque) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
-    if (arret) return;
-    etat.textContent = !active ? 'La synthèse vocale est désactivée dans les réglages.' : !voix ? 'Synthèse vocale indisponible : aucune voix japonaise n’est installée sur cet appareil. Le texte reste lisible ci-dessous.' : 'Une voix japonaise est disponible. La lecture ne démarre que sur votre action.';
-  };
-  maj();
-  return { maj, noeuds: [h('p', { class: 'sous-rubrique' }, jaFurigana(e.title)), e.loc ? meta(ctx, e.loc) : null, h('div', { class: 'barre-actions' }, btn), etat,
-    h('details', { class: 'transcription', id: `${id}-transcription` }, h('summary', {}, 'Afficher la transcription'),
-      h('ul', { class: 'dialogue' }, ...e.lines.map((x) => h('li', {}, h('span', { class: 'locuteur' }, `${x[0] === 'F' ? 'Femme' : x[0] === 'M' ? 'Homme' : x[0]}${NB}: `), jaFurigana(x[1])))))] };
-}
+function sectionEcoute(ctx, l) { const b = blocEcoute(ctx, l.ecoute, 'ecoute', meta(ctx, l.ecoute.loc)); return { maj: b.maj, noeuds: b.noeuds }; }
 /** Tous les items du niveau de la leçon (examen blanc) : sert seulement à rapporter, par `selectionner`, pourquoi aucun examen n'est proposé. */
 const poolDeTout = (ctx, niveau) => ctx.cat.lecons().filter((x) => x.niveau === niveau).flatMap((x) => poolComplet(x));
 /** Unités de méthode et bilans (6, 12, 18, 24, 30, 36, 42, 51 ; 52 à 55) : ce que le catalogue contient, rien de plus. Une interaction absente est annoncée. */
@@ -133,8 +107,9 @@ function sectionsMethode(ctx, l) {
   } else if (c.kind === 'examen') {
     const examen = selectionnerExamen(poolDeTout(ctx, l.niveau), { n: 30, graine: l.numero });
     sec('examen', 'Examen blanc', h('p', {}, melange(c.intro)),
-      note({ type: 'info', texte: 'L’examen blanc chronométré n’est pas proposé dans cette version : un examen n’admet que des questions dont le niveau est vérifié par deux repères indépendants, et aucun item estimé n’est ajouté pour le compléter.' }),
-      h('p', { class: 'aide-courte' }, `Motif : ${examen.rapport.motif ?? 'aucun'}.`));
+      note({ type: 'info', texte: 'L’examen blanc noté n’est pas proposé : il n’admet que des questions dont le niveau est vérifié par deux repères indépendants. Vous pouvez passer à la place un examen d’entraînement, de même structure, en étude personnelle : corrigé et explications, résultat indicatif.' }),
+      h('p', {}, lien(hashPour('examen', l.niveau), `Passer l’examen d’entraînement ${l.niveau}`, 'btn btn-principal')),
+      h('p', { class: 'aide-courte' }, `Examen noté : ${examen.rapport.motif ?? 'aucun motif'}.`));
   } else if (c.kind === 'diag') {
     sec('diag', 'Bilan par compétence', h('p', {}, melange(c.intro)),
       h('ul', { class: 'resultat-competences' }, ...Object.values(COMPETENCES).map((n) => h('li', {}, h('strong', {}, n), ' : non évaluée, aucune preuve enregistrée.'))),

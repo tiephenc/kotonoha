@@ -142,12 +142,13 @@ test('unité 53 (écoute) : huit écoutes avec transcription et lecture sur acti
   await serieJuste(page, zone, 53, 5);
 });
 
-test('unité 54 (examen blanc) : aucun examen proposé, motif de la sélection en mode examen', async ({ page }) => {
+test('unité 54 (examen blanc) : aucun examen noté proposé (motif de la sélection en mode examen), lien vers l’examen d’entraînement', async ({ page }) => {
   await ouvrir(page, null, '#/lecon/54');
   const s = page.locator('#s-examen');
   await expect(s.getByRole('heading', { level: 2, name: 'Examen blanc' })).toBeVisible();
-  await expect(s).toContainText('L’examen blanc chronométré n’est pas proposé dans cette version');
-  await expect(s).toContainText('Motif : examen incomplet : 0 item(s) de niveau vérifié disponible(s) pour 30 demandé(s) ; aucun item estimé n’est ajouté.');
+  await expect(s).toContainText('L’examen blanc noté n’est pas proposé');
+  await expect(s.getByRole('link', { name: 'Passer l’examen d’entraînement N4' })).toHaveAttribute('href', '#/examen/N4');
+  await expect(s).toContainText('Examen noté : examen incomplet : 0 item(s) de niveau vérifié disponible(s) pour 30 demandé(s) ; aucun item estimé n’est ajouté.');
   await expect(s.getByRole('button')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
 });
