@@ -116,10 +116,24 @@ ok('mobile : parcours N5, bilan N5-B2, leçon N1-7 (production, nuances), examen
 
 // ——— 5. Hors ligne (service worker du dossier publié) ———
 await aller(page, '#/');
-const actif = await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated', null, { timeout: 120000 }).then(() => true, () => false);
-if (!actif) echec('hors ligne : service worker non activé');
-await page.waitForFunction(async () => { for (const k of await caches.keys()) if (k.startsWith('k2v2-') && k !== 'k2v2-sons' && (await (await caches.open(k)).keys()).length > 100) return true; return false; }, null, { timeout: 120000 })
-  .catch(() => echec('hors ligne : fichiers de l’application non mis en cache'));
+// Attente sondée depuis Node (une fonction async passée à waitForFunction rend une promesse, toujours « vraie ») :
+// installation complète (≈ 11 Mo par le réseau réel), page contrôlée et cache de la version rempli.
+const t0 = Date.now();
+let etatSw = null;
+while (Date.now() - t0 < 180_000) {
+  etatSw = await page.evaluate(async () => {
+    const r = await navigator.serviceWorker.getRegistration();
+    let n = 0;
+    for (const k of await caches.keys()) if (k.startsWith('k2v2-') && k !== 'k2v2-sons') n = Math.max(n, (await (await caches.open(k)).keys()).length);
+    return { actif: r?.active?.state === 'activated', controle: !!navigator.serviceWorker.controller, n };
+  });
+  if (etatSw.actif && etatSw.controle && etatSw.n > 100) break;
+  await page.waitForTimeout(1000);
+}
+if (!etatSw?.actif) echec('hors ligne : service worker non activé en 3 min');
+if (!etatSw.controle) echec('hors ligne : page non contrôlée par le service worker');
+if (etatSw.n <= 100) echec(`hors ligne : fichiers de l’application non mis en cache (${etatSw.n})`);
+console.log(`    (service worker prêt en ${Math.round((Date.now() - t0) / 1000)} s, ${etatSw.n} fichiers en cache)`);
 await ctx.setOffline(true);
 for (const h of ['#/lecon/180', '#/lecon/240', '#/examen/N1', '#/revision']) await aller(page, h);
 await page.reload(); await pret(page);
