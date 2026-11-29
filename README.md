@@ -1,5 +1,8 @@
 # KOTONOHA · 言の葉
 
+> **KOTONOHA 2 est désormais la version officielle : <https://tiephenc.github.io/kotonoha-v2/>**
+> Ce dépôt est celui de la première version, conservée telle quelle avec ses données (<https://tiephenc.github.io/kotonoha/>). Pour préparer le transfert de votre progression, ouvrez KOTONOHA 2, puis « Réglages » et « Venir de KOTONOHA V1 » : l'analyse se fait en lecture seule.
+
 Site gratuit pour préparer le JLPT du N4 au N2, en français. Il comprend :
 
 - un parcours de 210 unités ;
