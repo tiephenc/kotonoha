@@ -262,3 +262,4 @@ main { padding-top: calc(var(--space-7) + 4px); }
 .niveaux .btn-secondaire, .niveaux .btn-secondaire:hover:not([aria-disabled="true"]) { background: linear-gradient(color-mix(in srgb, var(--plaque) 62%, transparent), color-mix(in srgb, var(--plaque) 62%, transparent)), var(--veine) 0 0 / 420px 46px, var(--plaque); }
 .vue p { max-width: var(--measure-fr); }
 @media (max-width: 480px) { .lecons > .lecon-ligne .lnk { display: block; padding: 4px 0; } }   /* cible tactile : 24 px au moins (WCAG 2.5.8) */
+.prog-total { font: 800 17px / 1.2 var(--font-title); letter-spacing: .02em; text-transform: none; }   /* Anton n’est pas livrée en V2 : pas de repli sur une police système */
