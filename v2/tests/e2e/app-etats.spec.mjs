@@ -15,7 +15,8 @@ test('chargement : indicateur annoncé et squelette tant que le catalogue arrive
   await expect(page).toHaveTitle('Chargement · KOTONOHA');
   expect(await axe(page)).toEqual([]);
   ouvrirVanne();
-  await expect(page.getByRole('heading', { level: 1, name: 'Parcours N4' })).toBeVisible();
+  // nouvel apprenant : le parcours ouvre le niveau de la leçon recommandée (N5)
+  await expect(page.getByRole('heading', { level: 1, name: 'Parcours N5' })).toBeVisible();
   await expect(page.locator('#vue')).toHaveAttribute('aria-busy', 'false');
 });
 

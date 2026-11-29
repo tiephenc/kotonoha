@@ -5,7 +5,7 @@ import { ouvrir, axe } from '../lib/app-aide.mjs';
 test('leçon 58 : la réplique corrigée 「帰ったら渡そう」 est affichée avec la mention « corrigé (C-0010) »', async ({ page }) => {
   await ouvrir(page, null, '#/lecon/58');
   const ecoute = page.locator('#s-listen');
-  await ecoute.locator('summary').click();
+  await ecoute.getByText('Afficher la transcription').click();
   const transcription = ecoute.locator('.dialogue');
   await expect(transcription).toContainText('帰(かえ)ったら渡(わた)そうと思(おも)って');
   await expect(transcription).not.toContainText('帰(かえ)る際(さい)に渡');

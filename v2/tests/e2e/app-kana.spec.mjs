@@ -65,10 +65,10 @@ test('liste des groupes : 86 groupes dans l’ordre, hors échelle JLPT, navigat
   expect(erreurs).toEqual([]);
 });
 
-test('depuis l’accueil : « Vous débutez ? Les kana »', async ({ page }) => {
+test('depuis l’accueil : nouvel apprenant orienté vers les kana', async ({ page }) => {
   await ouvrir(page, {}, '#/');
-  await expect(page.getByText('Vous débutez ?')).toBeVisible();
-  await page.getByRole('link', { name: 'Les kana' }).click();
+  await expect(page.locator('#acc-jour-lecon')).toContainText('Si vous ne lisez pas encore les kana');
+  await page.locator('#acc-jour-lecon').getByRole('link', { name: 'les kana', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Kana' })).toBeVisible();
   await expect(page).toHaveURL(/#\/kana$/);
 });
