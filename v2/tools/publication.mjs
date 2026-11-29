@@ -9,8 +9,8 @@ import { execSync } from 'node:child_process';
 const V2 = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sortie = process.argv[2];
 if (!sortie) throw new Error('usage : node v2/tools/publication.mjs <dossier>');
-const FICHIERS = ['index.html', 'focus.html', 'diagnostic.html', 'ETUDIER.md'];
-const DOSSIERS = ['src', 'donnees', 'vendor', 'sons', 'demo', 'polices'];
+const FICHIERS = ['index.html', 'focus.html', 'diagnostic.html', 'ETUDIER.md', 'manifest.webmanifest'];
+const DOSSIERS = ['src', 'donnees', 'vendor', 'sons', 'demo', 'polices', 'icones'];
 
 // Garde : le contenu du dossier de sortie est remplacé. On refuse tout dossier qui contient ou est contenu dans les sources
 // (dépôt, v2), et tout dossier non vide qui n'est pas déjà une publication KOTONOHA 2.0 (VERSION.json).
