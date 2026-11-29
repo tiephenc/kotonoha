@@ -32,6 +32,7 @@ import { appliquerTheme, THEME_DEFAUT } from './theme.js';
 import { planifierSauvegardeAuto } from '../../app/sauvegarde-auto.js';
 import { documents } from '../../app/documents.js';
 import { REGISTRE } from './espaces/registre.js';
+import { installerRecherche } from './recherche.js';
 import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
 
 const NB = ' ';
@@ -285,6 +286,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   document.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter' || e.key === ' ') html.dataset.clavier = '1'; }, true);
   document.addEventListener('pointerdown', () => { delete html.dataset.clavier; }, true);
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
+  installerRecherche(ctx);
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;
