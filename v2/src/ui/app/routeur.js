@@ -27,6 +27,9 @@ export function etiquetteModule(m, modules) {
 
 /** Espaces chargés à la demande (src/ui/app/espaces/registre.js) ; adresse `#/<espace>[/<segment>…]`. */
 export const ESPACES = Object.freeze(['defi', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'detente', 'jeux', 'profil', 'apropos']);
+/** Adresses de la V1 sans équivalent direct, ramenées à l'espace de la V2 qui les remplace. */
+export const ADRESSES_V1 = Object.freeze({ aujourdhui: '#/', entrainer: '#/revision', labo: '#/ecoute', ecrire: '#/kanji', lecture: '#/lire', redaction: '#/atelier', conversation: '#/atelier',
+  paquets: '#/anki', chemin: '#/parcours', carte: '#/voyage', 'detente-jeux': '#/jeux', soutenir: '#/apropos/soutenir', mentions: '#/apropos/mentions', export: '#/reglages' });
 /** Segment d'adresse d'un espace : jeton court, jamais de texte libre. */
 export const SEGMENT = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 
@@ -34,6 +37,8 @@ export const SEGMENT = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
+  // Anciennes adresses de la V1 (`#labo`, `#redaction`…) : l'espace équivalent de la V2, jamais une page introuvable.
+  if (Object.hasOwn(ADRESSES_V1, h)) return analyser(ADRESSES_V1[h]);
   const p = h.split('/');
   if (p.length === 1 && p[0] === 'parcours') return { vue: 'parcours' };
   if (p.length === 2 && p[0] === 'parcours' && NIVEAUX_OUVERTS.includes(p[1])) return { vue: 'parcours', niveau: p[1] };
