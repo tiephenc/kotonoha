@@ -16,6 +16,7 @@ test('familles V1 : g<unité>-<i> et g<hex> ne se confondent pas', () => {
   assert.equal(familyOf('j1358280'), 'jmdict');
   assert.equal(familyOf('x99'), null);
   assert.ok(isKc('kc:lexeme:taberu-1')); assert.ok(!isKc('kc:lexeme:'));
+  assert.ok(isKc('kc:v1:vocab:1~0')); assert.ok(!isKc('kc:v1:vocab 1')); assert.ok(!isKc('kc:v1:a#b'));
 });
 
 test('alias : traçabilité exigée, identifiant d’origine conservé, ajout seul, sauvegarde et restauration', async () => {

@@ -79,7 +79,7 @@ Les exports (générateur graine fixe, format §1), le catalogue (`catalogueDe` 
 
 - **Accord A2** de l'utilisateur et la liste des conditions de 08 §12.1 (copie de toutes les clés `localStorage`, de `kotonoha-core-media`, empreintes d'`index.html` et de `app/*`, `.apkg` d'origine).
 - **Lecture de vrais exports**, appareil par appareil (P-22) : champs réels de `S.x`, `S.kw`, `S.labo`, `S.g`, structure de `plus`, `kotonoha.sauvegarde.*`, bornes réelles des valeurs.
-- **Catalogue V2** (`kc:`, facettes par élément) : sans lui, tout est « non rattaché ». Corpus Anki (DC-7), clé d'état (§6.3.3, lignée et identité de carte), alias `@nid` réels.
+- **Catalogue V2** (`kc:`, facettes par élément) : **fait pour le vocabulaire et les kanji des 210 unités** (§8, `src/core/correspondance-v1.js`) ; reste « non rattaché » : grammaire (`g…`), nids Anki `@…`, kanji importés, JMdict. Corpus Anki (DC-7), clé d'état (§6.3.3, lignée et identité de carte), alias `@nid` réels.
 - **Types d'opérations manquants** : carnet d'erreurs ; textes (objets de contenu) et mots personnels — `makeObject` est aléatoire, une version déterministe est à concevoir (sel dérivé du contenu affaiblit l'empreinte salée) ; états initiaux avec leurs paramètres (`e`, `st`, `df`…) au lieu d'un résumé en réponses.
 - **Validation de la formule de conversion** (§7) sur des états réels, et seuils M3 définitifs : tous les paramètres de §7 sont provisoires (RT-5, Q-14).
 - **Réimport tardif avec accord** carte par carte ; **règle par carte complète** appliquée à la dérivation (§12.4) ; rapport proposé à l'apprenant, choix par carte.
@@ -111,3 +111,28 @@ Les exports (générateur graine fixe, format §1), le catalogue (`catalogueDe` 
 **Limites.** (a) La difficulté V2 dérive de l'échelle, non de `df` ; facilité, oublis (`l`), hésitations (`hz`) et temps (`t`) ne sont pas représentés (archive brute seulement). (b) L'échéance V2 (dernière révision + intervalle FSRS) diffère de l'échéance V1 ; la date de dernière révision est estimée (`tu`). (c) Une stabilité V1 supérieure à 22,7 j est ramenée à 22,7 j au plus : le premier rappel V2 la fera remonter (prudence voulue). (d) Les cibles `anki:` ne forment pas de facette `kf:` : le moteur ne les relit pas tant que le catalogue `kc:` n'existe pas ; leur état produit est calculé et tracé. (e) Facettes par famille provisoires (§5) ; une facette productive ne dépasserait pas M2 (aucun rappel `prv` ≥ 4). (f) Aucun état V1 réel n'a été lu : bornes et comportements réels (valeurs de `r`, dates, fréquence des doublons) inconnus (P-22).
 
 **Paramètres provisoires (RT-5, Q-14)** : écarts 1, 2, 4 j ; nombre maximal de réponses 4 ; équivalence intervalle = stabilité à rétention 0,9 ; seuils M3 hérités de `consolidation` (stabilité 7 j) ; règle du plus récent à une heure près, sinon le plus prudent (08 §12.4) ; facettes par défaut.
+
+## 8. Table de correspondance réelle (2026-11-29)
+
+`src/core/correspondance-v1.js` (`catalogueMigration(lecons)`) dérive la table du catalogue servi, au format de `normaliserCatalogue` :
+
+| Carte V1 | Cible V2 | Facette | Volume |
+|---|---|---|---|
+| `v<unité>-<rang>` (vocabulaire, `index.html` l. 9242) | `kc:v1:vocab:<unité>~<rang>` | V-SEN | 2 355 |
+| `k<unité>-<rang>` (kanji, l. 9244) | `kc:v1:kanji:<unité>~<rang>` | K-SEN | 785 |
+| `g<unité>-<rang>` (grammaire), `@<nid>`, kanji importés, `j…` | aucune : « non rattaché », état archivé | — | — |
+
+**Preuve de l'identité des cibles.** Lecture seule de `index.html` de la V1 (`tools/catalogue/charger.mjs`) : pour chaque carte, le mot (écriture et lecture) ou le kanji de la V1 au rang donné est identique à celui de l'élément V2 (2 355 sur 2 355, 785 sur 785). Les cibles sont exactement les éléments servis par le rappel du vocabulaire et des kanji (`core/lexique.js`) : un état SM-2 migré se poursuit dans les révisions de la V2 sans double planification.
+
+**Tests (données fictives seulement).** `tests/unit/correspondance-v1.test.mjs` : volumes et cibles servies ; migration à blanc d'exports synthétiques (mots et kanji rattachés, grammaire non rattachée) ; écriture en magasin mémoire puis retour arrière ; base réelle refusée.
+
+## 9. Procédure d'une migration réelle (prérequis ; à n'exécuter qu'avec l'accord explicite de l'apprenant)
+
+Rien de ce qui suit n'a été exécuté sur des données réelles. L'écriture dans une base réelle est **refusée par le code** (`base-reelle-refusee`) : l'ouvrir demande une modification relue, décidée avec l'apprenant.
+
+1. **Sauvegardes vérifiées, avant tout.** Export V1 depuis la V1 (« Sauvegarder », fichier `kotonoha-sauvegarde-<date>.json`), gardé intact hors du navigateur ; sauvegarde complète V2 (Réglages, « Créer une sauvegarde », vérifiée à la création) ; empreintes SHA-256 des deux fichiers notées.
+2. **Rapport à blanc sur l'export réel**, lu avec l'apprenant : volumes par famille, éléments convertis, non rattachés (et pourquoi), avertissements, contrôle des 1 890 identifiants bloqués. Rien n'est écrit (`mode: 'blanc'`).
+3. **Essai en base de test** (`kotonoha2-test-…`) sur une copie de l'export, puis comparaison des états projetés avec la V1 sur un échantillon de cartes choisi par l'apprenant.
+4. **Accord explicite**, carte par famille ; puis écriture (modification du garde-fou, revue `kotonoha-integrite-donnees` avant et après).
+5. **Retour arrière** : `retourArriere({ sauvegarde, creerMagasin })` restaure exactement l'état d'avant (sauvegarde prise par `migrerV1` avant écriture, vérifiée par son empreinte) ; à défaut, restauration de la sauvegarde V2 de l'étape 1 dans un profil vierge. La V1 et son export ne sont jamais modifiés.
+
