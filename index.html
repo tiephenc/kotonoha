@@ -872,11 +872,20 @@ kbd{font:600 11px var(--sans);border:1px solid currentColor;border-radius:3px;pa
 .ytframe{width:100%;aspect-ratio:16/9;border:0;margin-top:6px}
 .famb .chk{display:flex;gap:8px;align-items:center;font-size:13px}
 .vmn{margin-top:8px;font-size:14px;max-width:560px;color:var(--ink-2)}.vmn small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}.vcard .vmn{color:#4B3D33}.vcard .vmn small{color:#7E6E62}
+/* Annonce de KOTONOHA 2 (2026-11-29) : bandeau non bloquant, la V1 reste entièrement utilisable */
+.annonce-v2{background:#5E331C;color:#F4EAD6;font:14px/1.5 var(--sans)}
+.annonce-v2 .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-top:10px;padding-bottom:10px}
+.annonce-v2 p{margin:0;flex:1 1 22em}
+.annonce-v2 strong{font-family:var(--serif);font-weight:800}
+.annonce-v2-lien{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:#F4EAD6;color:#22180F;border-radius:3px;font-weight:700;text-decoration:none;white-space:nowrap}
+.annonce-v2-lien:hover{background:#fff}
+.annonce-v2-lien:focus-visible{outline:2px solid #F4EAD6;outline-offset:3px}
 </style>
 <link rel="stylesheet" href="app/plus.css">
 <link rel="stylesheet" href="app/theme.css">
 </head>
 <body>
+<aside class="annonce-v2" aria-label="Nouvelle version de KOTONOHA"><div class="wrap"><p><strong>KOTONOHA 2 est désormais la version officielle.</strong> Cette version-ci reste disponible, avec toutes vos données. Dans KOTONOHA 2, « Réglages », puis « Venir de KOTONOHA V1 », analyse votre progression sans la modifier.</p><a class="annonce-v2-lien" href="https://tiephenc.github.io/kotonoha-v2/">Ouvrir KOTONOHA 2</a></div></aside>
 <header class="top"><div class="wrap">
   <a class="brand" href="#aujourdhui"><span class="jp">言の葉</span><span class="lat">Kotonoha</span></a>
   <nav class="main" aria-label="Navigation principale">
