@@ -11,10 +11,16 @@ const CACHE = `k2v2-${VERSION}`;
 const SONS = 'k2v2-sons';
 const POLICES = 'k2v2-polices';
 const FICHIERS = __FICHIERS__;
+const POLICES_TEXTE = __POLICES_TEXTE__;
+const REPLI = __REPLI__;
 const PORTEE = new URL('./', self.location).href;
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(new URL(f, PORTEE).href, { cache: 'reload' })))));
+  e.waitUntil(Promise.all([
+    caches.open(CACHE).then((c) => c.addAll(FICHIERS.map((f) => new Request(new URL(f, PORTEE).href, { cache: 'reload' })))),
+    // police du texte : seulement les tranches absentes (le cache des polices est gardé d'une version à l'autre)
+    caches.open(POLICES).then(async (c) => { const manquantes = []; for (const f of POLICES_TEXTE) if (!(await c.match(new URL(f, PORTEE).href))) manquantes.push(new URL(f, PORTEE).href); await c.addAll(manquantes); }),
+  ]));
 });
 
 self.addEventListener('activate', (e) => {
@@ -34,7 +40,8 @@ self.addEventListener('fetch', (e) => {
   if (chemin === 'VERSION.json' || chemin === 'sw.js') return; // toujours le réseau
   const durable = chemin.startsWith('sons/') ? SONS : chemin.startsWith('polices/') && chemin.endsWith('.woff2') ? POLICES : null;
   if (durable) {
-    e.respondWith(caches.open(durable).then((c) => c.match(req)).then((hit) => hit || fetch(req).then((res) => mettreEnCache(durable, req, res))));
+    e.respondWith(caches.open(durable).then((c) => c.match(req)).then((hit) => hit || fetch(req).then((res) => mettreEnCache(durable, req, res)))
+      .catch(() => (REPLI[chemin] ? caches.open(POLICES).then((c) => c.match(new URL(REPLI[chemin], PORTEE).href)).then((r) => r || Response.error()) : Response.error())));
     return;
   }
   // navigation : la coquille de cette version (« ./ » et « ./index.html » sont la même page)
