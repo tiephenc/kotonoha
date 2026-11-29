@@ -30,7 +30,9 @@ const ETATS = {
     await page.getByRole('link', { name: 'Révisions' }).click();
     await expect(page.locator('#revision-detail')).toBeVisible();
   },
-  'positionnement : test indisponible (application réelle)': async (page) => { await ouvrir(page, null, '#/positionnement'); await expect(page.locator('.positionnement')).toContainText('n’est pas disponible'); },
+  'positionnement : test indisponible (étude personnelle désactivée)': async (page) => { await ouvrirSansEtudePerso(page, null, '#/positionnement'); await expect(page.locator('.positionnement')).toContainText('n’est pas disponible'); },
+  'positionnement adaptatif : introduction (application réelle)': async (page) => { await ouvrir(page, null, '#/positionnement'); await expect(page.locator('.positionnement')).toContainText('Ce test parcourt les niveaux'); },
+  'positionnement adaptatif : question': async (page) => { await ouvrir(page, null, '#/positionnement'); await page.getByRole('button', { name: 'Commencer le test' }).click(); await expect(page.getByRole('radio', { name: 'Je ne sais pas' })).toBeVisible(); },
   'positionnement : introduction du test': async (page) => { await ouvrir(page, { demo: true }, '#/positionnement'); await expect(page.getByRole('button', { name: 'Commencer le test' })).toBeVisible(); },
   'positionnement : question': async (page) => { await ouvrir(page, { demo: true }, '#/positionnement'); await page.getByRole('button', { name: 'Commencer le test' }).click(); await expect(page.getByRole('radio', { name: 'Je ne sais pas' })).toBeVisible(); },
   'positionnement : résultat': async (page) => {

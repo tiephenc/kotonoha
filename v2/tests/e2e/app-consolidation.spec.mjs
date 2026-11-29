@@ -86,8 +86,9 @@ test('états vides : aucune donnée, chaque vue le dit clairement', async ({ pag
   await expect(page.getByRole('heading', { level: 2, name: 'Rien à réviser pour l’instant.' })).toBeVisible();
   await page.evaluate(() => { location.hash = '#/compte'; });
   await expect(page.locator('#compte-etat')).toHaveText('Sur cet appareil uniquement');
+  // étude personnelle active par défaut : le test adaptatif se présente, sans rien écrire
   await page.evaluate(() => { location.hash = '#/positionnement'; });
-  await expect(page.locator('.positionnement')).toContainText('n’est pas disponible');
+  await expect(page.locator('.positionnement')).toContainText('Ce test parcourt les niveaux du N5 au N1');
   await page.evaluate(() => { location.hash = '#/parcours'; });
   await expect(h1(page)).toBeVisible();
   expect(await page.evaluate(async () => (await window.kxApp).journal.ops.length)).toBe(0);
@@ -98,15 +99,15 @@ test('erreur de chargement : catalogue indisponible, les vues qui en dépendent 
   let panne = true;
   await page.route('**/v2/donnees/catalogue-v1/**', (r) => (panne ? r.abort() : r.continue()));
   await page.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => r.abort());
-  // les révisions puisent dans le catalogue quand l’étude personnelle est active, ce qui est le cas par défaut
-  for (const hash of ['#/', '#/parcours', '#/lecon/1', '#/revision']) {
+  // les révisions et le positionnement puisent dans le catalogue quand l’étude personnelle est active, ce qui est le cas par défaut
+  for (const hash of ['#/', '#/parcours', '#/lecon/1', '#/revision', '#/positionnement']) {
     await page.goto('/v2/index.html' + hash);
     await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
     await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' }), hash).toBeVisible();
     await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
     expect(await axe(page), hash).toEqual([]);
   }
-  for (const hash of ['#/positionnement', '#/compte', '#/reglages', '#/focus']) {
+  for (const hash of ['#/compte', '#/reglages', '#/focus']) {
     await page.evaluate((h) => { location.hash = h; }, hash);
     await expect(h1(page), hash).toBeVisible();
     await expect(h1(page), hash).not.toHaveText('Contenu indisponible');
