@@ -263,3 +263,14 @@ main { padding-top: calc(var(--space-7) + 4px); }
 .vue p { max-width: var(--measure-fr); }
 @media (max-width: 480px) { .lecons > .lecon-ligne .lnk { display: block; padding: 4px 0; } }   /* cible tactile : 24 px au moins (WCAG 2.5.8) */
 .prog-total { font: 800 17px / 1.2 var(--font-title); letter-spacing: .02em; text-transform: none; }   /* Anton n’est pas livrée en V2 : pas de repli sur une police système */
+
+/* ——— Rubriques de l'onglet courant : bande de washi sous la poutre ——— */
+.sous-nav { position: relative; z-index: 1; background: var(--washi), var(--surface-papier, #F7F0E0); border-bottom: 1px solid color-mix(in srgb, var(--bois-sombre, #3B2416) 22%, transparent); }
+.sous-nav[hidden] { display: none; }
+.sous-nav-liste { display: flex; gap: 4px; max-width: var(--largeur-max, 1180px); margin: 0 auto; padding: 0 16px; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.sous-nav-liste::-webkit-scrollbar { display: none; }
+.sous-nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; white-space: nowrap; color: var(--texte-doux, #4A3B30); text-decoration: none; font-size: 15px; }
+.sous-nav a:hover { color: var(--texte, #241B14); }
+.sous-nav a[aria-current="page"] { color: var(--texte, #241B14); font-weight: 600; }
+.sous-nav a[aria-current="page"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 2px 2px 0 0; background: var(--garance, #A3302A); }
+.sous-nav a:focus-visible { outline: 2px solid var(--garance, #A3302A); outline-offset: -4px; border-radius: 6px; }
