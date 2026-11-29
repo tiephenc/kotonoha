@@ -1,107 +1,119 @@
 ---
 name: KOTONOHA · 言の葉
-description: Un vieil izakaya de campagne teint au pochoir, où la séance d'étude du japonais se présente comme un noren de trois pans.
+description: Une vieille maison de campagne où l'on étudie le japonais, charpente de bois et de noren teint au kakishibu, lecture sur washi uni.
 colors:
-  bg: "#ECE2CB"
-  paper: "#F7F0E0"
-  paper-2: "#E8DBC0"
-  paper-3: "#D8C6A3"
+  washi-bg: "#ECE2CB"
+  washi-sheet: "#F7F0E0"
+  washi-sheet-2: "#E8DBC0"
+  washi-sheet-3: "#D8C6A3"
   ink: "#22180F"
   ink-2: "#47372A"
   ink-3: "#66523D"
-  accent: "#A3302A"
-  accent-text: "#92271F"
-  accent-ink: "#FBF3E4"
-  kaki: "#7A4220"
-  noren: "#5E331C"
-  noren-2: "#4B2814"
-  rsv: "#F4EAD6"
-  ai: "#2A3E63"
-  matcha: "#4F6B2F"
-  matcha-text: "#3F5726"
-  sakura: "#C98C7E"
-  gold: "#B47718"
-  warn: "#7E5409"
-  lamp: "#E59A2E"
-  sea: "#3D6A64"
-  dye-defi: "#3F5726"
-  dye-fait: "#6E5A44"
-  beam-light: "#B8895A"
-  beam-mid: "#7A5230"
-  beam-dark: "#5A3A20"
+  garance: "#A3302A"
+  garance-text: "#92271F"
+  garance-ink: "#FBF3E4"
+  kakishibu: "#5E331C"
+  kakishibu-deep: "#4B2814"
+  kaki-rim: "#7A4220"
+  reserve: "#F4EAD6"
+  indigo-ai: "#2A3E63"
+  mousse: "#4F6B2F"
+  mousse-text: "#3F5726"
+  mousse-pale: "#DCE3C8"
+  lanterne: "#E59A2E"
+  ambre-warning: "#7E5409"
+  bois-clair: "#B8895A"
+  bois-moyen: "#7A5230"
+  bois-sombre: "#5A3A20"
+  plaque: "#D2B48A"
+  plaque-bord: "#8A6440"
+  pierre: "#D9CCB0"
+  pierre-bord: "#A8977A"
   bg-nuit: "#15100C"
-  paper-nuit: "#201811"
-  paper-2-nuit: "#2A2018"
-  paper-3-nuit: "#3A2C1F"
+  sheet-nuit: "#201811"
+  sheet-2-nuit: "#2A2018"
   ink-nuit: "#F2E5CB"
   ink-2-nuit: "#DCCBA9"
   ink-3-nuit: "#B9A684"
-  accent-nuit: "#F0705F"
-  accent-text-nuit: "#F28B78"
-  accent-ink-nuit: "#1A0E0A"
-  kaki-nuit: "#D28A52"
-  noren-nuit: "#1B2640"
-  noren-2-nuit: "#141C31"
-  rsv-nuit: "#F3E2C0"
-  ai-nuit: "#9DB2DA"
-  matcha-nuit: "#9EBB72"
-  matcha-text-nuit: "#B3CC8B"
-  sakura-nuit: "#E3A497"
-  gold-nuit: "#F2B04F"
-  lamp-nuit: "#F6B451"
-  sea-nuit: "#89BDB2"
-  dye-lecon-nuit: "#7E2620"
-  dye-defi-nuit: "#2F421D"
-  dye-fait-nuit: "#3A2E22"
+  garance-nuit: "#F0705F"
+  garance-text-nuit: "#F28B78"
+  garance-ink-nuit: "#1A0E0A"
+  indigo-noren-nuit: "#1B2640"
+  indigo-noren-deep-nuit: "#141C31"
+  reserve-nuit: "#F3E2C0"
+  garance-pan-nuit: "#7E2620"
+  mousse-nuit: "#2F421D"
+  mousse-text-nuit: "#B3CC8B"
+  lanterne-nuit: "#F6B451"
+  bois-clair-nuit: "#5C4128"
+  bois-moyen-nuit: "#3A2817"
+  bois-sombre-nuit: "#26190D"
+  plaque-nuit: "#3A2817"
 typography:
-  monumental-kanji:
-    fontFamily: "Dela Gothic One, Shippori Mincho B1, serif"
-    fontSize: "clamp(48px, 6.6vw, 92px)"
-    fontWeight: 400
-    lineHeight: 0.92
+  tete-noren-kanji:
+    fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "clamp(64px, 10vw, 128px)"
+    fontWeight: 800
+    lineHeight: 0.95
     letterSpacing: "-0.02em"
-  monumental-latin:
-    fontFamily: "Anton, Arial Narrow, sans-serif"
-    fontSize: "clamp(18px, 1.9vw, 26px)"
-    fontWeight: 400
+  tete-noren-latin:
+    fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
+    fontSize: "clamp(12px, 1.2vw, 14px)"
+    fontWeight: 700
     lineHeight: 1
-    letterSpacing: "0.14em"
-  duration:
-    fontFamily: "Anton, Arial Narrow, sans-serif"
-    fontSize: "1.75em"
-    fontWeight: 400
-    lineHeight: 1
-    letterSpacing: "0.01em"
+    letterSpacing: "0.42em"
   headline:
     fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
-    fontSize: "clamp(30px, 4.4vw, 50px)"
+    fontSize: "clamp(32px, 4.6vw, 54px)"
     fontWeight: 800
-    lineHeight: 1.12
-    letterSpacing: "0"
+    lineHeight: 1.1
+    letterSpacing: "0.01em"
   title:
     fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
-    fontSize: "clamp(19px, 2.1vw, 24px)"
+    fontSize: "clamp(20px, 2.1vw, 25px)"
     fontWeight: 800
     lineHeight: 1.3
   subtitle:
     fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
-    fontSize: "17px"
+    fontSize: "18px"
     fontWeight: 700
+    lineHeight: 1.4
+  daiji:
+    fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "26px"
+    fontWeight: 800
+    lineHeight: 1
+  kanji-card:
+    fontFamily: "Shippori Mincho B1, Hiragino Mincho ProN, Yu Mincho, serif"
+    fontSize: "64px"
+    fontWeight: 800
+    lineHeight: 1.1
   body:
     fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
     fontSize: "16.5px"
     fontWeight: 400
     lineHeight: 1.7
+  body-ja:
+    fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
+    fontSize: "18px"
+    fontWeight: 400
+    lineHeight: 1.9
   meta:
     fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 700
     lineHeight: 1.4
-    letterSpacing: "0"
+  nav:
+    fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "0.02em"
   label:
     fontFamily: "Zen Kaku Gothic New, Hiragino Sans, Yu Gothic, system-ui, sans-serif"
     fontSize: "11.5px"
     fontWeight: 700
+    lineHeight: 1.3
 rounded:
   tissu: "2px"
   pli: "3px"
@@ -109,259 +121,267 @@ rounded:
   r: "6px"
   rond: "50%"
 spacing:
+  hair: "2px"
   xs: "6px"
   sm: "10px"
   md: "14px"
   lg: "22px"
   xl: "26px"
   section: "44px"
+  page: "72px"
   wrap: "1180px"
+  reading-ja: "880px"
+  measure-fr: "68ch"
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
+    backgroundColor: "{colors.garance}"
+    textColor: "{colors.garance-ink}"
     rounded: "{rounded.pli}"
-    padding: "10px 20px"
-  button-primary-big:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.accent-ink}"
-    rounded: "{rounded.pli}"
-    padding: "13px 26px"
+    padding: "0 22px"
+    height: "44px"
   button-secondary:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     rounded: "{rounded.pli}"
-    padding: "10px 20px"
+    padding: "0 22px"
+    height: "44px"
   button-secondary-hover:
     backgroundColor: "{colors.ink}"
-    textColor: "{colors.bg}"
+    textColor: "{colors.washi-bg}"
   button-tool:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     rounded: "{rounded.rond}"
-    size: "38px"
-  button-focus:
-    backgroundColor: "{colors.noren}"
-    textColor: "{colors.rsv}"
-    rounded: "{rounded.pli}"
-    padding: "8px 16px"
-  noren-head:
-    backgroundColor: "{colors.noren}"
-    textColor: "{colors.rsv}"
-    typography: "{typography.monumental-kanji}"
-    padding: "18px 190px 18px 26px"
-  noren-pane:
-    backgroundColor: "{colors.noren}"
-    textColor: "{colors.rsv}"
-    rounded: "{rounded.pli}"
-    padding: "22px 22px 22px"
-  noren-pane-lecon:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.rsv}"
-  noren-pane-defi:
-    backgroundColor: "{colors.dye-defi}"
-    textColor: "{colors.rsv}"
-  noren-pane-fait:
-    backgroundColor: "{colors.dye-fait}"
-    textColor: "{colors.rsv}"
-  pane-go:
-    backgroundColor: "{colors.rsv}"
+    size: "44px"
+  plaque-niveau:
+    backgroundColor: "{colors.plaque}"
     textColor: "{colors.ink}"
+    typography: "{typography.subtitle}"
     rounded: "{rounded.tissu}"
-    padding: "11px 14px"
-  timer:
-    backgroundColor: "{colors.lamp}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.tissu}"
-    padding: "8px 14px"
-  card:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.r}"
-    padding: "22px 24px"
-  tag-n3:
-    backgroundColor: "rgba(42, 62, 99, .1)"
-    textColor: "{colors.ai}"
-    typography: "{typography.label}"
-    rounded: "{rounded.tissu}"
-    padding: "2px 8px"
-  tab-current:
-    backgroundColor: "{colors.noren}"
-    textColor: "{colors.rsv}"
-    padding: "8px 14px 11px"
-  kamon-own:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.rsv}"
+    padding: "0 14px"
+    height: "44px"
+  poutre:
+    backgroundColor: "{colors.kakishibu}"
+    textColor: "{colors.reserve}"
+    height: "64px"
+  onglet-courant:
+    backgroundColor: "{colors.garance}"
+    textColor: "{colors.reserve}"
+    typography: "{typography.nav}"
     rounded: "{rounded.pli}"
-    padding: "12px 8px"
-  field:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    height: "64px"
+  tete-noren:
+    backgroundColor: "{colors.kakishibu}"
+    textColor: "{colors.reserve}"
+    typography: "{typography.tete-noren-kanji}"
     rounded: "{rounded.pli}"
-    padding: "5px 8px"
+    padding: "44px 48px 104px"
+  etape-numero:
+    backgroundColor: "{colors.kakishibu}"
+    textColor: "{colors.reserve}"
+    typography: "{typography.daiji}"
+    rounded: "{rounded.pli}"
+    size: "46px"
+  feuille-washi:
+    backgroundColor: "{colors.washi-sheet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "26px 34px"
+  note:
+    backgroundColor: "{colors.washi-sheet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "10px 14px"
+  champ:
+    backgroundColor: "{colors.washi-sheet}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.sm}"
+    padding: "0 10px"
+    height: "44px"
+  pierre-lecon:
+    backgroundColor: "{colors.pierre}"
+    rounded: "{rounded.rond}"
+    size: "26px"
+  rainure-progression:
+    backgroundColor: "{colors.washi-sheet-2}"
+    rounded: "{rounded.rond}"
+    height: "10px"
 ---
 
 # Design System: KOTONOHA · 言の葉
 
+Ce document décrit le système **tel que livré dans KOTONOHA 2.0** (`v2/index.html`). Il prolonge le monde de la V1, « Le noren teint au pochoir », sans le remplacer : la teinture, la réserve, le grain et la règle des deux heures restent. Ce qui change est dit dans la section « Différences V1 / V2 » en fin de fichier.
+
 ## Overview
 
-**Creative North Star: "Le noren teint au pochoir"**
+**Creative North Star: "Le noren teint au pochoir, sous le toit d'une maison de campagne"**
 
-KOTONOHA est un vieil izakaya de campagne vu à travers sa teinture : des aplats teints au katazome (kakishibu brun, rouge garance, vert mousse, indigo la nuit) d'où ressortent des filets et motifs **réservés en blanc**, comme les ponts d'un pochoir. Le tissu porte la structure (tête de noren, pans de séance, onglet courant, toasts), le papier écru porte la lecture. Les surfaces de lecture restent unies ; le décor vit sur les bandes, jamais sous le texte.
+On entre dans un kominka pour étudier. La charpente est de bois et de tissu teint : une poutre en kakishibu porte la marque et les onglets, un pan de noren pend sous la poutre à l'onglet courant, l'accueil est une enseigne de noren. La lecture, elle, se fait sur du washi uni, feuilles à bord net et à ombre basse. Le décor vit sur le bois et le tissu ; il n'y en a jamais sous un texte de lecture.
 
-Le même lieu existe à deux heures. Le jour : coton écru, bois clair, mousse, kakishibu. La nuit (19 h à 7 h par défaut, ou forcée par la lanterne de l'en-tête) : bois sombre, toile indigo-noir, lanternes ambrées, rouge profond. Tous les jetons ont leur équivalent de nuit ; aucun composant ne code une seule ambiance.
+Le même lieu existe à deux heures. Le jour : washi fibreux, bois clair, kakishibu brun, mousse, garance pour l'action. La nuit (forcée par la lanterne de la marque, ou selon l'heure) : bois sombre à veines verticales, noren indigo, lanterne ambrée, garance éclaircie. Chaque jeton a sa valeur de nuit ; aucun composant ne code une seule ambiance.
 
-La typographie fait l'interface : un kanji monumental en Dela Gothic One, une ligne latine en Anton et des durées en Anton donnent la hiérarchie sans icônes ni cartes de statistiques. Le mouvement est celui d'un tissu pendu : les pans se déroulent, ondulent au survol, l'étape en cours descend d'un cran ; tout s'arrête sous `prefers-reduced-motion`.
+La hiérarchie vient de la mincho (Shippori Mincho B1) pour les titres, les kanji et les chiffres de cérémonie, et du gothique (Zen Kaku Gothic New) pour le corps et l'interface. Pas d'icônes décoratives : les glyphes sont des kanji de texte, les formes sont dessinées en CSS ou en SVG. Mobile et ordinateur sont deux dispositions du même objet.
 
 **Key Characteristics:**
-- Aplats teints avec bande de réserve blanche (feuilles de « kotonoha » et crosses de fougère) sur les tissus.
-- Deux ambiances complètes, jour et nuit, contrastes WCAG AA vérifiés sur chaque fond.
-- Coins nets de tissu et de bois : rayons de 2 à 6 px.
-- Grain de cloth (bruit fractal) sur les teintures, grain de bois sur le fond.
-- Monumental réservé aux grandes tailles ; mincho pour les titres et petits kanji ; gothique pour le corps.
+- Poutre kakishibu (indigo la nuit) à bord inférieur en bois veiné, portant marque, onglets et état de synchronisation.
+- Onglet courant = pan de noren garance qui se déroule sous la poutre (scaleY), coupé sous mouvement réduit.
+- Accueil en « tête de noren » : 言の葉 monumental, KOTONOHA espacé, date, lisière de réserve, deux fentes, perche de bois.
+- Feuilles de washi unies, sans barre ni filet décoratif sous le titre ; plaques de bois (nafuda) pour les niveaux ; pierres de gué (tobi-ishi) pour les leçons.
+- Une seule lumière : la lanterne ambrée, réservée à ce qui est allumé (marque la nuit).
+- Deux polices auto-hébergées seulement ; coins nets de 2 à 6 px.
 
 ## Colors
 
-Une palette de teinturier : quatre teintures saturées et profondes sur un coton écru, plus une lumière de lanterne ambrée.
+Une palette de teinturier et de charpentier : un kakishibu profond, un rouge garance pour agir, de la mousse pour ce qui est acquis, sur un washi chaud.
 
 ### Primary
-- **Rouge garance** (accent / accent-nuit) : bouton principal, pan « Leçon », trait de l'onglet secondaire courant, kamon obtenu, barre de progression par défaut. Le texte rouge utilise toujours `accent-text`, plus sombre le jour et plus clair la nuit, pour tenir l'AA.
-- **Kakishibu** (noren, noren-2 ; kaki) : la teinture du lieu. Tête de noren, pan « Réviser », onglet courant, bouton Focus, toasts, barre d'onglets mobile ; `kaki` pour la lisière de la poutre d'en-tête. La nuit, le noren devient **indigo** (noren-nuit).
+- **Rouge garance** (garance ; garance-nuit) : action (bouton principal, case cochée, interrupteur, carte « Aujourd'hui »), pan de l'onglet courant (`--garance-pan`, #7E2620 la nuit : le pan change de teinture, il ne s'éclaircit pas), curseur de saisie. Le texte rouge (liens, erreurs) passe par `garance-text`.
+- **Kakishibu** (kakishibu, kakishibu-deep ; la nuit **indigo noren**) : la teinture du lieu. Poutre d'en-tête, tête de noren, carrés numérotés des étapes, barre d'onglets mobile (kakishibu-deep). Valeurs de nuit : indigo-noren-nuit, indigo-noren-deep-nuit.
 
 ### Secondary
-- **Vert mousse** (matcha, matcha-text, dye-defi) : pan « Défi et pratique », niveau N4, état « fait », jardin.
-- **Indigo ai** (ai) : niveau N3, plans, jour courant du journal, contrôles de carte.
+- **Vert mousse** (mousse, mousse-text, mousse-pale) : remplissage des rainures de progression (`--color-success`), mousse des pierres de gué, état « terminée ». Texte en mousse-text ; la nuit mousse-text-nuit.
+- **Bois** (bois-clair, bois-moyen, bois-sombre ; nuit plus sombres) : dégradé de la poutre et de la perche, filet du pied de page (3 px bois-moyen), barre d'onglets mobile, barre de défilement.
 
 ### Tertiary
-- **Lumière de lanterne** (lamp) : anneau de focus (3 px), lanterne allumée par étape faite, étiquette d'état de l'étape en cours, minuteur, ligne latine monumentale, curseur « maintenant » de la frise. Jamais en texte sur papier clair.
-- **Or, sakura, mer** (gold, warn, sakura, sea) : états du journal et étiquettes de nature des fiches de kamon (fait, tradition, légende, interprétation) ; usage local, en fond adouci `*-soft`.
+- **Lanterne** (lanterne, lanterne-nuit) : seule lumière. Corps de la lanterne de la marque la nuit (avec halo), glyphe kanji de l'onglet courant. Jamais en texte sur washi.
+- **Indigo ai** (indigo-ai ; `--color-info`) : étiquettes, informations, trait n°2 des tracés. **Ambre foncé** (ambre-warning) : avertissements.
 
 ### Neutral
-- **Coton écru** (bg, paper, paper-2, paper-3) : fond de page avec grain de bois, surfaces de lecture, fonds secondaires, pistes de barres.
-- **Encre de suie** (ink, ink-2, ink-3) : texte, texte secondaire, métadonnées. Filets en `rgba` de l'encre à 16 % et 32 % (`--line`, `--line-2`).
-- **Réserve** (rsv, rsv-2 à 78 %) : tout ce qui est écrit ou dessiné sur une teinture ; c'est le blanc du pochoir, jamais un blanc pur.
-- **Bois de la perche** (beam-light, beam-mid, beam-dark ; nuit `#5C4128`, `#3A2817`, `#26190D`) : dégradé de la poutre qui porte les pans.
+- **Washi** (washi-bg, washi-sheet, washi-sheet-2, washi-sheet-3) : fond de page (texture de fibres `--washi`, jour seulement), feuilles de lecture, fonds secondaires. La nuit : bois sombre (bg-nuit, sheet-nuit, sheet-2-nuit).
+- **Encre de suie** (ink, ink-2, ink-3 ; nuit lin) : texte, texte secondaire, métadonnées. Filets : `rgba(34,24,15,.14)` (`--filet-encre`), `.16` et `.32` (`--color-border`, `--color-border-strong`) ; la nuit, lin à .12 à .28.
+- **Réserve** (reserve, reserve-nuit, et sa variante à 78 %) : tout ce qui est écrit sur une teinture, jamais du blanc pur.
+- **Plaque et pierre** (plaque, plaque-bord, pierre, pierre-bord) : bois de nafuda et pierres de gué, avec leurs bords.
 
 ### Named Rules
-**La règle de la réserve.** Sur une teinture, le texte et les motifs sont en `rsv`/`rsv-2`, jamais en blanc pur ni en couleur ; seules la lanterne (`lamp`) et ses dérivés font exception.
+**La règle de la réserve.** Sur une teinture ou sur le bois, le texte est en `reserve` / `reserve-2`, jamais en blanc pur. La lanterne et son halo sont l'unique exception.
 
-**La règle des deux heures.** Toute nouvelle couleur se déclare deux fois, dans `:root` et dans `:root[data-theme="nuit"]` ; une teinte de pan change de teinture la nuit (rouge garance vers `#7E2620`, mousse vers `#2F421D`), elle ne s'éclaircit pas.
+**La règle des deux heures.** Toute couleur se déclare deux fois, dans `:root` et dans `:root[data-theme="nuit"]` ; une teinte de pan change de teinture la nuit, elle ne s'éclaircit pas.
 
-**La règle du texte rouge.** Le rouge en texte passe par `accent-text`, jamais par `accent`.
+**La règle du texte rouge.** Le rouge en texte passe par `garance-text` ; `garance` reste pour les fonds d'action.
+
+**La règle de ce qui est allumé.** Un halo ne marque que ce qui est allumé : la lanterne de la marque la nuit. Rien d'éteint ni de décoratif ne rayonne.
 
 ## Typography
 
-**Monumental kanji :** Dela Gothic One (repli Shippori Mincho B1)
-**Monumental latin et durées :** Anton (repli Arial Narrow)
-**Titres :** Shippori Mincho B1 (repli Hiragino Mincho ProN, Yu Mincho)
-**Corps :** Zen Kaku Gothic New (repli Hiragino Sans, Yu Gothic, system-ui)
+**Titres, kanji, chiffres de cérémonie :** Shippori Mincho B1 (700 et 800), repli Hiragino Mincho ProN, Yu Mincho, serif
+**Corps et interface :** Zen Kaku Gothic New (400 et 700), repli Hiragino Sans, Yu Gothic, system-ui
+**Auto-hébergement :** ces deux familles seulement, en tranches Unicode WOFF2 (`v2/polices/polices.css`, licence OFL).
 
-**Character :** une enseigne peinte (Dela, Anton) au-dessus d'un registre manuscrit soigné (mincho) et d'un corps gothique net, lisible sur de longues séances.
+**Character :** une écriture de maison, mincho gravée pour ce qui nomme, gothique net pour ce qui se lit longtemps. La monumentalité vient de la taille et du poids 800, pas d'une police d'enseigne.
 
 ### Hierarchy
-- **Monumental kanji** (Dela 400, clamp(48px, 6.6vw, 92px), 0.92, -0.02em ; 38 px au plus petit) : titre de séance dans la tête de noren, grand caractère d'onglet en filigrane (clamp(160px, 24vw, 340px), opacité 0.055, 0.07 la nuit, masqué sous 760 px).
-- **Monumental latin** (Anton 400, clamp(18px, 1.9vw, 26px), 0.14em, capitales, couleur lanterne) : sous-titre latin de la séance.
-- **Durées** (Anton 400, 1.75em dans les titres de pan ; 17 px pour le total de frise ; numéros d'étape 30 px) : toute durée en minutes, chiffres tabulaires.
-- **Headline** (Shippori 800, clamp(30px, 4.4vw, 50px), 1.12) : h1 de page, sans capitales ni filet décoratif.
-- **Title** (Shippori 800, clamp(19px, 2.1vw, 24px), 1.3) : h2 ; dans les pans, clamp(21px, 2.2vw, 27px) en réserve.
-- **Subtitle** (Shippori 700, 17 px) : h3.
-- **Body** (Zen Kaku 400, 16.5 px, 1.7) : texte courant ; phrases d'accueil limitées à 60ch. Petit texte 13.5 px.
-- **Meta** (Zen Kaku 700, 13 px, 1.4, ink-3, casse de phrase) : ligne de métadonnées `xmeta`.
-- **Label** (Zen Kaku 700, 11.5 à 12.5 px) : tags de niveau ; les étiquettes d'état sur tissu passent en capitales espacées (0.04 à 0.08em).
+- **Tête de noren, kanji** (mincho 800, clamp(64px, 10vw, 128px), 0.95, -0.02em ; 58 à 84 px sur mobile) : 言の葉 sur la tête de noren, en réserve.
+- **Tête de noren, latin** (gothique 700, clamp(12px, 1.2vw, 14px), 0.42em) : KOTONOHA espacé, partie du mot-marque. La marque d'en-tête a la même logique (mincho 800 21 px, latin 11.5 px à 0.3em).
+- **Headline** (mincho 800, clamp(32px, 4.6vw, 54px), 1.1) : h1 de page, sans filet ni surtitre.
+- **Title** (mincho 800, clamp(20px, 2.1vw, 25px), 1.3) : h2.
+- **Subtitle** (mincho 700, 18 px, 1.4) : h3 ; titres d'étape en 19 px.
+- **Daiji** (mincho 800, 26 px ; 22 px sur mobile) : 壱 弐 参 dans les carrés d'étape.
+- **Body** (gothique 400, 16.5 px, 1.7) : texte courant, limité à 68ch ; chapeau 17.5 px.
+- **Body ja** (gothique 400, 18 px, 1.9 ; 2.1 avec furigana) : exemples, lectures, dialogues ; mesure 38em.
+- **Meta** (gothique 700, 13 px, 1.4, casse de phrase) : métadonnées, états, en-têtes de progression.
+- **Onglets** (gothique 700, 14 px, 0.02em ; 10,5 px sous 720 px) précédés d'un kanji mincho 800 de 15 px (19 px sur mobile).
+- **Label** (gothique 700, 11,5 px) : étiquettes non essentielles seulement ; l'étiquette porteuse d'information est à 13 px.
 
 ### Named Rules
-**La règle du monumental.** Dela Gothic One ne sert qu'au-delà de ~38 px. Les petits kanji (onglets, marque, emblèmes de pan, sceau de reprise, 済) sont en Shippori Mincho 800.
+**La règle des deux familles.** Aucune troisième police : mincho pour nommer, gothique pour lire. Les petits kanji (onglets, carrés d'étape, carte de kanji) sont en mincho 800.
 
-**La règle des durées.** Une durée s'écrit en Anton, alignée à droite, et les durées d'une séance totalisent exactement la séance.
+**La règle du glyphe de texte.** Les glyphes d'interface sont des kanji posés en CSS (`content: attr(data-k) / ""`, texte alternatif vide) ; pas de police d'icônes.
 
 ## Layout
 
-Colonne centrale de 1180 px (`.wrap`). L'en-tête est collant, sur le fond, posé sur une poutre de 5 px (dégradé kaki vers noren-2). Sous l'en-tête : la bande de sous-rubriques, puis le contenu. La page Aujourd'hui empile la tête de noren, la perche, trois pans en grille 3 colonnes (gouttière 10 px), la frise horaire (barre de 14 px puis liste en colonnes de 240 px minimum, 34 px d'écart), la lisière du jardin (150 px, 96 px sur mobile), puis « après la séance » (44 px au-dessus, grille 1fr/2fr).
+Colonne centrale de 1180 px (`--wrap`), rythme 2, 6, 10, 14, 22, 26, 44, 72 px. L'en-tête est une poutre de 64 px de haut (56 px sur mobile), son bord inférieur est une latte de bois de 8 px qui déborde de l'en-tête. L'accueil empile la tête de noren (perche débordant de 10 px, rembourrage bas de 104 px pour que les fentes partagent le tissu en trois pans), puis une grille 7fr / 5fr dès 960 px : « Aujourd'hui » à gauche, acquis et activités à droite. Le texte courant est borné à 68ch.
 
-Rythme observé : 6, 10, 14, 18, 22, 26, 44 px. Cartes à 22 × 24 px de rembourrage, pans à 22 px.
+Le parcours passe à deux colonnes dès 1080 px : sentier des leçons (720 px) à gauche, bilan et examen à droite (le dernier collant). Les écrans d'étude (leçon, révision, réglages, examen, positionnement, erreurs, compte, Anki, kana) tiennent dans une colonne de lecture de 880 px. La liste des groupes de kana passe en deux colonnes dès 1080 px, avec lecture colonne par colonne.
 
-Points de rupture : 1080 px (onglets resserrés, kanji d'onglet masqué), 960 px (pans en une colonne, l'étape en cours ne descend plus), 760 px (onglets en barre fixe en bas, 6 colonnes, filigrane masqué), 560 px (tête de noren compacte, phrase d'accueil masquée, sous-rubriques défilantes), 400 px.
+Mobile (jusqu'à 720 px) : poutre compacte en haut ; les six onglets deviennent une barre de bois fixe en bas (6 colonnes égales, 58 px, kakishibu-deep, lisière de 3 px en bois-moyen), qui respecte les zones sûres (`viewport-fit=cover`, `env(safe-area-inset-*)`) ; le corps réserve 61 px + zone sûre ; la tête de noren occupe toute la largeur, sans arrondi. Sous 480 px, les pierres de gué passent en grille deux colonnes (26 px, texte). Cibles tactiles de 44 px, 24 px minimum (WCAG 2.5.8).
 
 ## Elevation & Depth
 
-Hybride : le papier repose sur des ombres douces et basses ; le tissu pend avec une ombre portée plus longue et plus chaude. Pas de flou de verre dans l'en-tête ; la profondeur vient de la superposition poutre, tissu, papier, et des trois couches du jardin en parallaxe.
+Hybride, avec des plans de matière : le bois et le tissu pendent avec des ombres longues, chaudes et sobres, le washi repose avec une ombre basse. Pas de flou de verre ; la profondeur vient de la superposition poutre, tissu, washi.
 
 ### Shadow Vocabulary
-- **Papier** (`0 1px 0 rgba(34,24,15,.07), 0 12px 24px -16px rgba(60,35,15,.45)` ; nuit `0 1px 0 rgba(0,0,0,.35), 0 14px 30px -16px rgba(0,0,0,.75)`) : cartes, lectures, unités, bouton Focus.
-- **Papier soulevé** (`0 2px 0 rgba(34,24,15,.07), 0 22px 36px -18px rgba(60,35,15,.55)` ; nuit `0 2px 0 rgba(0,0,0,.35), 0 24px 44px -18px rgba(0,0,0,.85)`) : survol des stations et kamon, cartes retournées, toasts.
-- **Tissu pendu** (`0 16px 26px -18px rgba(30,15,5,.8)`, étape en cours `0 26px 36px -18px rgba(30,15,5,.85)`) : pans et tête de noren.
-- **Poutre** (`0 6px 10px -6px rgba(40,20,5,.7)`) : la perche de bois.
-- **Ourlet** (`inset 0 -3px 0 rgba(0,0,0,.18)`) : bas du pan d'onglet courant.
-- **Halo de lanterne** (`drop-shadow(0 0 8px var(--lamp))`) : lanternes allumées et lanterne du jardin, la nuit ; route active de la carte (`drop-shadow(0 0 6px rgba(242,196,106,.9))`).
+- **Washi** (`0 1px 0 rgba(34,24,15,.07), 0 12px 24px -16px rgba(60,35,15,.45)` ; nuit `0 1px 0 rgba(0,0,0,.25), 0 12px 24px -16px rgba(0,0,0,.7)`) : feuilles, cartes, panneaux.
+- **Soulevé** (`0 2px 0 rgba(34,24,15,.07), 0 22px 36px -18px rgba(60,35,15,.55)`) : toasts, panneau de synchronisation.
+- **Tissu** (`0 16px 26px -18px rgba(30,15,5,.8)` ; nuit `.9`) : tête de noren, pan de l'onglet courant, carrés d'étape.
+- **Poutre** (`0 6px 10px -6px rgba(40,20,5,.7)`) : poutre d'en-tête, perche de la tête de noren, latte.
+- **Ourlet** (`inset 0 -3px 0 rgba(0,0,0,.18)`) : bas du pan d'onglet.
+- **Rainure** (`inset 0 1px 2px rgba(40,20,5,.35), 0 1px 0 rgba(255,255,255,.35)`) : creux des barres de progression, noir profond la nuit.
+- **Halo de lanterne** (`drop-shadow(0 0 7px rgba(246,180,81,.75))`, pulsation 3,2 s) : la lanterne de la marque, la nuit seulement.
 
 ### Named Rules
-**La règle de ce qui est allumé.** Un halo ne marque que ce qui est allumé : lanternes et lanterne de pierre la nuit, route active et lieux ouverts sur la carte. Rien d'éteint ni de purement décoratif ne rayonne.
+**La règle de la matière.** Le bois et le tissu portent le grain et les veines (`--veine`, `--grain`) ; le washi de lecture est uni. Un grain ou une texture sous un texte de lecture est une faute.
 
 ## Shapes
 
-Le tissu et le bois ont des coins nets. Rayons de 2 px (tissu fin, étiquettes, bouton de pan, minuteur), 3 px (boutons, champs, ourlet des pans, kamon), 4 px (unités, options), 6 px (cartes, panneaux, carte du Japon, salle de détente, Focus). Le cercle est réservé aux outils ronds de l'en-tête (38 px), au point de lanterne de l'onglet courant et du curseur de frise, aux compteurs en pastille. Les pans ont le haut droit (ils pendent) et seulement le bas adouci (0 0 3px 3px). Puces en losange (6 px tourné à 45°) dans les pans. La perche est un cylindre (rayon 7 px sur 14 px de haut).
+Coins nets, matière taillée. Rayons : 2 px (plaques, pierres plates, étiquettes, bandes), 3 px (boutons, carrés d'étape, bas des pans, champs de tissu), 4 px (feuilles de washi, notes, champs, cases), 6 px (cartes héritées, tracés, panneaux flottants). Le cercle est réservé aux outils ronds (zone de 44 px, cercle de 38 px), pastilles de statut, cases radio et curseur d'interrupteur. Les pans pendent : haut droit, bas adouci (`0 0 3px 3px`). La perche est un cylindre (rayon 7 px sur 14 px de haut). La pierre de gué est un galet irrégulier (`46% 54% 50% 50% / 55% 48% 52% 45%`, 26 px) avec de la mousse en bas ; les niveaux sont des plaques rectangulaires de bois à bord 1 px et liseré intérieur clair. Les rainures de progression sont arrondies à 5 px (10 px de haut). Les marqueurs de liste sont des chevrons dessinés en bordure (rotation de 45°).
 
 ## Components
 
-### Tête de noren
-Bande teinte tendue en haut de la séance, sans rayon : grille titre monumental / colonne de métadonnées, motif de réserve en bas (bande de 14 px, motif 28 px), renard d'origine assis à droite (132 px, 100 px, 76 px). Contient la date, la ligne de séance, la phrase d'accueil en mincho 700 16.5 px, le minuteur (fond lanterne) et la reprise (sceau mincho sur carré de réserve, 30 px).
+### Poutre et onglets
+Latte de bois veiné sous une bande kakishibu (grain) de 64 px ; marque à gauche (lanterne SVG chōchin de 22 × 30 px : rouge garance le jour, ambre allumé avec halo la nuit ; 言の葉 mincho 800 21 px ; KOTONOHA 11,5 px à 0.3em), onglets au centre, état de synchronisation à droite. Onglet : texte gothique 700 14 px en réserve à 78 %, kanji de repère en mincho (`data-k`, opacité .55, 1 et lanterne quand courant). **Onglet courant** : pan de noren garance (`--garance-pan`, grain, ombre de tissu, ourlet) qui pend de 8 px sous le haut jusqu'à 16 px sous la poutre et se déroule en 0,5 s (`scaleY` .15 à 1, origine haut). Sous mouvement réduit (appareil ou réglage), le pan apparaît figé. Sous 720 px : barre fixe en bas sur kakishibu-deep, le pan couvre la case, glyphe de 19 px au-dessus du libellé.
 
-### Perche et pans de noren
-Une poutre de bois (14 px) porte trois pans teints : Réviser (kakishibu, indigo la nuit), Leçon (garance), Défi et pratique (mousse). Chaque pan : bande de réserve en haut (16 px, motif 32 px), emblème d'origine dans un cadre de réserve (58 × 66 px, bord 2 px rsv-2, rayon 2 px), numéro et durée en Anton, puces en losange, chaîne d'activités en filets pointillés de réserve, barre de progression de 6 px (piste noire à 28 %, remplissage lanterne), bouton de réserve qui glisse de 3 px vers la droite au survol.
-- **États :** étape en cours descendue de 10 px, ombre allongée, étiquette d'état sur fond lanterne ; étape faite reteinte en brun éteint (dye-fait), activités faites barrées avec 済 en lanterne.
-- **Mouvement :** déroulé à l'entrée (scaleY depuis 0.2, 0.9 s, décalé de 80 ms), ondulation au survol (skewX -1.6° puis 1°, 1.6 s).
+### Tête de noren (accueil)
+Bande kakishibu (grain), coin bas 3 px, perche de bois veinée au-dessus qui déborde. Contient 言の葉 (h1) et KOTONOHA espacé à gauche sur deux rangées, la date (gothique 700 14 px, majuscule initiale) et le chapeau (limité à 46ch, réserve à 78 %). En bas : lisière de réserve (feuilles de « kotonoha » en réserve, motif de 34 × 14 px, répétée), puis **deux fentes** (5 px de large, 88 px de haut, 80 sur mobile, à 33,33 % et 66,66 %) qui laissent voir le fond de page et séparent le tissu en trois pans. Les fentes sont décoratives (`aria-hidden`).
 
-### Lanternes d'étape
-Une lanterne SVG de 18 px pend au-dessus de chaque pan ; elle s'allume (corps lanterne) quand l'étape est finie. La nuit, corps éteint brun sombre, allumée avec halo et lueur lente (3 s).
+### Étapes « Aujourd'hui »
+Feuille de washi à filet haut garance de 4 px ; liste ordonnée d'étapes séparées par des filets pointillés. Chaque étape est précédée d'un carré kakishibu de 46 px (40 px sur mobile) portant un chiffre daiji (壱 弐 参, style de compteur `daiji` défini en CSS, repli `cjk-decimal`) en mincho 800, réserve sur teinture, ombre de tissu. Titre d'étape en mincho 700 19 px, casse de phrase. L'action principale de l'accueil est un bouton garance ; les autres passent en secondaire.
 
-### Onglets (noren d'onglet)
-Six onglets en texte gothique 700 14 px, ink-2, précédés d'un petit kanji mincho en rouge texte. L'onglet courant reçoit un pan de noren teint qui se déroule depuis la poutre (scaleY, 0.45 s), texte en réserve, point de lanterne de 5 px en bas. Sous 760 px : barre fixe en bas, teinte noren-2, lisière kaki de 3 px, onglet courant en garance.
-
-### Bande de sous-rubriques
-Liens gothique 700 14 px sur un filet `line-2` ; la rubrique courante passe en encre avec un trait garance de 3 px posé sur le filet. Défilement horizontal sans barre sous 560 px.
-
-### Ligne de métadonnées (xmeta)
-Ligne factuelle au-dessus d'un h1 (activité, niveau, unité, registre, séparés par « · ») en meta ink-3, casse de phrase, sans espacement de lettres. Elle porte des données, jamais un slogan ni un surtitre inventé.
+### Feuilles de washi (cartes, sections, modules)
+Fond `washi-sheet`, bord 1 px `--filet-encre`, rayon 4 px, ombre washi, rembourrage 26 × 34 px (22 × 14 px sur mobile). Aucune barre ni filet de couleur sous le titre ; la hiérarchie est celle de la mincho seule. Les encadrés « limites » sont des `details` avec chevron dessiné en CSS.
 
 ### Boutons
-- **Principal :** garance, rayon 3 px, 700, ombre teintée `0 10px 18px -12px` de l'accent ; survol +8 % de luminosité et -1 px ; appui +1 px et 0.985.
-- **Secondaire :** transparent, bord encre 1.5 px ; survol en encre pleine.
-- **Outils ronds :** 38 px, bord `line-2` 1.5 px ; survol en encre pleine. La lanterne d'en-tête bascule jour et nuit.
-- **Focus :** tissu noren avec grain, réserve, rayon 3 px ; actif en garance.
+- **Principal :** garance avec grain, texte garance-ink, rayon 3 px, 44 px de haut, gothique 700 14,5 px, ombre teintée `0 10px 18px -12px` de l'action ; survol +8 % de luminosité et -1 px ; appui +1 px et .985.
+- **Secondaire :** transparent, bord encre 1,5 px ; survol en encre pleine.
+- **Outil rond :** zone de 44 px, cercle visible de 38 px.
+- **Plaque de niveau (nafuda) :** bouton secondaire des niveaux, fond `plaque` (#D2B48A, nuit bois), veines de bois adoucies sous l'encre, bord 1 px plaque-bord, liseré intérieur clair, rayon 2 px, mincho 800 16 px ; le niveau courant est un bouton principal.
+- **Désactivé :** opacité .55, curseur interdit, `aria-disabled`, raison en texte.
 
-### Cartes et champs
-Papier, bord `line` 1 px, rayon 6 px, ombre papier. Stations : soulevées de 3 px au survol ; leur emblème est un carré teint de 56 px (couleur tournante noren, garance, mousse, kaki) avec double filet intérieur de réserve. Champs : rayon 3 px, bord `line-2` 1.5 px, papier ; caret et accent garance.
+### Sentier des leçons (tobi-ishi)
+Liste de leçons reliées par un filet pointillé vertical (2 px, pierre-bord) ; chaque ligne commence par une pierre de gué de 26 px (galet clair, reflet, mousse en bas). États : en cours = moitié mousse, terminée = pierre pleine de mousse avec coche de réserve. Le texte de la leçon est un lien gothique 700 15,5 px ; l'état est écrit sous ou à côté du titre, jamais par la couleur seule.
 
-### Kamon
-Chaque kamon obtenu est un **sceau de réserve sur carré teint** : carré garance avec grain, rayon 3 px, motif en `rsv`. Non obtenu : transparent, bord pointillé, motif à 28 %. Révélation : sceau qui frappe (scale 1.8 et -14° vers repos, 0.7 s).
+### Rainures de progression
+Barre de 10 px creusée dans le bois (fond bois-clair à 26 % sur la feuille, noir profond la nuit), remplissage en mousse avec grain, extrémités arrondies à 5 px. L'état se lit aussi en texte.
 
-### Frise horaire
-Barre segmentée (3 px d'écart) aux couleurs des pans, pauses en hachures de papier ; curseur « maintenant » en trait d'encre avec tête lanterne. Liste horaire en colonnes, heures en ink-3 et chiffres tabulaires, durées à droite, total en Anton sous un filet d'encre de 2 px.
+### Notes et encadrés
+Cadre fin de 1 px dans la couleur fonctionnelle (45 %), fond de cette couleur à 7 % sur la feuille, rayon 4 px ; l'icône et le texte portent le sens. Les encadrés de l'écran (fiche de mot, modèle de production, demande d'effacement) reprennent ce traitement : bord 1 px encre, fond surface-2. Pas de filet coloré épais à gauche.
 
-### Lisière du jardin
-Trois couches SVG (colline pâle, cèdres, mousse et fougères) avec une lanterne de pierre, en parallaxe verticale légère (profondeurs 0.05, 0.1, 0.18 ; 36 px maximum). La nuit, couches sombres et lanterne de pierre allumée. Décorative, `aria-hidden`, désactivée sous mouvement réduit.
+### Champs et contrôles
+Champ : fond washi-sheet, bord 1,5 px (`--color-field-border`), rayon 4 px, 44 px de haut. Cases et radios : 20 px, état par forme (coche, point) et couleur. Interrupteur : curseur avec coche, « Activé » / « Désactivé » en texte. Anneau de focus unique de 2 px, décalé de 2 px, de couleur adaptée à la surface (encre sur washi, réserve sur teinture).
 
-### Kitsune
-Le renard d'origine, masque géométrique crème, marques vermillon (`#C8263A`, `#E0473F` la nuit), col teint à vagues seigaiha en réserve. Six poses qui ne changent que regard, oreilles, inclinaison et objet : accueil, étude (pinceau), focus (lanterne), repos (thé), sommeil, célébration. Respiration, clignement et balancement seulement si le mouvement est permis ; immobile dans la marque.
+### Barre d'état de synchronisation
+Bouton compact de 3 px de rayon, bord 1 px de la couleur courante ; sur la poutre tout est en réserve (la forme et le texte distinguent les états) ; panneau de détail de 340 px sur washi, ombre soulevée.
 
-### Mouvement global
-Courbe unique `cubic-bezier(.16, 1, .3, 1)`. Changement d'onglet par View Transitions (sortie 0.28 s vers le haut, entrée 0.5 s depuis 14 px), en-tête exclu. Bascule jour et nuit en fondu de 0.6 s. Apparitions au défilement dans « après la séance » quand `animation-timeline` existe. Sous `prefers-reduced-motion: reduce`, transitions, déroulés, ondulations, parallaxe, lueurs et animations du renard sont coupés.
+### Mouvement
+Courbe unique `cubic-bezier(.16, 1, .3, 1)`. Durées : 100, 180, 280, 500, 600 (bascule jour et nuit), 800 ms (cérémonie). Mouvements du système : déroulé du pan d'onglet, lueur de la lanterne la nuit, progression, entrée des toasts, tracé des traits des kana. Sous `prefers-reduced-motion: reduce` ou `data-mouvement="reduit"`, les durées passent à zéro et les animations sont coupées.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** poser le texte d'un tissu en réserve (`rsv`, `rsv-2`) et recouvrir chaque teinture du grain `--cloth`.
-- **Do** déclarer chaque jeton et chaque teinture de pan pour le jour et pour la nuit.
-- **Do** garder les rayons entre 2 et 6 px ; cercles uniquement pour les outils ronds, points et pastilles.
-- **Do** écrire les durées en Anton, alignées à droite, avec un total exact.
-- **Do** réserver Dela Gothic One aux tailles de ~38 px et plus ; mincho 800 pour les petits kanji.
-- **Do** couper toute animation décorative sous `prefers-reduced-motion: reduce`.
-- **Do** utiliser la ligne `xmeta` pour des métadonnées réelles, en casse de phrase.
+- **Do** poser le texte d'un tissu ou d'un bois en réserve (`reserve`, `reserve-2`), jamais en blanc pur.
+- **Do** déclarer chaque couleur pour le jour et pour la nuit ; une teinte de pan change de teinture la nuit.
+- **Do** garder les rayons entre 2 et 6 px ; le cercle pour les outils ronds, les pastilles, les radios et le curseur d'interrupteur.
+- **Do** laisser la feuille de lecture unie : grain et veines seulement sur le bois et le tissu.
+- **Do** poser les glyphes d'interface en kanji mincho via `content: attr(data-k) / ""`, avec texte alternatif vide.
+- **Do** écrire l'état avec une forme ou un texte en plus de la couleur (pierre, coche, point, libellé).
+- **Do** couper toute animation décorative sous mouvement réduit.
 
 ### Don't:
-- **Don't** mettre de motif ni de grain sous un texte de lecture : le décor vit sur les bandes de tissu.
-- **Don't** écrire en `accent` ou en `lamp` sur papier clair ; passer par `accent-text`.
-- **Don't** ajouter de surtitre en capitales espacées au-dessus d'un titre ; la classe héritée `.eyebrow` est neutralisée en ligne de métadonnées.
-- **Don't** arrondir les panneaux au-delà de 6 px.
-- **Don't** utiliser Dela Gothic One en petite taille.
-- **Don't** donner de halo à un élément éteint ou purement décoratif.
+- **Don't** mettre de motif, de grain ou de fibre sous un texte de lecture.
+- **Don't** écrire en `garance` ou en `lanterne` sur washi clair ; passer par `garance-text`.
+- **Don't** ajouter de surtitre en capitales espacées au-dessus d'un titre ; les métadonnées d'un h1 s'écrivent en casse de phrase.
+- **Don't** doubler un titre de feuille d'une barre, d'un trait ou d'un filet de couleur décoratif.
+- **Don't** utiliser un filet coloré épais sur le bord d'une note ou d'un encadré.
+- **Don't** arrondir un panneau au-delà de 6 px.
+- **Don't** donner de halo à un élément éteint ou décoratif.
+- **Don't** introduire une troisième police ni de glyphe d'icône.
+
+## Différences V1 / V2 (état au 29 novembre 2026)
+
+Le monde est le même ; l'enveloppe change. Ce que la V1 décrivait et que la V2 **n'embarque pas** est retiré du système courant.
+
+- **Polices.** La V1 déclarait Dela Gothic One (kanji monumental) et Anton (latin et durées). La V2 n'héberge que Shippori Mincho B1 (700, 800) et Zen Kaku Gothic New (400, 700). Le kanji monumental de la V2 est en mincho 800 ; les durées ne sont pas en Anton. Les jetons `--font-monumental`, `--font-latin-display`, `--type-monumental` et `--type-latin-display` subsistent dans `jetons.css` mais ne correspondent à aucune police chargée (dérive signalée, non reprise comme règle).
+- **Structure.** La V1 avait une tête de noren à renard (kitsune, six poses), trois pans de séance en grille, une frise horaire et une lisière de jardin à parallaxe. La V2 a une tête de noren sans renard (kanji, date, lisière, fentes), une feuille « Aujourd'hui » à étapes numérotées, un sentier de pierres de gué pour le parcours et plus de jardin ni de renard.
+- **Navigation.** La poutre de V1 était en dégradé de bois ; en V2 l'en-tête est une bande kakishibu avec une latte de bois veiné en bord inférieur ; le pan de l'onglet courant est garance (kakishibu en V1), son glyphe est un kanji de texte, sa barre mobile est en bois et respecte les zones sûres.
+- **Numérotation.** Les étapes de la V1 étaient en Anton ; en V2 elles sont en daiji (壱 弐 参) dans des carrés kakishibu.
+- **Palette.** Valeurs conservées de la V1 : garance #A3302A, washi #F7F0E0, fond #ECE2CB, kakishibu #5E331C, nuit #15100C. Les anciennes valeurs #D2233F et #F2E8D8 ne sont pas la référence (voir CLAUDE.md).
+- **Éléments conservés de la V1.** Réserve en blanc de pochoir, grain de tissu, règle des deux heures, ombres papier et tissu, courbe de mouvement unique, anneau de focus adapté à la surface, tailles de cibles, lanterne allumée seule lumière.
