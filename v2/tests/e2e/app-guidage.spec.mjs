@@ -80,6 +80,9 @@ test('série avec erreurs : acquis par niveau et compétence, carnet d’erreurs
   // le lendemain : les questions manquées reviennent, annoncées à l'accueil comme à l'écran Révisions
   await page.evaluate(async () => { const { ctx } = await window.kxApp; const t0 = Date.now(); ctx.maintenant = () => t0 + 864e5 + 3600e3; });
   await page.evaluate(() => { location.hash = '#/'; });
+  // Reprise entièrement réussie le jour même (réponses tirées au hasard) : les éléments entrent en consolidation et reviennent
+  // plus tard, pas le lendemain (la dernière réponse n'est plus un échec) ; le carnet vide après la reprise en est le témoin.
+  if (!reste) { await expect(page.locator('#acc-jour-revision')).toContainText('Rien à revoir aujourd’hui'); return; }
   await expect(page.locator('#acc-jour-revision')).toContainText(/question.* à revoir, environ \d+ min/);
   await page.locator('#acc-jour-revision').getByRole('link', { name: 'Réviser maintenant' }).click();
   await expect(page.locator('.revision')).toContainText(/à revoir aujourd’hui/);
