@@ -42,6 +42,7 @@ export const ONGLETS = Object.freeze([
     { vue: 'calendrier', titre: 'Calendrier', hash: '#/calendrier' },
     { vue: 'carnet', titre: 'Carnet', hash: '#/carnet' },
     { vue: 'reglages', titre: 'Réglages', hash: '#/reglages' },
+    { vue: 'apropos', titre: 'À propos', hash: '#/apropos' },
   ] },
 ].map((o) => Object.freeze({ ...o, rubriques: Object.freeze(o.rubriques.map((r) => Object.freeze(r))) })));
 

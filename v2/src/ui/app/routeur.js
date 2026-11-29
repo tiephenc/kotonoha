@@ -26,7 +26,7 @@ export function etiquetteModule(m, modules) {
 }
 
 /** Espaces chargés à la demande (src/ui/app/espaces/registre.js) ; adresse `#/<espace>[/<segment>…]`. */
-export const ESPACES = Object.freeze(['defi', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'detente', 'jeux', 'profil']);
+export const ESPACES = Object.freeze(['defi', 'vocab', 'kanji', 'lire', 'ecoute', 'atelier', 'progres', 'maitrise', 'calendrier', 'carnet', 'voyage', 'kamon', 'culture', 'detente', 'jeux', 'profil', 'apropos']);
 /** Segment d'adresse d'un espace : jeton court, jamais de texte libre. */
 export const SEGMENT = /^[a-z0-9][a-z0-9_-]{0,47}$/;
 
