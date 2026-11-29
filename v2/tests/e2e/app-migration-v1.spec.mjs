@@ -59,3 +59,37 @@ test('sans progression V1 dans ce navigateur : pas de bouton d’analyse locale'
   await expect(page.getByRole('button', { name: 'Analyser la progression V1 de ce navigateur' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Analyser un export de la V1…' })).toBeVisible();
 });
+
+test('import réel : sauvegarde vérifiée imposée, accord explicite, progression ajoutée et conservée, annulation réversible', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/reglages');
+  const importees = () => page.evaluate(async () => { const { journal } = await window.kxApp; const n = journal.derived.neutralized; return { n: journal.ops.filter((o) => o.origin === 'v1-import').length, neutralisees: n.length }; });
+  const texte = texteExport(genererExportV1({ graine: 11, cartes: 40, core: 0, anki: 0, kanjis: 0 }));
+  await page.locator('#reg-v1-fichier').setInputFiles({ name: 'export-v1.json', mimeType: 'application/json', buffer: Buffer.from(texte) });
+  await expect(page.locator('#reg-v1-resultat')).toContainText('Contrôles d’intégrité réussis');
+  const accord = page.locator('#reg-v1-accord'), importer = page.locator('#reg-v1-importer');
+  // Étapes imposées : ni accord ni import avant la sauvegarde téléchargée et vérifiée.
+  await expect(accord).toBeDisabled(); await expect(importer).toBeDisabled();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Télécharger la sauvegarde de KOTONOHA 2' }).click()]);
+  expect(dl.suggestedFilename()).toMatch(/^kotonoha2-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/);
+  await expect(page.locator('#reg-v1-import-etat')).toContainText('Sauvegarde téléchargée et vérifiée');
+  await expect(importer).toBeDisabled();
+  await accord.check();
+  await expect(importer).toBeEnabled();
+  expect(await axe(page)).toEqual([]);
+  await importer.click();
+  await expect(page.getByRole('heading', { name: 'Progression V1 importée' })).toBeFocused();
+  const r1 = await importees();
+  expect(r1.n).toBeGreaterThan(0);
+  // Conservée après rechargement (écrite dans la base de cet appareil).
+  await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  expect((await importees()).n).toBe(r1.n);
+  // Annulation : rien n'est effacé, les opérations importées sont neutralisées.
+  await expect(page.getByRole('heading', { name: 'Import V1 en place' })).toBeVisible();
+  await page.getByRole('button', { name: 'Annuler l’import V1' }).click();
+  await expect(page.locator('.v1-deja')).toContainText('Import annulé');
+  const r2 = await importees();
+  expect(r2.n).toBe(r1.n);
+  expect(r2.neutralisees).toBeGreaterThanOrEqual(r1.n);
+  expect(erreurs).toEqual([]);
+});
