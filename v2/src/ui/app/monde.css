@@ -16,7 +16,9 @@
   --ombre-tissu: 0 16px 26px -18px rgba(30, 15, 5, .8);
   --ombre-poutre: 0 6px 10px -6px rgba(40, 20, 5, .7);
   /* washi : fibres longues, très légères (texture du fond seulement, jamais sous une feuille de lecture) */
-  --washi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .9' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .30 0 0 0 0 .16 0 0 0 .11 -.02'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E");
+  --washi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .18 0 0 0 .07 0'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .018' numOctaves='3' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 .98 0 0 0 0 .95 0 0 0 0 .86 0 0 0 5 -3.1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='.16'/%3E%3C/svg%3E");
+  /* veines du bois (poutre, perche, plaques) : traînées longues et sombres */
+  --veine: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='60'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .32' numOctaves='3' seed='5'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .09 0 0 0 0 .04 0 0 0 1.4 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E");
   /* grain de coton teint (sur les tissus seulement) */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
   /* lisière de réserve : feuilles de « kotonoha » réservées en blanc dans la teinture */
@@ -51,7 +53,7 @@ a:not(.btn):hover { text-decoration-thickness: 2px; }
 
 /* ——— La poutre (en-tête) : tissu kakishibu tendu, poutre de bois en dessous ——— */
 .entete { background: var(--grain), var(--teinture); color: var(--reserve); --color-on-dye: var(--reserve); box-shadow: var(--ombre-poutre); }
-.entete::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 55%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); pointer-events: none; }
+.entete::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px; background: var(--veine) 0 0 / 420px 8px, linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 55%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); pointer-events: none; }
 .entete-rangee { min-height: 64px; padding-block: 0; padding-inline: max(var(--space-4), env(safe-area-inset-left)) max(var(--space-4), env(safe-area-inset-right)); }
 .marque { display: inline-flex; align-items: center; gap: var(--space-3); font: 800 21px / 1 var(--font-title); letter-spacing: .04em; color: var(--reserve); }
 .marque-latin { font: 700 11.5px / 1 var(--font-body); letter-spacing: .3em; color: var(--reserve-2); padding-top: 2px; }
@@ -91,7 +93,7 @@ main { padding-top: calc(var(--space-7) + 4px); }
 /* Feuilles de washi : papier uni, bord net, ombre basse ; un trait de pinceau garance sous le titre. */
 .carte, .section, .module { background: var(--color-surface); border: 1px solid var(--filet-encre); border-radius: var(--radius-sm); box-shadow: var(--shadow-paper); padding: var(--space-6) clamp(var(--space-5), 3vw, 34px); }
 .carte > h2, .section > h2, .module > h2 { position: relative; padding-bottom: var(--space-3); }
-.carte > h2::after, .section > h2::after, .module > h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 34px; height: 3px; border-radius: 2px; background: var(--color-action); opacity: .85; }
+/* Pas de trait décoratif sous les titres : la hiérarchie vient de la mincho seule. */
 .carte.limites > summary { font: 700 16px / 1.4 var(--font-title); min-height: 44px; display: flex; align-items: center; gap: var(--space-3); list-style: none; cursor: pointer; }
 .carte.limites > summary::-webkit-details-marker { display: none; }
 .carte.limites > summary::before { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--color-action); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--dur-fast) var(--ease); }
@@ -121,16 +123,16 @@ main { padding-top: calc(var(--space-7) + 4px); }
 /* ——— Accueil : la tête de noren ——— */
 .tete-noren { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: var(--space-3) clamp(var(--space-5), 4vw, 56px); margin-top: 6px; padding: clamp(28px, 4vw, 44px) clamp(22px, 4vw, 48px) 70px; background: var(--grain), var(--teinture); color: var(--reserve); border-radius: 0 0 3px 3px; box-shadow: var(--ombre-tissu); --focus-color: var(--reserve); }
 /* perche de bois qui porte le noren */
-.tete-noren::before { content: ""; position: absolute; left: -10px; right: -10px; top: -9px; height: 13px; border-radius: 7px; background: linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 55%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); }
+.tete-noren::before { content: ""; position: absolute; left: -10px; right: -10px; top: -9px; height: 14px; border-radius: 7px; background: var(--veine) 0 0 / 420px 14px, linear-gradient(180deg, var(--bois-clair), var(--bois-moyen) 55%, var(--bois-sombre)); box-shadow: var(--ombre-poutre); }
 /* lisière de réserve et fentes du noren (trois pans) dans l'ourlet, sous le texte */
 .tete-noren::after { content: ""; position: absolute; left: 0; right: 0; bottom: 22px; height: 14px; background: var(--lisiere) repeat-x center / 34px 14px; opacity: .9; }
-.tn-fente { position: absolute; bottom: 0; width: 4px; height: 44px; background: var(--color-bg); }
+.tn-fente { position: absolute; bottom: -1px; width: 5px; height: 88px; background: var(--fond-page); background-attachment: fixed; box-shadow: inset 1px 0 0 rgba(0, 0, 0, .25), inset -1px 0 0 rgba(0, 0, 0, .25); }
 .tn-fente:nth-of-type(1) { left: calc(33.33% - 2px); }
 .tn-fente:nth-of-type(2) { left: calc(66.66% - 2px); }
 .vue-accueil .tete-noren h1 { display: grid; gap: var(--space-2); margin: 0; color: var(--reserve); grid-row: span 2; }
 .tn-kanji { font: 800 clamp(64px, 10vw, 128px) / .95 var(--font-title); letter-spacing: -.02em; }
 .tn-latin { font: 700 clamp(12px, 1.2vw, 14px) / 1 var(--font-body); letter-spacing: .42em; color: var(--reserve-2); padding-left: .2em; }
-.tn-date { margin: 0; font: 700 13.5px / 1.4 var(--font-body); letter-spacing: .04em; color: var(--lanterne); align-self: end; }
+.tn-date { margin: 0; font: 700 14px / 1.4 var(--font-body); letter-spacing: .04em; color: var(--reserve); align-self: end; }
 .tete-noren .chapeau { color: var(--reserve-2); max-width: 46ch; font-size: 16.5px; line-height: 1.7; }
 
 /* « Aujourd'hui » : les étapes comme un menu d'izakaya, numérotées 一 二 三 */
@@ -143,20 +145,20 @@ main { padding-top: calc(var(--space-7) + 4px); }
 .jour-etape:first-child::before { top: var(--space-3); }
 .jour-etape > h3 { font: 700 19px / 1.35 var(--font-title); text-transform: none; letter-spacing: 0; color: var(--color-text); }
 .reprise-titre { font: 800 clamp(19px, 2vw, 23px) / 1.35 var(--font-title); }
-#acc-jour-duree { padding: var(--space-2) var(--space-3); background: color-mix(in srgb, var(--lanterne) 14%, var(--color-surface)); border-radius: var(--radius-tissu); justify-self: start; }
+#acc-jour-duree { padding: var(--space-2) var(--space-3); background: var(--color-surface-2); border-radius: var(--radius-tissu); justify-self: start; }
 #acc-jour-repos { padding-left: 0; }
 
 /* ——— Parcours : plaques de bois pour les niveaux, sentier de pierres de gué pour les leçons ——— */
 .niveaux .barre-actions { gap: var(--space-2); }
 .niveaux .btn { min-width: 76px; padding: 0 var(--space-4); font: 800 16px / 1 var(--font-title); letter-spacing: .04em; border-radius: 2px; }
-.niveaux .btn-secondaire { background: var(--grain), var(--plaque); color: var(--plaque-texte); border: 1px solid var(--plaque-bord); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 6px -3px rgba(40, 20, 5, .5); }
+.niveaux .btn-secondaire { background: var(--veine) 0 0 / 420px 46px, var(--plaque); color: var(--plaque-texte); border: 1px solid var(--plaque-bord); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--plaque) 70%, #fff 30%), 0 3px 6px -3px rgba(40, 20, 5, .5); }
 .niveaux .btn-secondaire:hover:not([aria-disabled="true"]) { background: var(--grain), var(--plaque); color: var(--plaque-texte); filter: brightness(1.06); }
 .niveaux .btn-principal { box-shadow: var(--ombre-tissu); }
 .lecons { position: relative; gap: 0; }
 .lecons::before { content: ""; position: absolute; left: 12px; top: 24px; bottom: 24px; border-left: 2px dotted var(--pierre-bord); opacity: .8; }
 .lecon-ligne { position: relative; min-height: 52px; gap: var(--space-4); border-top: 0; }
-.lecon-ligne .prog-pastille { width: 26px; height: 26px; flex: none; border: 1.5px solid var(--pierre-bord); background: var(--pierre); border-radius: 46% 54% 50% 50% / 55% 48% 52% 45%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .1), 0 2px 3px -1px rgba(40, 20, 5, .35); }
-.lecon-ligne[data-etat="en-cours"] > .prog-pastille { border-color: var(--mousse); background: linear-gradient(90deg, var(--mousse) 50%, var(--pierre) 50%); }
+.lecon-ligne .prog-pastille { width: 26px; height: 26px; flex: none; border: 1px solid var(--pierre-bord); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .45), transparent 45%), radial-gradient(ellipse 60% 35% at 50% 100%, var(--mousse) 0 55%, transparent 60%), var(--grain), var(--pierre); border-radius: 46% 54% 50% 50% / 55% 48% 52% 45%; box-shadow: 0 2px 3px -1px rgba(40, 20, 5, .4); }
+.lecon-ligne[data-etat="en-cours"] > .prog-pastille { border-color: var(--mousse); background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .35), transparent 45%), linear-gradient(90deg, var(--mousse) 50%, transparent 50%), var(--grain), var(--pierre); }
 .lecon-ligne[data-etat="terminee"] > .prog-pastille { border-color: var(--mousse); background: var(--grain), var(--mousse); }
 .lecon-ligne[data-etat="terminee"] > .prog-pastille::after { left: 8.5px; top: 4px; width: 5px; height: 10px; border-color: #F4EAD6; }
 .lecon-ligne .lnk { font: 700 15.5px / 1.45 var(--font-body); color: var(--color-text); text-decoration-color: var(--filet-encre); }
@@ -210,7 +212,7 @@ main { padding-top: calc(var(--space-7) + 4px); }
   .vue-parcours > section.carte { grid-column: 2; grid-row: 6; align-self: start; position: sticky; top: var(--space-5); }
   .vue-parcours > .carte, .vue-parcours > .modules .module { max-width: none; }
 }
-.vue-lecon, .vue-revision, .vue-reglages, .vue-examen, .vue-positionnement, .vue-erreurs, .vue-compte, .vue-anki, .vue-kana { max-width: 880px; width: 100%; margin-inline: auto; }
+.vue-lecon, .vue-revision, .vue-reglages, .vue-examen, .vue-positionnement, .vue-erreurs, .vue-compte, .vue-anki, .vue-kana { max-width: 880px; width: 100%; }
 .vue-lecon .section, .vue-revision .carte, .vue-reglages .carte, .vue-examen .carte, .vue-positionnement .carte { max-width: none; }
 /* Kana : la liste des groupes en deux colonnes sur grand écran (ordre de lecture : colonne par colonne) */
 @media (min-width: 1080px) {
@@ -230,3 +232,33 @@ main { padding-top: calc(var(--space-7) + 4px); }
 .vue-positionnement fieldset.chk-groupe > legend + *, .vue-revision fieldset.chk-groupe > legend + * { clear: both; }
 .vue-positionnement fieldset.chk-groupe ~ .barre-actions, .vue-revision fieldset.chk-groupe ~ .barre-actions { margin-top: var(--space-4); }
 .btn rt { color: inherit; }   /* furigana d’une étiquette de réponse : même couleur que son bouton (survol à l’encre, état choisi) */
+
+/* ——— Corrections de la revue de finition ——— */
+/* Notes : cadre fin et fond teint de leur couleur, plus de filet coloré épais à gauche ; idem pour les encadrés de l'écran. */
+.note { border: 1px solid color-mix(in srgb, var(--note-couleur) 45%, transparent); background: color-mix(in srgb, var(--note-couleur) 7%, var(--color-surface)); }
+.fiche-mot, .prod-modele, .eff-demande { border: 1px solid var(--filet-encre); border-radius: var(--radius-sm); background: var(--color-surface-2); padding: var(--space-3) var(--space-4); }
+.exemples li, .corrige-partie li { border-left-width: 1px; }
+.corrige-partie li.corrige-faux { border-left-color: var(--color-error); }
+/* Texte d'aide lisible pendant de longues séances */
+.aide-courte { font-size: 14.5px; }
+/* Accueil : le titre de la leçon n'est pas plus gros que le nom de l'étape */
+.jour-etape .reprise-titre { font: 700 19px / 1.4 var(--font-title); }
+#acc-rappel-export { display: grid; gap: var(--space-3); justify-items: start; }
+#acc-rappel-export .note { max-width: none; }
+/* Écrans d'étude : contenu groupé avec un rythme, même dans les états simples (révision vide, etc.) */
+.vue-revision > div, .vue-revision > section:not(.carte) { display: grid; gap: var(--space-4); justify-items: start; }
+/* Mobile : chaque pierre reste au début de sa ligne, l'état passe sous le titre, le sentier passe au centre des pierres */
+@media (max-width: 480px) {
+  .lecons > .lecon-ligne { display: grid; grid-template-columns: 26px minmax(0, 1fr); column-gap: var(--space-3); row-gap: 0; align-items: center; padding: var(--space-2) 0; }
+  .lecon-ligne .lnk { grid-column: 2; padding: 0; }
+  .lecon-ligne .prog-etat { grid-column: 2; margin-left: 0; text-align: left; }
+  .lecon-ligne .prog-pastille { grid-row: 1 / span 2; }
+}
+/* Ourlet du noren assez haut pour que les fentes partagent vraiment le tissu en trois pans */
+.tete-noren { padding-bottom: 104px; }
+.tete-noren::after { bottom: 30px; }
+@media (max-width: 720px) { .tete-noren { padding-bottom: 96px; } .tn-fente { height: 80px; } }
+/* Plaques : veines adoucies sous l'encre pour que le niveau se lise d'abord */
+.niveaux .btn-secondaire, .niveaux .btn-secondaire:hover:not([aria-disabled="true"]) { background: linear-gradient(color-mix(in srgb, var(--plaque) 62%, transparent), color-mix(in srgb, var(--plaque) 62%, transparent)), var(--veine) 0 0 / 420px 46px, var(--plaque); }
+.vue p { max-width: var(--measure-fr); }
+@media (max-width: 480px) { .lecons > .lecon-ligne .lnk { display: block; padding: 4px 0; } }   /* cible tactile : 24 px au moins (WCAG 2.5.8) */
