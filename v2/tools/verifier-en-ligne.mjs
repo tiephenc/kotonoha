@@ -123,17 +123,21 @@ let etatSw = null;
 while (Date.now() - t0 < 180_000) {
   etatSw = await page.evaluate(async () => {
     const r = await navigator.serviceWorker.getRegistration();
-    let n = 0;
-    for (const k of await caches.keys()) if (k.startsWith('k2v2-') && k !== 'k2v2-sons') n = Math.max(n, (await (await caches.open(k)).keys()).length);
-    return { actif: r?.active?.state === 'activated', controle: !!navigator.serviceWorker.controller, n };
+    let n = 0, polices = 0;
+    for (const k of await caches.keys()) {
+      const nb = (await (await caches.open(k)).keys()).length;
+      if (k === 'k2v2-polices') polices = nb; else if (k.startsWith('k2v2-') && k !== 'k2v2-sons') n = Math.max(n, nb);
+    }
+    return { actif: r?.active?.state === 'activated', controle: !!navigator.serviceWorker.controller, n, polices };
   });
-  if (etatSw.actif && etatSw.controle && etatSw.n > 100) break;
+  if (etatSw.actif && etatSw.controle && etatSw.n > 100 && etatSw.polices >= 200) break;
   await page.waitForTimeout(1000);
 }
 if (!etatSw?.actif) echec('hors ligne : service worker non activé en 3 min');
 if (!etatSw.controle) echec('hors ligne : page non contrôlée par le service worker');
 if (etatSw.n <= 100) echec(`hors ligne : fichiers de l’application non mis en cache (${etatSw.n})`);
-console.log(`    (service worker prêt en ${Math.round((Date.now() - t0) / 1000)} s, ${etatSw.n} fichiers en cache)`);
+if (etatSw.polices < 200) echec(`hors ligne : police du texte non mise en cache (${etatSw.polices} tranches)`);
+console.log(`    (service worker prêt en ${Math.round((Date.now() - t0) / 1000)} s, ${etatSw.n} fichiers de l’application et ${etatSw.polices} tranches de police en cache)`);
 await ctx.setOffline(true);
 for (const h of ['#/lecon/180', '#/lecon/240', '#/examen/N1', '#/revision']) await aller(page, h);
 await page.reload(); await pret(page);

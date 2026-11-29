@@ -49,7 +49,16 @@ const lister = (p, rel) => { for (const e of readdirSync(p).sort()) { if ((!rel 
 lister(sortie, '');
 if (!aCacher.includes('index.html') || !aCacher.includes('src/ui/app/amorce.js')) throw new Error('liste hors ligne incomplète');
 const modele = readFileSync(join(V2, 'tools/sw-modele.js'), 'utf8');
-writeFileSync(join(sortie, 'sw.js'), modele.replace('__VERSION__', commit.slice(0, 12)).replace('__FICHIERS__', JSON.stringify(aCacher)));
+// Polices : la police du texte (Zen Kaku, 3,3 Mo) est mise en cache à l'installation, pour que le japonais s'affiche hors
+// connexion ; la police des titres (Shippori) l'est à la première utilisation. Hors connexion, une tranche de titre absente est
+// remplacée par la tranche de même plage Unicode de Zen Kaku 700 (même découpage chez Google Fonts), sans erreur.
+const cssPolices = readFileSync(join(V2, 'polices/polices.css'), 'utf8');
+const tranches = [...cssPolices.matchAll(/src:url\(([^)]+)\)[^;]*;unicode-range:([^;]+);/g)].map((m) => ({ fichier: m[1], plage: m[2].replace(/\s/g, '') }));
+const policesTexte = tranches.filter((t) => t.fichier.startsWith('zenkaku-')).map((t) => `polices/${t.fichier}`);
+const parPlage = new Map(tranches.filter((t) => t.fichier.startsWith('zenkaku-700-')).map((t) => [t.plage, t.fichier]));
+const repli = Object.fromEntries(tranches.filter((t) => t.fichier.startsWith('shippori-') && parPlage.has(t.plage)).map((t) => [`polices/${t.fichier}`, `polices/${parPlage.get(t.plage)}`]));
+if (policesTexte.length < 200) throw new Error('polices du texte incomplètes');
+writeFileSync(join(sortie, 'sw.js'), modele.replace('__VERSION__', commit.slice(0, 12)).replace('__FICHIERS__', JSON.stringify(aCacher)).replace('__POLICES_TEXTE__', JSON.stringify(policesTexte)).replace('__REPLI__', JSON.stringify(repli)));
 
 let n = 0, octets = 0;
 const compter = (p) => { for (const e of readdirSync(p)) { if (e === '.git') continue; const q = join(p, e); const s = statSync(q); if (s.isDirectory()) compter(q); else { n++; octets += s.size; } } };
