@@ -4,7 +4,7 @@
    Comptes, Ko-fi et autres services : jamais mis en cache.
    Transition (AR-08-2 b) : la V2, sous v2/, a son propre service worker ; celui-ci ne la sert pas
    et ne supprime que les caches de la V1 (préfixe « kotonoha- »). */
-const VERSION='kotonoha-2026-11-14-transition';
+const VERSION='kotonoha-2026-11-29-annonce-v2';
 const V2=new URL('v2/',self.registration.scope).pathname;
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./favicon.png',
   './app/plus.js','./app/fox.js','./app/temps.js','./app/kamon-data.js','./app/kamon-art.js','./app/kamon.js','./app/chemin.js','./app/voyage-data.js','./app/voyage.js','./app/detente.js','./app/jeux.js','./app/lofi.js','./app/lecture.js','./app/atelier-data.js','./app/atelier.js','./app/carte.js','./app/culture.js','./app/carnet.js','./app/visu.js','./app/lecons.js','./app/home.js','./app/focus.js','./app/shell.js','./app/plus.css','./app/theme.css'];
