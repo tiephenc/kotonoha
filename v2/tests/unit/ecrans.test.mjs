@@ -40,7 +40,7 @@ test('routage : vues connues, bornes et adresses inconnues', () => {
   assert.throws(() => hashPour('examen', 'N6'), RangeError);
   // bilans de module N5 (235-237) et N1 (238-240)
   assert.deepEqual(analyser('#/lecon/240'), { vue: 'lecon', numero: 240 }); assert.deepEqual([235, 237, 238, 240].map(etiquetteLecon), ['N5-B1', 'N5-B3', 'N1-B1', 'N1-B3']);
-  for (const h of ['#/lecon/241', '#/lecon/999', '#/parcours/N6', '#/parcours/n5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres', '#//parcours'])
+  for (const h of ['#/lecon/241', '#/lecon/999', '#/parcours/N6', '#/parcours/n5', '#/parcours/n3', '#/parcours/N3/x', '#/lecon/0', '#/lecon/01', '#/lecon/x', '#/lecon', '#/lecon/1/2', '#/inconnu', '#/progres/A', '#/vocab/a/b/c/d', '#//parcours'])
     assert.equal(analyser(h).vue, 'introuvable', h);
   for (const [v, n] of [['accueil'], ['parcours'], ['reglages'], ['lecon', 7]]) assert.equal(analyser(hashPour(v, n)).vue, v);
   assert.throws(() => hashPour('exercices'), RangeError);
@@ -163,4 +163,16 @@ test('N3, N2 : sections « Nuances » et « Production » du corpus V1 suivies d
   const avec = cat.lecons().filter((l) => sectionsDeLecon(l).some((s) => s.cle === 'prod'));
   assert.equal(avec.length, 114);
   assert.ok(avec.every((l) => l.niveau === 'N3' || l.niveau === 'N2'));
+});
+
+test('anciennes adresses de la V1 : ramenées à l’espace équivalent de la V2', async () => {
+  const { analyser: a } = await import('../../src/ui/app/routeur.js');
+  assert.deepEqual(a('#labo'), { vue: 'ecoute', args: [] });
+  assert.deepEqual(a('#redaction'), { vue: 'atelier', args: [] });
+  assert.deepEqual(a('#aujourdhui'), { vue: 'accueil' });
+  assert.deepEqual(a('#paquets'), { vue: 'anki' });
+  assert.deepEqual(a('#mentions'), { vue: 'apropos', args: ['mentions'] });
+  // les espaces existants gardent leur adresse V1 telle quelle
+  for (const v of ['vocab', 'lire', 'atelier', 'voyage', 'detente', 'progres', 'maitrise', 'calendrier', 'carnet']) assert.equal(a(`#${v}`).vue, v);
+  assert.equal(a('#constructor').vue, 'introuvable');
 });
