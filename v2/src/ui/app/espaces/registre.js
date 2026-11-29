@@ -20,5 +20,6 @@ export const REGISTRE = Object.freeze({
   kamon: { charger: () => import('./voyage/kamon.js'), catalogue: false, css: 'voyage/voyage.css' },
   culture: { charger: () => import('./voyage/culture.js'), catalogue: false, css: 'voyage/voyage.css' },
   detente: { charger: () => import('./detente/lofi.js'), catalogue: false, css: 'detente/detente.css' },
+  apropos: { charger: () => import('./apropos/vue.js'), catalogue: false, css: 'apropos/apropos.css' },
   jeux: { charger: () => import('./detente/jeux.js'), catalogue: false, css: 'detente/detente.css' },
 });
