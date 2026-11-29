@@ -136,3 +136,22 @@ Rien de ce qui suit n'a été exécuté sur des données réelles. L'écriture d
 4. **Accord explicite**, carte par famille ; puis écriture (modification du garde-fou, revue `kotonoha-integrite-donnees` avant et après).
 5. **Retour arrière** : `retourArriere({ sauvegarde, creerMagasin })` restaure exactement l'état d'avant (sauvegarde prise par `migrerV1` avant écriture, vérifiée par son empreinte) ; à défaut, restauration de la sauvegarde V2 de l'étape 1 dans un profil vierge. La V1 et son export ne sont jamais modifiés.
 
+
+## 10. Analyse dans l'application (2026-11-29)
+
+Réglages, section « Venir de KOTONOHA V1 » (`src/ui/app/migration-v1-apercu.js`) : **mode à blanc seulement**.
+
+- **Deux sources.**
+  - Un fichier exporté depuis la V1.
+  - La progression V1 **du même navigateur** : V1 (`tiephenc.github.io/kotonoha/`) et V2 (`tiephenc.github.io/kotonoha-v2/`) partagent l'origine. La clé `kotonoha.progress.v1` est lue par `localStorage.getItem` seulement, jamais écrite ni supprimée. Le bouton n'apparaît que si la clé existe.
+  - Les textes longs (`kotonoha.plus.v1`) ne sont pas lus dans ce second cas : ils ne figurent que dans un export.
+- **Contrôles.**
+  - Compatibilité et conversion par `migrerV1` (table réelle `catalogueMigration`).
+  - Intégrité par `bilanIntegrite`, avec le manifeste des 1 890 identifiants bloqués, chargé et vérifié par empreinte (`chargerBloques`).
+- **Rapport.** Contenu lu, cartes retrouvées en V2, devenir de chaque famille d'éléments et résultat des contrôles, téléchargeable en JSON (`ecritures` toutes à 0).
+- **Rien n'est écrit ni envoyé.** Le transfert réel reste fermé (`base-reelle-refusee`) jusqu'à la validation du rapport par l'apprenant (§9).
+- **Tests** : `tests/e2e/app-migration-v1.spec.mjs`, données synthétiques, sur trois projets.
+  - Export fictif : rapport, intégrité, téléchargement, journal inchangé, axe-core.
+  - Fichier illisible : refusé.
+  - Progression du même navigateur : clé V1 inchangée après l'analyse.
+  - Sans progression V1 : pas de bouton.
