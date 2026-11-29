@@ -290,4 +290,4 @@ html:not([data-clavier]) h1[tabindex="-1"]:focus-visible { outline: none; }
 .option-lente { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; font: var(--type-meta); cursor: pointer; }
 .option-lente input { width: 20px; height: 20px; accent-color: var(--color-action); }
 .dialogue .reecouter { min-height: 36px; font: var(--type-meta); vertical-align: middle; }
-.aide-voix > summary { cursor: pointer; font: var(--type-meta); }
+.aide-voix > summary { cursor: pointer; font: var(--type-meta); display: inline-flex; align-items: center; min-height: 44px; }

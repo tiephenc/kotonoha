@@ -41,6 +41,11 @@ export function blocEcoute(ctx, e, id, entete = null) {
   const lente = h('input', { type: 'checkbox', id: `${id}-lente`, class: 'chk-natif' });
   lente.checked = lirePref(ctx.journal, 'voix.lente', false) === true;
   lente.addEventListener('change', async () => { try { const r = await reglerPref(ctx.journal, 'voix.lente', lente.checked); ctx.confirmer?.(r, lente.checked ? 'Lecture lente activée.' : 'Lecture à vitesse normale.'); } catch (err) { lente.checked = !lente.checked; ctx.echec?.(err); } });
+  const aideVoix = h('details', { class: 'aide-voix' }, h('summary', {}, 'Installer une voix japonaise'),
+    h('ul', {}, h('li', {}, 'Windows : Paramètres, Heure et langue, Voix, Ajouter des voix, japonais.'),
+      h('li', {}, 'Android : Paramètres, Accessibilité, Synthèse vocale, moteur Google, Installer les données vocales, japonais.'),
+      h('li', {}, 'iPhone et iPad : Réglages, Accessibilité, Contenu énoncé, Voix, japonais.'),
+      h('li', {}, 'Rechargez ensuite la page.')));
   // Réécoute d'une réplique, depuis la transcription.
   const reecouter = (k) => {
     const b = h('button', { type: 'button', class: 'btn btn-discret reecouter', 'aria-label': `Réécouter la réplique ${k + 1}` }, 'Réécouter');
@@ -48,6 +53,7 @@ export function blocEcoute(ctx, e, id, entete = null) {
     return b;
   };
   const maj = () => {
+    aideVoix.hidden = !!voixJaponaise() || !lirePref(ctx.journal, 'voix.active', true);
     const active = lirePref(ctx.journal, 'voix.active', true), voix = voixJaponaise();
     bloque = !active || !voix;
     if (bloque) btn.setAttribute('aria-disabled', 'true'); else btn.removeAttribute('aria-disabled');
@@ -57,11 +63,7 @@ export function blocEcoute(ctx, e, id, entete = null) {
   maj();
   return { maj, arreter: () => { if (arret) { arret(); arret = null; } }, noeuds: [e.title ? h('p', { class: 'sous-rubrique' }, jaFurigana(e.title)) : null, entete, h('div', { class: 'barre-actions' }, btn, h('label', { class: 'option-lente', for: `${id}-lente` }, lente, ' Lecture lente')), etat,
     h('p', { class: 'aide-courte' }, 'Voix de synthèse de votre appareil, pas un enregistrement : l’intonation peut être imparfaite.'),
-    h('details', { class: 'aide-voix' }, h('summary', {}, 'Installer une voix japonaise'),
-      h('ul', {}, h('li', {}, 'Windows : Paramètres, Heure et langue, Voix, Ajouter des voix, japonais.'),
-        h('li', {}, 'Android : Paramètres, Accessibilité, Synthèse vocale, moteur Google, Installer les données vocales, japonais.'),
-        h('li', {}, 'iPhone et iPad : Réglages, Accessibilité, Contenu énoncé, Voix, japonais.'),
-        h('li', {}, 'Rechargez ensuite la page.'))),
+    aideVoix,
     h('details', { class: 'transcription', id: `${id}-transcription` }, h('summary', {}, 'Afficher la transcription'),
       h('ul', { class: 'dialogue' }, ...e.lines.map((x, k) => h('li', {}, h('span', { class: 'locuteur' }, `${locuteur(x[0])}${NB}: `), jaFurigana(x[1]), ' ', reecouter(k)))))] };
 }
