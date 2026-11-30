@@ -33,23 +33,24 @@ async function afficher(page, hash, sorte) {
 test('routeur : navigation par la barre entre toutes les vues, retour arrière et avance du navigateur, h1 focalisé, titres distincts', async ({ page }) => {
   const erreurs = surveillerConsole(page); await surveillerCsp(page);
   await ouvrir(page, null, '');
-  const suite = [['Parcours', '#/parcours'], ['Révisions', '#/revision'], ['Focus', '#/focus'], ['Réglages', '#/reglages'], ['Accueil', '#/']];
+  // Onglets (#nav-principale) et rubriques de l'onglet courant (#sous-nav) : Focus est une rubrique d'« Aujourd'hui », Réglages une rubrique de « Profil ».
+  const suite = [['#sous-nav', 'Focus', '#/focus'], ['#nav-principale', 'Apprendre', '#/parcours'], ['#nav-principale', 'Pratiquer', '#/revision'], ['#nav-principale', 'Profil', '#/profil'], ['#sous-nav', 'Réglages', '#/reglages'], ['#nav-principale', 'Aujourd’hui', '#/']];
   const titres = [];
-  for (const [nom, hash] of suite) {
-    await page.locator('#nav-principale').getByRole('link', { name: nom, exact: true }).click();
+  for (const [barre, nom, hash] of suite) {
+    await page.locator(barre).getByRole('link', { name: nom, exact: true }).click();
     await expect(page).toHaveURL(motif(hash));
     await expect(h1(page)).toBeVisible(); await expect(h1(page)).toBeFocused();
     titres.push(await page.title());
   }
   expect(new Set(titres).size, 'un titre de document distinct par vue : ' + titres.join(' | ')).toBe(titres.length);
   await page.goBack(); await expect(page).toHaveURL(/#\/reglages$/); await expect(h1(page)).toHaveText('Réglages');
-  await page.goBack(); await expect(page).toHaveURL(/#\/focus$/); await expect(page.locator('#foc-principal')).toBeVisible();
+  await page.goBack(); await expect(page).toHaveURL(/#\/profil$/); await expect(h1(page)).toBeVisible();
   await page.goForward(); await expect(page).toHaveURL(/#\/reglages$/);
-  await page.locator('#nav-principale').getByRole('link', { name: 'Accueil', exact: true }).click();
+  await page.locator('#nav-principale').getByRole('link', { name: 'Aujourd’hui', exact: true }).click();
   await page.getByRole('link', { name: 'Faire le point sur mon niveau' }).click();
   await expect(page).toHaveURL(/#\/positionnement$/);
   await page.evaluate(() => { location.hash = '#/reglages'; });
-  await page.getByRole('link', { name: 'Compte et second appareil' }).click();
+  await page.getByRole('link', { name: 'Se connecter ou créer un compte' }).click();
   await expect(page).toHaveURL(/#\/compte$/);
   expect(await page.evaluate(() => window.__csp)).toEqual([]);
   expect(erreurs).toEqual([]);

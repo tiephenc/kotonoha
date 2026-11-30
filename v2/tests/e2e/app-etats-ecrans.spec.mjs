@@ -27,7 +27,7 @@ const ETATS = {
   'révision : erreur de calcul': async (page) => {
     await ouvrir(page, {}, '#/parcours');
     await page.evaluate(async () => { const { journal } = await window.kxApp; Object.defineProperty(journal, 'derived', { configurable: true, get() { throw new Error('panne simulée'); } }); });
-    await page.getByRole('link', { name: 'Révisions' }).click();
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pratiquer' }).click(); // onglet des révisions
     await expect(page.locator('#revision-detail')).toBeVisible();
   },
   'positionnement : test indisponible (étude personnelle désactivée)': async (page) => { await ouvrirSansEtudePerso(page, null, '#/positionnement'); await expect(page.locator('.positionnement')).toContainText('n’est pas disponible'); },
@@ -56,7 +56,7 @@ const ETATS = {
   'sécurité : catalogue altéré, étude personnelle désactivée, les révisions restent utilisables': async (page) => {
     await page.route('**/v2/donnees/catalogue-v1/v1-unites.json', async (r) => { const rep = await r.fetch(); await r.fulfill({ response: rep, body: (await rep.text()).replace('Les verbes', 'Les verbez') }); });
     await ouvrirSansEtudePerso(page, null, '#/lecon/6'); await expect(page.getByRole('heading', { level: 1, name: 'Contenu indisponible' })).toBeVisible();
-    await page.getByRole('link', { name: 'Révisions' }).click(); await h2(page, 'Rien à réviser pour l’instant.');
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pratiquer' }).click(); await h2(page, 'Rien à réviser pour l’instant.'); // onglet des révisions
   },
 };
 

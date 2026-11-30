@@ -41,15 +41,20 @@ const aller = (page, nom) => page.getByRole('link', { name: nom, exact: true }).
 test('navigation : lien « Focus » au niveau des autres, route #/focus, h1 focalisé, titre, aria-current, axe', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrirFocus(page, '');
-  await expect(page.locator('#nav-principale li > a')).toHaveText(['Accueil', 'Parcours', 'Kana', 'Révisions', 'Focus', 'Réglages']);
-  await expect(page.locator('#nav-principale a[aria-current]')).toHaveText('Accueil');
+  await expect(page.locator('#nav-principale li > a')).toHaveText(['Aujourd’hui', 'Apprendre', 'Pratiquer', 'Voyager', 'Détente', 'Profil']);
+  await expect(page.locator('#nav-principale a[aria-current]')).toHaveText('Aujourd’hui');
+  // Focus est une rubrique de l'onglet « Aujourd'hui » (navigation « Rubriques Aujourd'hui »).
+  await expect(page.locator('#sous-nav li > a')).toHaveText(['Séance du jour', 'Défi du jour', 'Focus']);
+  await expect(page.locator('#sous-nav a[aria-current]')).toHaveText('Séance du jour');
   await aller(page, 'Focus');
   await expect(page).toHaveURL(/#\/focus$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Focus');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(page).toHaveTitle('Focus · KOTONOHA');
-  await expect(page.locator('#nav-principale a[aria-current="page"]')).toHaveText('Focus');
+  await expect(page.locator('#nav-principale a[aria-current="page"]')).toHaveText('Aujourd’hui');
   await expect(page.locator('#nav-principale a[aria-current]')).toHaveCount(1);
+  await expect(page.locator('#sous-nav a[aria-current="page"]')).toHaveText('Focus');
+  await expect(page.locator('#sous-nav a[aria-current]')).toHaveCount(1);
   await expect(page.locator('#vue #foc-principal')).toBeVisible();
   await expect(page.locator('#vue h2')).toHaveText('Minuteur de concentration');
   expect(await axe(page)).toEqual([]);
@@ -74,8 +79,10 @@ test('aller-retour de route : la séance en cours survit, puis survit à un rech
   await page.click('#foc-principal');
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
   const avant = JSON.parse(await page.evaluate((c) => localStorage.getItem(c), CLE));
-  await aller(page, 'Parcours');
+  // Focus est une rubrique de l'onglet « Aujourd'hui » : on en sort par l'onglet « Apprendre », on y revient par l'onglet puis la rubrique.
+  await aller(page, 'Apprendre');
   await expect(page.locator('#vue #foc-principal')).toHaveCount(0);
+  await aller(page, 'Aujourd’hui');
   await aller(page, 'Focus');
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
   const apres = JSON.parse(await page.evaluate((c) => localStorage.getItem(c), CLE));
@@ -94,7 +101,7 @@ test('démontage : ni minuterie, ni écouteur, ni son après avoir quitté la ro
   const monte = await etat(page);
   expect(monte.minuteries).toBeGreaterThan(0);
   expect(monte.ecouteurs).toEqual(['focus', 'pageshow', 'visibilitychange']);
-  for (const lien of ['Réglages', 'Focus', 'Accueil']) await aller(page, lien);
+  for (const lien of ['Profil', 'Aujourd’hui', 'Focus', 'Aujourd’hui']) await aller(page, lien);
   await expect(page.locator('#vue #foc-principal')).toHaveCount(0);
   expect(await etat(page)).toEqual({ minuteries: 0, ecouteurs: [], audiosActifs: 0 });
   // un bloc en cours continue de courir sur son heure de fin : au retour, il est repris, avec un seul jeu d'écouteurs

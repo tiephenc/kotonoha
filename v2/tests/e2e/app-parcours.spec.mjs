@@ -10,7 +10,7 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('KOTONOHA');
   await expect(page.getByText('Vous n’avez pas encore commencé.')).toBeVisible();
   // accueil -> parcours
-  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Parcours' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Apprendre' }).click();
   // nouvel apprenant : le parcours ouvre le niveau de la leçon que l'accueil recommande (N5-1)
   await expect(page).toHaveTitle('Parcours N5 · KOTONOHA');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
@@ -58,7 +58,7 @@ test('adresse inconnue : page introuvable, sans lien mort', async ({ page }) => 
   await page.goto('/v2/index.html#/lecon/241');
   await expect(page.getByRole('heading', { level: 1, name: 'Page introuvable' })).toBeVisible();
   const liens = await page.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(liens.sort()).toEqual(['#/', '#/', '#/focus', '#/kana', '#/parcours', '#/reglages', '#/revision', '#contenu'].sort());
+  expect(liens.sort()).toEqual(['#/', '#/', '#/parcours', '#/revision', '#/voyage', '#/detente', '#/profil', '#contenu'].sort());
 });
 
 test('clavier seul : lien d’évitement, navigation, ouverture d’une leçon, case à cocher', async ({ page, browserName }) => {
