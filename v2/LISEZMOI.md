@@ -48,9 +48,9 @@ npx --no-install playwright test -c v2/playwright.config.mjs --output=<dossier h
 - FSRS, les facettes et la maîtrise : ils relèvent de PH-3. Le type `answer` et l'état `learn` sont des emplacements génériques et provisoires.
 - La migration depuis la V1 (A2) et la lecture de ses données (MOD-20) : elles sont interdites dans ce prompt.
 
-## 6. Synchronisation (PH-2) — état de préparation
+## 6. Synchronisation (PH-2)
 
-PH-2 n'est **pas ouverte**. Le code ci-dessous est prêt et testé contre un serveur factice ; il n'est validé par aucun essai sur le fournisseur réel.
+La synchronisation entre appareils est **ouverte** sur le projet Firebase dédié `kotonoha-v2-sync` (offre gratuite Spark, sans facturation) : compte par adresse et mot de passe, envoi automatique, rattachement par union du travail fait sans compte, sauvegardes en ligne indépendantes. Fonctionnement, limites et essais : [SYNCHRONISATION.md](SYNCHRONISATION.md). Essai réel `tools/essai-sync-reel.mjs` : 12 scénarios sur 12, dont l'isolement entre deux comptes (refus 403). Reste à faire : essai sur un véritable iPhone (SYNCHRONISATION.md §9).
 
 | Couche | Fichier | Rôle |
 |---|---|---|
@@ -59,7 +59,7 @@ PH-2 n'est **pas ouverte**. Le code ci-dessous est prêt et testé contre un ser
 | Infrastructure | `src/infra/auth.js` (MOD-13) | compte par adresse et mot de passe ; 15 caractères au moins ; jetons dans IndexedDB, jamais dans une adresse |
 | Infrastructure | `src/infra/effacement.js`, `effacement-etat.js`, `verrou.js` (MOD-11b) | cycle de vie d'un effacement, états E3 et E4 (08 §19.16) : lot figé puis envoyé, marqueurs, `unerase/`, E4 sur l'heure du serveur, destruction locale à T + M |
 | Infrastructure | `src/infra/suppression-compte.js` (MOD-11c) | suppression différée du compte (08 §19.11) : demande, bannière, gel, suppression à T + M, registre en dernier ; `demarrerSuppression` (gel au démarrage), `terminer` (serveur, compte d'authentification, appareil), `supprimerDonneesLocales` |
-| Serveur | `firebase/firestore.rules` | règles du projet dédié à la V2 : lots en création seule, objets, registre des effacements, suppression différée du compte. **Projet non vérifié** |
+| Serveur | `firebase/firestore.rules` | règles du projet dédié à la V2 : lots en création seule, objets, registre des effacements, suppression différée du compte ; déployées sur `kotonoha-v2-sync` et éprouvées par l'essai réel |
 | Tests réels (préparés) | `tests/firebase/regles.test.mjs`, `tests/firebase/LISEZMOI.md` | V-REG et V-AUTH contre l'émulateur Firestore ou un projet de test ; **sautés sans `KX_FIREBASE_TEST`**, jamais exécutés à ce jour |
 | Outils | `tools/verif-fournisseur.mjs` | V-REG et V-AUTH automatisables sur le projet de test réel, puis essai de synchronisation réelle |
 | Outils | `tools/serve-v2-reseau.mjs` | serveur d'essai sur le réseau local pour un appareil réel (P-26, option b) ; ne sert que `v2/diagnostic.html` et `v2/src/` |

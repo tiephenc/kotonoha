@@ -32,12 +32,13 @@ writeFileSync(join(sortie, '.nojekyll'), '');
 writeFileSync(join(sortie, '.gitattributes'), '* -text\n');
 writeFileSync(join(sortie, 'LICENCES.md'), [
   '# Licences et sources', '',
-  '- Tracés des kana : projet KanjiVG (Ulrich Apel), licence CC BY-SA 3.0, https://kanjivg.tagaini.net',
+  '- Tracés des kana et des kanji : projet KanjiVG (Ulrich Apel), licence CC BY-SA 3.0, https://kanjivg.tagaini.net',
+  '- Dessins des kamon : fichiers de Wikimedia Commons (série « Japanese Crest »), licences CC BY-SA 3.0 et 4.0 ou domaine public, auteurs crédités sur chaque fiche ; cinq emblèmes redessinés pour KOTONOHA. Détail : src/ui/app/espaces/voyage/LICENCES-KAMON.md.',
   '- Contenus des leçons : corpus KOTONOHA V1, usage personnel ; licence de diffusion à fixer (Q-16).',
   '- Dictionnaire de lecture (sens anglais) : JMdict, Electronic Dictionary Research and Development Group (EDRDG), licence CC BY-SA 4.0, https://www.edrdg.org/edrdg/licence.html ; entrées courantes via jmdict-simplified (donnees/dictionnaire) et extrait de KOTONOHA V1 (donnees/catalogue-v1/v1-jmv.json), sens non modifiés.',
-  '- Ambiances sonores : reprises de KOTONOHA V1 (dossier sons).', '- Polices Shippori Mincho B1 et Zen Kaku Gothic New : SIL Open Font License 1.1 (dossier polices, fichiers OFL-*.txt).', '',
+  '- Ambiances sonores : reprises de KOTONOHA V1 (dossier sons) ; Freesound et SoundBible, licences CC BY, CC0 ou domaine public, auteur et licence de chaque son indiqués dans la salle lofi (src/ui/app/espaces/detente/ambiances.js).', '- Polices Shippori Mincho B1 et Zen Kaku Gothic New : SIL Open Font License 1.1 (dossier polices, fichiers OFL-*.txt).', '',
 ].join('\n'));
-writeFileSync(join(sortie, 'README.md'), '# KOTONOHA 2.0\n\nVersion d\'étude publiée de KOTONOHA 2.0 : https://tiephenc.github.io/kotonoha-v2/\n\nCe dépôt ne contient que les fichiers d\'exécution, construits par `v2/tools/publication.mjs` depuis le dépôt de développement (voir `VERSION.json`). La progression est enregistrée dans le navigateur (IndexedDB), sur chaque appareil ; aucune donnée n\'est envoyée.\n');
+writeFileSync(join(sortie, 'README.md'), '# KOTONOHA 2.0\n\nVersion d\'étude publiée de KOTONOHA 2.0 : https://tiephenc.github.io/kotonoha-v2/\n\nCe dépôt ne contient que les fichiers d\'exécution, construits par `v2/tools/publication.mjs` depuis le dépôt de développement (voir `VERSION.json`). La progression est enregistrée dans le navigateur (IndexedDB), sur chaque appareil. Sans compte, aucune donnée n\'est envoyée. Avec un compte KOTONOHA 2 (facultatif), le travail est synchronisé entre vos appareils et des sauvegardes en ligne peuvent être faites sur le service Firebase du projet ; chaque compte n\'accède qu\'à ses propres données.\n');
 
 // Hors ligne : activé dans le dossier publié seulement ; service worker généré avec la liste exacte des fichiers à garder en cache
 // (tout sauf les ambiances sonores, mises en cache à la demande, la démonstration et les documents).
