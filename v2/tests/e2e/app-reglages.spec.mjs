@@ -8,10 +8,12 @@ import { ouvrir, axe, surveillerConsole, ORIGINE } from '../lib/app-aide.mjs';
 
 const nbOps = (page) => page.evaluate(async () => { const { openLocal } = await import('/v2/src/app/open.js'); const j = await openLocal(); const n = j.ops.length; j.close(); return n; });
 
-test('compte non configuré : état dit, aucune saisie de mot de passe, axe-core', async ({ page }) => {
+// Le service de comptes est configuré en production (projet kotonoha-v2-sync) : sans compte connecté, l'état le dit, aucun champ
+// de mot de passe n'est affiché et aucune requête ne part.
+test('sans compte connecté : état dit, aucune saisie de mot de passe, aucune requête, axe-core', async ({ page }) => {
   await ouvrir(page, null, '#/reglages');
-  await expect(page.locator('#reg-compte-etat')).toHaveText('Non configuré');
-  await expect(page.getByText('Aucun mot de passe n’est demandé ni envoyé.')).toBeVisible();
+  await expect(page.locator('#reg-compte-etat')).toHaveText('Sur cet appareil uniquement');
+  await expect(page.getByText(/Aucun mot de passe n’est demandé tant que vous ne l’avez pas choisi/)).toBeVisible();
   expect(await page.locator('input[type="password"], input[type="email"]').count()).toBe(0);
   // aucune requête sortante : tout reste local
   const requetes = []; page.on('request', (r) => { if (!r.url().startsWith(ORIGINE + '/')) requetes.push(r.url()); });
