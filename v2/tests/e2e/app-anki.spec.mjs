@@ -73,20 +73,35 @@ test('import complet : résumé fidèle, progression KOTONOHA intacte, réimport
   await expect(resume).toContainText('Ce fichier est déjà importé');
   await expect(page.getByRole('button', { name: 'Importer ces fiches' })).toHaveCount(0);
   await expect(page.locator('.anki-version')).toHaveCount(1);
-  // Révision : les deux fiches dues, puis arrêt.
-  await page.getByRole('button', { name: 'Commencer la révision' }).click();
+  // Révision (espace Fiches, lot D2) : les deux fiches dues (séance personnalisée « fiches dues » du paquet), notées « Correct », puis arrêt.
+  await page.getByRole('link', { name: 'Étudier dans « Fiches »' }).click(); await pret(page);
+  const ligne = page.locator('li.fi-paquet', { hasText: 'Essai::Vocabulaire' });
+  const paquet = await ligne.getAttribute('data-paquet');
+  const compteurs = async () => (await ligne.locator('.fi-compteur strong').allInnerTexts()).map(Number);
+  expect(await compteurs()).toEqual([7, 1, 1]); // nouvelles, apprentissage, à revoir
+  await page.goto('/v2/index.html#/fiches/personnalisee'); await pret(page);
+  await page.locator('#fi-perso-paquet').selectOption(paquet);
+  await page.locator('#fi-perso-etat').selectOption('due');
+  await page.getByRole('button', { name: 'Commencer la séance' }).click();
+  await expect(page.getByRole('heading', { name: 'Séance personnalisée : 2 fiches' })).toBeVisible();
   for (let i = 1; i <= 2; i++) {
-    await expect(page.getByRole('heading', { name: `Fiche ${i} sur 9` })).toBeVisible();
     await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-    await page.getByRole('button', { name: 'Je savais' }).click();
+    await page.getByRole('button', { name: /^Correct/ }).click();
+    await expect.poll(() => nbOps(page)).toBe(opsAvant + i);
   }
-  await expect(page.getByRole('heading', { name: 'Fiche 3 sur 9' })).toBeVisible();
-  await page.getByRole('button', { name: 'Arrêter' }).click();
-  await expect(page.locator('.anki-revision')).toContainText('2 fiches revues, 2 bien rappelées');
+  // Fin de séance (ou fiche remise en apprentissage qui revient) : on quitte.
+  await page.locator('#fi-arreter, #fi-seance-titre ~ .fi-seance-zone .barre-actions .btn-principal').first().click();
   expect(await nbOps(page)).toBe(opsAvant + 2);
+  await page.goto('/v2/index.html#/fiches'); await pret(page);
+  const apres = await compteurs();
+  expect(apres[0]).toBe(7); // aucune nouvelle introduite
+  await page.goto('/v2/index.html#/anki'); await pret(page);
+  // Même état du jour sur « Paquets Anki » et dans le tableau des fiches.
+  const texteJour = `${apres[1] + apres[2]} fiche${apres[1] + apres[2] > 1 ? 's' : ''} à revoir aujourd’hui, 7 nouvelles proposées`;
+  await expect(page.locator('#anki-a-revoir')).toContainText(texteJour);
   // Persistance : rechargement.
   await page.reload(); await pret(page);
-  await expect(page.locator('#anki-a-revoir')).toContainText('0 fiche à revoir aujourd’hui, 7 nouvelles proposées');
+  await expect(page.locator('#anki-a-revoir')).toContainText(texteJour);
   await expect(page.locator('#anki-paquets-liste')).toContainText('ici : 2 réponses');
   // Progression KOTONOHA toujours là.
   await page.goto('/v2/index.html#/lecon/1'); await pret(page);
@@ -95,7 +110,7 @@ test('import complet : résumé fidèle, progression KOTONOHA intacte, réimport
   await expect(page.locator('#lecon-anki')).toContainText('2 des');
   await expect(page.locator('#lecon-anki')).toContainText('1 des');
   await page.goto('/v2/index.html#/revision'); await pret(page);
-  await expect(page.locator('#revision-anki')).toContainText('Fiches Anki : 0 à revoir aujourd’hui, 7 nouvelles');
+  await expect(page.locator('#revision-anki')).toContainText(`Fiches Anki : ${apres[1] + apres[2]} à revoir aujourd’hui, 7 nouvelles`);
   // Recherche
   await page.goto('/v2/index.html#/anki'); await pret(page);
   await page.locator('#anki-recherche').fill('ねる');
@@ -163,9 +178,13 @@ test('sauvegarde complète (progression + fiches Anki) puis restauration sur un 
   await page.getByRole('checkbox', { name: 'Section étudiée' }).first().check();
   await page.goto('/v2/index.html#/anki'); await pret(page);
   await importer(page, F.principal);
-  await page.getByRole('button', { name: 'Commencer la révision' }).click();
+  // Une réponse « À revoir » à une carte du paquet, dans l'espace Fiches (lot D2).
+  const avant = await nbOps(page);
+  await page.goto('/v2/index.html#/fiches'); await pret(page);
+  await page.locator('li.fi-paquet', { hasText: 'Essai::Vocabulaire' }).getByRole('button').click();
   await page.getByRole('button', { name: 'Afficher la réponse' }).click();
-  await page.getByRole('button', { name: 'À revoir' }).click();
+  await page.getByRole('button', { name: /^À revoir/ }).click();
+  await expect.poll(() => nbOps(page)).toBe(avant + 1);
   await page.getByRole('button', { name: 'Arrêter' }).click();
   await page.goto('/v2/index.html#/reglages'); await pret(page);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Créer une sauvegarde' }).click()]);

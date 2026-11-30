@@ -2,6 +2,7 @@
 // Le corpus est assemblé à la demande à partir des données stockées et du journal (réponses KOTONOHA aux cartes).
 import { openAnkiStore, ankiDbName } from '../../infra/anki-store.js';
 import { assemblerCorpus, indexLecons, rapprocher } from '../../core/anki.js';
+import { cartesAnki, fileDuJour, reglagesDepuisJournal, reglagesGeneraux, fuseauLocal } from '../../core/fiches/index.js';
 
 export function ankiDe(ctx) {
   if (ctx._anki) return ctx._anki;
@@ -30,6 +31,15 @@ export function ankiDe(ctx) {
       if (!i) return parLoc.m;
       for (const it of c.items) { if (!it.note) continue; for (const l of rapprocher(it.note, i).liens) (parLoc.m.get(l.loc) || parLoc.m.set(l.loc, []).get(l.loc)).push(it); }
       return parLoc.m;
+    },
+    /** Compteurs du jour des cartes importées, comme les montre l'espace Fiches (`fileDuJour` : limites des paquets, apprentissage,
+     *  sœurs) ; null si rien n'est importé. `dues` = à revoir + en apprentissage. */
+    async compteursDuJour() {
+      if (await a.vide()) return null;
+      const c = await a.corpus(); if (!c.items.length) return null;
+      const reglages = reglagesDepuisJournal(ctx.journal.derived);
+      const n = fileDuJour(cartesAnki(c.items, { reglages }), { maintenant: ctx.maintenant(), ...reglagesGeneraux(reglages, fuseauLocal) }).compteurs;
+      return { ...n, dues: n.aRevoir + n.apprentissage };
     },
     /** Corpus complet pour une sauvegarde (null si rien n'a été importé). */
     async pourSauvegarde() { if (await a.vide()) return null; return (await a.store()).exporter(); },
