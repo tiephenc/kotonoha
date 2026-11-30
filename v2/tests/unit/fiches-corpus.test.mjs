@@ -175,3 +175,13 @@ test('jmv optionnel : un sens anglais reste en anglais et signalé ; un mot déj
   assert.equal(ori[0].donnees.sensAnglais, 'to get up');
   assert.equal(ori[0].donnees.langueSens, 'fr');
 });
+
+test('motif de grammaire : balisé japonais seulement s’il n’a aucune lettre latine (un intitulé français n’est jamais lang="ja")', () => {
+  const motifs = res.fiches.filter((f) => f.type === 'grammaire').flatMap((f) => [...f.recto.lignes, ...f.verso.lignes]).filter((l) => l.etiquette === 'Motif');
+  assert.ok(motifs.length > 0);
+  for (const l of motifs) {
+    const latin = /[A-Za-zÀ-ÿ]/u.test(l.texte), ja = /[぀-ヿ㐀-鿿]/u.test(l.texte);
+    assert.equal(!!l.ja, ja && !latin, `motif « ${l.texte} »`);
+  }
+  assert.ok(motifs.some((l) => !l.ja) && motifs.some((l) => l.ja), 'les deux cas existent dans le corpus');
+});
