@@ -50,7 +50,7 @@ for (const [nom, hash, sorte] of VUES) {
     // dans une série en cours (exercices), le point de départ de Tab est le dernier élément cliqué : l'ordre de tête n'y est pas vérifié
     if (!sorte) {
       expect(vus[0], 'premier arrêt = lien d’évitement').toMatch(/Aller au contenu/);
-      expect(vus.join(' > '), 'navigation atteinte').toMatch(/Accueil/);
+      expect(vus.join(' > '), 'navigation atteinte').toMatch(/Aujourd’hui/); // premier onglet de la navigation principale
     }
     expect(vus.length).toBeGreaterThan(4);
     expect(sansIndicateur, 'arrêts sans indicateur de focus visible').toEqual([]);

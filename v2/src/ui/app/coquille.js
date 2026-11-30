@@ -252,8 +252,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     const r = analyser(location.hash);
     // Le Focus ne se remonte pas quand seul le catalogue change d'état : le minuteur affiché (et les champs en cours de saisie) restent intacts.
     if (!focus && (r.vue === 'focus' || r.vue === 'pause' || r.vue === 'anki') && courante?.cle === r.vue) return;
-    // Dernière vue d'étude : « Reprendre l'étude » de l'écran de pause y ramène exactement (vue ou leçon).
-    if (r.vue !== 'focus' && r.vue !== 'pause' && r.vue !== 'introuvable') retenirRetour(location.hash || '#/');
+    // Dernière vue d'étude : « Reprendre l'étude » de l'écran de pause y ramène exactement (vue ou leçon). L'accueil n'est qu'un
+    // passage vers le Focus (onglet Aujourd'hui) : il ne remplace pas une vue d'étude déjà retenue.
+    if (r.vue !== 'focus' && r.vue !== 'pause' && r.vue !== 'introuvable' && !(r.vue === 'accueil' && ctx.retourEtude())) retenirRetour(location.hash || '#/');
     courante?.fin?.();
     let v;
     if (r.vue === 'introuvable') v = introuvable();

@@ -97,7 +97,12 @@ export function vue(ctx, r) {
     if (nouveau) reglerPref(ctx.journal, sujetVu(k.id), true).catch(() => {});   // l'obtention est dérivée ; seule la « nouveauté » est mémorisée
   }
 
-  const rendre = () => (kamon ? rendreFiche() : rendreCollection());
+  // Un nouveau rendu (documents relus, mise à jour) remplace les nœuds : le focus clavier est rendu au même casier.
+  const rendre = () => {
+    const actif = racine.contains(document.activeElement) ? document.activeElement.closest('[data-kamon]')?.dataset.kamon : null;
+    if (kamon) rendreFiche(); else rendreCollection();
+    if (actif) racine.querySelector(`[data-kamon="${CSS.escape(actif)}"] a`)?.focus();
+  };
   rendre();
   relireDocuments(ctx).then((c) => { if (c && vivant) rendre(); });
   return { titre: kamon ? `${kamon.j.replace(/\{[^}]*\}/g, '')} · Kamon` : 'Kamon', element: racine, fin() { vivant = false; }, maj() { if (vivant && !kamon) rendre(); } };
