@@ -24,6 +24,9 @@ export const MAX_EXEMPLES_VOCAB = 3;
 const idKanji = (c) => `u${c.codePointAt(0).toString(16)}`;
 const elementDeLoc = (loc) => loc.replace(/#/g, '~');
 const L = (etiquette, texte, extra = {}) => ({ etiquette, texte: texte == null ? null : String(texte), ...extra });
+/** Un motif de grammaire est du japonais seulement s'il n'a aucune lettre latine (« 〜てから ») ; « Les trois groupes » ou « Particule は »
+ * sont du français, éventuellement mêlé de japonais, que l'écran balise passage par passage. */
+const motifJa = (m) => /[぀-ヿ㐀-鿿]/u.test(String(m ?? '')) && !/[A-Za-zÀ-ÿ]/u.test(String(m ?? ''));
 const lignes = (...l) => l.filter((x) => x && x.texte !== null && x.texte.trim() !== '');
 const decoupeLectures = (s) => String(s ?? '').split(/[・,、]/).map((t) => t.trim()).filter(Boolean);
 const fixe = (o) => Object.freeze(o);
@@ -163,11 +166,11 @@ export function construireFiches(catalogue, { jmv = null } = {}) {
       donnees: { motif: g.motif, construction: g.forme, emploi: g.sens, explication: g.explication, nuances, restrictions, registres, noteLecon: note, exemples: exs, id: g.id },
     };
     const f = (facette, recto, verso) => ajoute({ ...commun, id: `fiche:${facette}:${g.loc}`, facette, sujet: facetSubject(`kc:${element}`, facette), recto, verso });
-    f('G-COMP', { invite: 'Quel est l’emploi de cette construction ?', lignes: lignes(L('Motif', g.motif, { ja: true })) },
+    f('G-COMP', { invite: 'Quel est l’emploi de cette construction ?', lignes: lignes(L('Motif', g.motif, { ja: motifJa(g.motif) })) },
       { lignes: lignes(L('Construction', g.forme, { ja: true }), L('Emploi', g.sens), L('Explication', g.explication),
         ...nuances.map((t) => L('Nuance', t)), ...restrictions.map((t) => L('Restriction', t)), ...registres.map((t) => L('Registre', t)), note ? L('Nuance de la leçon', note.texte) : null, ...versExs) });
     if (g.forme && g.sens) {
-      f('G-PROD', { invite: 'Quelle construction employer pour dire cela ?', lignes: lignes(L('Emploi', g.sens), L('Motif', g.motif, { ja: true })) },
+      f('G-PROD', { invite: 'Quelle construction employer pour dire cela ?', lignes: lignes(L('Emploi', g.sens), L('Motif', g.motif, { ja: motifJa(g.motif) })) },
         { lignes: lignes(L('Construction', g.forme, { ja: true }), L('Explication', g.explication), ...restrictions.map((t) => L('Restriction', t)), ...versExs) });
     }
     for (const e of g.exemples) {
@@ -175,7 +178,7 @@ export function construireFiches(catalogue, { jmv = null } = {}) {
         ...commun, type: 'contexte', id: `fiche:ctx:G-COMP:${g.loc}@${e.loc}`, loc: e.loc, facette: 'G-COMP', sujet: facetSubject(`kc:${element}`, 'G-COMP'),
         donnees: { ...commun.donnees, cible: { genre: 'grammaire', motif: g.motif }, phrase: { loc: e.loc, ja: e.jp, fr: e.fr, grammaire: g.loc } },
         recto: { invite: 'Quelle construction cette phrase illustre-t-elle ?', lignes: lignes(L('Phrase', e.jp, { ja: true })) },
-        verso: { lignes: lignes(L('Motif', g.motif, { ja: true }), L('Construction', g.forme, { ja: true }), L('Emploi', g.sens), L('Traduction de la phrase', e.fr)) },
+        verso: { lignes: lignes(L('Motif', g.motif, { ja: motifJa(g.motif) }), L('Construction', g.forme, { ja: true }), L('Emploi', g.sens), L('Traduction de la phrase', e.fr)) },
       });
     }
   }

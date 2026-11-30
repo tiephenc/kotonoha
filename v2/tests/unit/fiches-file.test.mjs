@@ -153,3 +153,18 @@ test('parcours réel (fiches natives) : nouvelle → Correct → étape de 10 mi
   const c = cartesNatives(fiches, derive(ops), k).find((x) => x.sujet === fiches[0].sujet);
   assert.equal(c.genre, 'revision'); assert.ok(c.echeanceJour > AUJ, 'diplômée : révision un autre jour');
 });
+
+test('limite du paquet parent partagée entre familles : les nouvelles vues ailleurs aujourd’hui sont déduites quand on étudie une famille (Anki v3)', () => {
+  // `fiches` : 2 nouvelles par jour pour toutes les familles ; une nouvelle de Vocabulaire déjà introduite aujourd'hui.
+  const ch = (fam) => [{ paquet: 'fiches', nouvelles: 2, revisions: 200 }, { paquet: fam, nouvelles: 20, revisions: 200 }];
+  const vue = [{ t: NOW - 3600_000, g: 3, type: 0, ivl: -600, lastIvl: 0, ms: 2000, avant: 'nouvelle', source: 'kotonoha' }];
+  const fam = (s, f, p, o = {}) => neuve(s, p, { paquet: f, paquets: ['fiches', f], limites: ch(f), ...o });
+  const c = [
+    fam('v-vu', 'fiches.vocabulaire', 1, { genre: 'apprentissage', intrajour: true, echeance: NOW + 600 * MIN, echeanceJour: AUJ, historique: vue }),
+    fam('k1', 'fiches.kanji', 1), fam('k2', 'fiches.kanji', 2), fam('k3', 'fiches.kanji', 3),
+  ];
+  const f = fileDuJour(c, { maintenant: NOW, jour: JOUR, melange: 'apres', paquet: 'fiches.kanji' });
+  assert.deepEqual(sujets(f), ['k1'], 'une seule nouvelle restante sur la limite commune de 2');
+  assert.equal(f.compteurs.nouvelles, 1);
+  assert.equal(fileDuJour(c, { maintenant: NOW, jour: JOUR, melange: 'apres' }).compteurs.nouvelles, 1, 'même reste vu depuis le parent');
+});

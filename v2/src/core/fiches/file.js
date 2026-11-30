@@ -65,7 +65,10 @@ export function fileDuJour(cartes, { maintenant, jour = { heureDebut: 4, decalag
   const cj = contexteJour(maintenant, jour), aujourdhui = cj.jour, avance = maintenant + apprendreEnAvance * 60_000;
   const dansPaquet = (c) => !paquet || c.paquet === paquet || c.paquets.includes(paquet) || c.paquet.startsWith(`${paquet}.`);
   const toutes = cartes.filter(dansPaquet);
-  const faits = faitsDuJour(toutes, aujourdhui, jour);
+  // Faits du jour comptés sur TOUTES les cartes (par paquet) : une limite parente partagée (`fiches`) est diminuée de ce qui a été
+  // vu dans les autres familles, et une sœur vue dans un autre paquet enfouit la carte, comme Anki v3 qui applique les limites des
+  // paquets parents quand on étudie un sous-paquet.
+  const faits = faitsDuJour(cartes, aujourdhui, jour);
   const exclues = { suspendues: 0, enfouies: 0, soeurs: 0, limite: 0 };
   const intra = [], plusTard = [], revisions = [], nouvelles = [];
   for (const c of toutes) {
