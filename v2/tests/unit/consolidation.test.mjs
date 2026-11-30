@@ -56,7 +56,7 @@ test('FSRS-4.5 : mêmes paramètres et mêmes résultats que la V1 sur une suite
 
 test('schéma 2 : preuves d’une réponse validées ; présentation (expose) ; une opération de schéma 1 reste lisible', () => {
   const base = { dev: newId('dev', undefined, T0), hlc: [T0, 0], t: T0 };
-  assert.equal(SCHEMA, 2);
+  assert.equal(SCHEMA, 3); // schéma 3 (fiches) : champs et types ajoutés seulement, les preuves du schéma 2 inchangées
   const ok = makeOp({ ...base, type: 'answer', subject: SEN, payload: { ok: true, item: 'kc:ex.keiken-1', fmt: 'qcm', prv: 2, aid: 'aucune', fresh: true, mob: true, ms: 2400 } });
   assert.deepEqual(validate(ok), []);
   const bad = (payload) => validate({ ...ok, payload });
@@ -67,7 +67,8 @@ test('schéma 2 : preuves d’une réponse validées ; présentation (expose) ; 
   assert.deepEqual(validate({ ...ok, type: 'expose', payload: {} }), []);
   assert.ok(validate({ ...ok, type: 'expose', subject: MOT, payload: {} }).length, 'présentation d’une facette seulement');
   assert.deepEqual(validate({ ...ok, s: 1, payload: { ok: true, ms: 900 } }), [], 'schéma 1');
-  assert.ok(validate({ ...ok, s: 3 }).some((e) => e.startsWith('schéma plus récent')));
+  assert.deepEqual(validate({ ...ok, s: 2 }), [], 'schéma 2');
+  assert.ok(validate({ ...ok, s: SCHEMA + 1 }).some((e) => e.startsWith('schéma plus récent')));
   assert.deepEqual(parseFacet(FOR), { item: MOT, facet: 'V-FOR' });
   assert.equal(parseFacet('kf:w.keiken#X-ABC'), null);
 });

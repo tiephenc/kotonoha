@@ -97,7 +97,7 @@ export function vueAnki(ctx) {
       });
       const noter = async (ok) => {
         try {
-          const r = await j.record('answer', it.sujet, { ok, ctx: 'pratique', fmt: 'anki' });
+          const r = await j.record('answer', it.sujet, { ok, g: ok ? 3 : 1, ctx: 'pratique', fmt: 'anki' }); // boutons binaires (lot D2 : quatre évaluations) : Correct ou À revoir
           if (!r.saved) ctx.signaler('Votre réponse n’a pas pu être enregistrée sur cet appareil ; elle est gardée en attente (voir le bandeau).');
         } catch (e) { ctx.echec(e); return; }
         faites++; if (ok) justes++;
@@ -154,7 +154,7 @@ export function vueAnki(ctx) {
     const guidsPar = new Map();
     for (const n of notes.values()) { const l = ligVer.get(n.version); (guidsPar.get(l) || guidsPar.set(l, new Set()).get(l)).add(n.guid); }
     const connues = b.cartes.filter((x) => actives.has(x.version)).map((x) => { const n = notes.get(`${x.version}|${x.nid}`); return { cle: x.cle, lignee: x.lignee, id: x.id, guid: n?.guid ?? null, ord: x.ord, mid: n?.mid ?? null }; });
-    const reponses = new Map([...c.reponses.entries()].map(([k, v]) => [k, v.length]));
+    const reponses = new Map([...c.reponses.entries()].map(([k, v]) => [k, v.filter((x) => !x.reinitialiser).length]));
     return { versions: b.versions.filter((v) => actives.has(v.id)), lignees: b.lignees.map((l) => ({ id: l.id, nom: l.nom, guids: guidsPar.get(l.id) || new Set() })), connues, reponses };
   }
 
