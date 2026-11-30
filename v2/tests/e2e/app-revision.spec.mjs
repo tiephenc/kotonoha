@@ -23,7 +23,8 @@ test('application réelle : rien à réviser, aucune échéance, aucun contenu d
   await expect(page.getByRole('heading', { level: 2, name: 'Rien à réviser pour l’instant.' })).toBeVisible();
   await expect(page.locator('.revision')).toContainText('Aucune révision n’est prévue pour l’instant');
   await expect(page.getByRole('button', { name: 'Commencer la séance' })).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Révisions' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pratiquer' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Rubriques Pratiquer' }).getByRole('link', { name: 'Révisions' })).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveTitle('Révisions · KOTONOHA');
   expect(await axe(page)).toEqual([]);
   expect(erreurs).toEqual([]);
@@ -44,7 +45,7 @@ test('après un travail du jour : rien à réviser, avec la prochaine échéance
   const sec = page.locator('#s-quiz');
   await sec.getByRole('button', { name: 'Commencer la série' }).click();
   await repondre(page, sec, 2);
-  await page.getByRole('link', { name: 'Révisions' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pratiquer' }).click(); // onglet des révisions
   await expect(page.getByRole('heading', { level: 2, name: 'Rien à réviser pour l’instant.' })).toBeVisible();
   await expect(page.locator('.revision')).toContainText(/Prochaine révision\s: \S+ \d+ \S+\./);
   await expect(page.locator('.revision')).not.toContainText(/retard/i);
@@ -112,7 +113,7 @@ test('Q-12 : étude personnelle désactivée, des éléments dus mais aucun cont
 test('erreur de calcul : message, détail technique, nouvel essai', async ({ page }) => {
   await ouvrir(page, {}, '#/parcours');
   await page.evaluate(async () => { const { journal } = await window.kxApp; Object.defineProperty(journal, 'derived', { configurable: true, get() { throw new Error('panne simulée'); } }); });
-  await page.getByRole('link', { name: 'Révisions' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Pratiquer' }).click(); // onglet des révisions
   await expect(page.locator('.revision')).toContainText('Les révisions n’ont pas pu être calculées. Vos réponses sont intactes : réessayez.');
   await expect(page.locator('#revision-detail')).toContainText('panne simulée');
   expect(await axe(page)).toEqual([]);

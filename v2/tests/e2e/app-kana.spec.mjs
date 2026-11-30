@@ -54,7 +54,8 @@ test('liste des groupes : 86 groupes dans l’ordre, hors échelle JLPT, navigat
   await expect(page.locator('.lecon-ligne')).toHaveCount(86);
   await expect(lienGroupe(page, 1)).toContainText('Groupe 1 : あ い う');
   await expect(lienGroupe(page, 1)).toContainText('non commencé');
-  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Kana' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Apprendre' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Rubriques Apprendre' }).getByRole('link', { name: 'Kana' })).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveTitle('Kana · KOTONOHA');
   const ordre = await page.locator('.vue-kana h2').allTextContents();
   expect(ordre[1]).toMatch(/^Hiragana/);

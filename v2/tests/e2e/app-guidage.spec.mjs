@@ -33,7 +33,7 @@ test('nouvel apprenant : « Aujourd’hui » propose N5-1, aucun acquis inventé
   await expect(page.locator('.vue-accueil')).not.toContainText('Par compétence');
   expect(await axe(page)).toEqual([]);
   expect(await sansDefilementHorizontal(page)).toBe(true);
-  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Parcours' }).click();
+  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Apprendre' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Parcours N5');
   expect(erreurs).toEqual([]);
 });

@@ -89,11 +89,12 @@ test('compte, sans service de comptes : état, message V1/V2, aucun champ de mot
   await expect(page.locator('#vue')).toContainText('Votre compte de la version précédente n’est pas utilisé ici ; vos données sont reprises par la migration.');
   await expect(page.locator('#vue')).toContainText('Aucune donnée locale n’est effacée à la connexion.');
   await expect(page.locator('input[type="password"], input[type="email"]')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Réglages' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Profil' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('navigation', { name: 'Rubriques Profil' }).getByRole('link', { name: 'Profil', exact: true })).toHaveAttribute('aria-current', 'page');
   expect(await axe(page)).toEqual([]);
   await page.goto('about:blank');
   await ouvrir(page, null, '#/reglages');
-  await page.getByRole('link', { name: 'Compte et second appareil' }).click();
+  await page.getByRole('link', { name: 'Se connecter ou créer un compte' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Compte et second appareil' })).toBeVisible();
 });
 
@@ -103,7 +104,7 @@ test('compte, avec un module distant (serveur factice) : libellé de synchronisa
   await relier(page, server, uid);
   await ouvrir(page, { remote: true, account: `ecrans-${uid}` }, '#/compte');
   await expect(page.locator('#compte-etat')).not.toHaveText('Sur cet appareil uniquement');
-  await expect(page.locator('#vue')).toContainText('Votre travail sur cet appareil sera rattaché au compte');
+  await expect(page.locator('#vue')).toContainText('Votre travail sur cet appareil est envoyé au compte en arrière-plan');
   await page.getByRole('button', { name: 'Synchroniser maintenant' }).click();
   await expect(page.locator('#compte-etat')).toContainText(/Synchronisé/);
   expect(await axe(page)).toEqual([]);
