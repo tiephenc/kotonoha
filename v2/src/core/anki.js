@@ -253,7 +253,42 @@ export function analyserImport({ donnees, meta, existant, index = null, maintena
     correspondances: index ? { liees, ambigues, sans, parType } : null,
     medias: meta.entreesMedias ?? 0, schema: d.schema, entree: meta.entree ?? null,
     planificationPresente: d.revisions.length > 0 || d.cartes.some((c) => c.type !== 0),
+    optionsAnki: resumerOptions(d.options, d.cartes),
   };
+}
+
+// ——— Options de planification et état mémoire enregistrés par Anki (lecture seule, lot C) ———
+
+/**
+ * État mémoire FSRS qu'Anki a rangé dans `cards.data` : `{stabilite, difficulte, retentionVisee, derniereRevision, declin, position, donneesPersonnalisees}`
+ * (seuls les champs présents). `carte.memoire` si l'import l'a déjà décodé ; sinon décodé depuis `carte.data` (versions importées avant le lot C :
+ * même résultat, rien à réimporter). `null` si Anki n'a rien enregistré d'exploitable. Ne modifie jamais la carte.
+ * @param {{memoire?: any, data?: any}} carte
+ */
+export function memoireAnkiCarte(carte) {
+  if (carte?.memoire) return carte.memoire;
+  let o; try { o = JSON.parse(typeof carte?.data === 'string' ? carte.data : ''); } catch { return null; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const m = {}, n = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+  for (const [k, v] of [['stabilite', n(o.s)], ['difficulte', n(o.d)], ['retentionVisee', n(o.dr)], ['derniereRevision', n(o.lrt)], ['declin', n(o.decay)], ['position', n(o.pos)]]) if (v !== undefined) m[k] = v;
+  if (typeof o.cd === 'string' && o.cd) m.donneesPersonnalisees = o.cd;
+  return Object.keys(m).length ? m : null;
+}
+
+/**
+ * Préréglage d'options rattaché à un paquet Anki (`version.options`, ajoutées par le lot C ; absentes des versions plus anciennes : `null` = inconnu).
+ * @param {{presets?: any[], paquets?: any[]}|null|undefined} options @param {number} did identifiant Anki du paquet
+ */
+export function presetDuPaquet(options, did) {
+  const p = options?.paquets?.find((x) => x.id === did);
+  if (!p || p.presetId == null) return null;
+  return options.presets?.find((x) => x.id === p.presetId) ?? null;
+}
+
+/** Résumé des options lues (analyse avant import) : ce qu'Anki avait enregistré, sans interprétation. `null` si la lecture n'en fournit pas. */
+function resumerOptions(options, cartes) {
+  if (!options) return null;
+  return { source: options.source, presets: options.presets.length, paquets: options.paquets.length, fsrsActif: options.fsrsActif, jourDebutHeure: options.jourDebutHeure, cartesAvecEtatMemoire: cartes.reduce((n, c) => n + (memoireAnkiCarte(c) ? 1 : 0), 0) };
 }
 
 // ——— Corpus de travail (toutes versions) et séance ———

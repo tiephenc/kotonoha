@@ -229,7 +229,7 @@ export function vueAnki(ctx) {
       const lignee = ligneeExistante || { id: newId('ku', 'lin', t), nom: nomPaquet, creeLe: t };
       const ident = identifierCartes(d, ex.connues, res.empreinteBase, lignee.id);
       const v = res.empreinteBase;
-      const version = { id: v, lignee: lignee.id, nomFichier: f.name, octets: f.size, importeLe: t, schema: d.schema, crt: d.crt, entree: res.entree, entreesMedias: res.entreesMedias, modeles: d.modeles, paquets: d.paquets, compte: { notes: d.notes.length, cartes: d.cartes.length, revisions: d.revisions.length }, empreinteGuids: res.empreinteGuids };
+      const version = { id: v, lignee: lignee.id, nomFichier: f.name, octets: f.size, importeLe: t, schema: d.schema, crt: d.crt, entree: res.entree, entreesMedias: res.entreesMedias, modeles: d.modeles, paquets: d.paquets, ...(d.options ? { options: d.options } : {}), compte: { notes: d.notes.length, cartes: d.cartes.length, revisions: d.revisions.length }, empreinteGuids: res.empreinteGuids };
       const notes = d.notes.map((n) => ({ k: `${v}|${n.id}`, version: v, ...n }));
       const cartes = d.cartes.map((c) => ({ k: `${v}|${c.id}`, version: v, ...c, ...ident.carte.get(c.id) }));
       const revisions = d.revisions.map((r) => ({ k: `${v}|${r.id}`, version: v, ...r }));
