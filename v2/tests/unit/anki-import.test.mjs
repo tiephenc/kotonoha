@@ -79,7 +79,7 @@ test('état d’une carte : historique rejoué (FSRS), échéance Anki gardée, 
   assert.equal(appr.statut, 'apprentissage'); assert.equal(appr.due, A.jourLocal(MAINTENANT));
 });
 
-test('réponses KOTONOHA : seules celles postérieures à la dernière révision Anki comptent ; réussite = intervalle FSRS, échec = demain', () => {
+test('réponses KOTONOHA : seules celles postérieures à la dernière révision Anki comptent ; réussite = intervalle du moteur, échec = réapprentissage (étape de 10 min d’Anki)', () => {
   const carte = { type: 2, queue: 2, due: 1400, ivl: 10, factor: 2500, mod: (MAINTENANT - 5 * 864e5) / 1000 };
   const revs = [{ id: MAINTENANT - 15 * 864e5, ease: 3, type: 0 }, { id: MAINTENANT - 5 * 864e5, ease: 3, type: 1 }];
   const avant = A.etatCarte({ carte, revisions: revs, reponses: [{ t: MAINTENANT - 6 * 864e5, ok: false }], crt: 1669777200 });
@@ -87,7 +87,11 @@ test('réponses KOTONOHA : seules celles postérieures à la dernière révision
   const ok = A.etatCarte({ carte, revisions: revs, reponses: [{ t: MAINTENANT, ok: true }], crt: 1669777200 });
   assert.equal(ok.source, 'anki+kotonoha'); assert.ok(ok.due > A.jourLocal(MAINTENANT)); assert.equal(ok.statut, 'revision');
   const ko = A.etatCarte({ carte, revisions: revs, reponses: [{ t: MAINTENANT, ok: false }], crt: 1669777200 });
-  assert.equal(ko.due, A.jourLocal(MAINTENANT) + 1); assert.equal(ko.statut, 'apprentissage'); assert.equal(ko.maitrisee, false);
+  // Lot B+D1 : l'ancienne règle binaire (« échec = demain ») est remplacée par le moteur conforme à Anki : un oubli d'une carte en
+  // révision la met en réapprentissage, à revoir après la première étape (10 min par défaut, fuzz d'étape d'au plus 25 %).
+  assert.equal(ko.due, A.jourLocal(MAINTENANT)); assert.equal(ko.statut, 'apprentissage'); assert.equal(ko.maitrisee, false);
+  assert.equal(ko.planif.type, 'reapprentissage'); assert.equal(ko.planif.oublis, 1);
+  assert.ok(ko.echeance >= MAINTENANT + 600_000 && ko.echeance <= MAINTENANT + 750_000, `échéance ${ko.echeance - MAINTENANT} ms`);
 });
 
 test('identité des cartes : (1) même cards.id + GUID + rang, toutes lignées ; (2) GUID + rang + modèle dans la lignée ; (3) nouvelle ou « à rapprocher »', () => {

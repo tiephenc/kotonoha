@@ -33,7 +33,7 @@ Ce document décrit le fichier produit par « Créer une sauvegarde ». Un fichi
 | `createdAt` | date de création, en millisecondes depuis le 01/01/1970 (UTC) |
 | `account` | compte d'origine, ou `null` pour l'usage sans compte. Un fichier d'un autre compte est refusé. L'ajout « comme données d'un autre compte » (08 §10.5) suppose un espace séparé, qui n'existe pas en PH-1 |
 | `dev` | appareil qui a créé le fichier |
-| `schema` | version de schéma des opérations (08 §11) |
+| `schema` | version de schéma des opérations (08 §11) écrite par l'application qui a créé le fichier : 1, 2 ou 3 (voir §4.1) |
 | `rules` | version des règles de dérivation |
 | `catalog` | version du catalogue, `null` tant qu'il n'existe pas (PH-3) |
 | `kind` | `complete` ; `avant-restauration`, `avant-coupure` ou `avant-effacement` pour la copie faite automatiquement avant une action risquée (08 §10.1, conservée 90 jours ; avant un effacement, les objets à effacer en sont exclus) ; `point-de-chaine` pour un point de la chaîne automatique (§9) ; `sauvegarde-distante` pour un point reconstitué depuis les sauvegardes en ligne du compte (§10) |
@@ -55,7 +55,7 @@ Le tableau est trié dans l'ordre total : HLC, puis appareil, puis identifiant. 
 | Champ | Contenu |
 |---|---|
 | `op` | `op:` suivi d'un UUIDv7 (RFC 9562) |
-| `type` | `answer`, `session`, `pref`, `plan`, `doc.rev`, `trash`, `untrash`, `erase`, `erase.cancel`, `cut`, `uncut`, `restore` |
+| `type` | `answer`, `expose`, `session`, `pref`, `plan`, `doc.rev`, `trash`, `untrash`, `erase`, `erase.cancel`, `erase.revoke`, `cut`, `uncut`, `restore` ; depuis le schéma 3 : `card.suspend`, `card.bury`, `card.flag`, `card.forget`, `fiches.opt` |
 | `s` | version de schéma |
 | `hlc` | horloge logique hybride `[millisecondes, compteur]`, qui sert à ordonner |
 | `t` | instant réel de l'action selon l'appareil, en millisecondes. Il sert aux intervalles, jamais à l'ordre |
@@ -65,6 +65,23 @@ Le tableau est trié dans l'ordre total : HLC, puis appareil, puis identifiant. 
 | `origin` | `v2`, `v1-import`, `anki-import` ou `restauration` |
 
 **Aucun texte libre n'entre dans une opération** (08 §19.1). Une chaîne de caractères y compte au plus 200 caractères. Les textes de l'apprenant sont dans `objs`.
+
+### 4.1 Versions de schéma
+
+Chaque version n'**ajoute** que des champs facultatifs ou des types : une opération d'un schéma antérieur est lue telle quelle, sans conversion. Une opération ou un fichier d'un schéma **plus récent** que l'application est refusé (« mettez KOTONOHA à jour »), sans rien écrire.
+
+| Schéma | Ajouts |
+|---|---|
+| 1 | opérations d'origine |
+| 2 | preuves d'une réponse (`answer` : `item`, `fmt`, `prv`, `aid`, `fresh`, `mob`) ; présentation d'une facette (`expose`) |
+| 3 | fiches de révision « comme Anki » : note à quatre niveaux d'une réponse, gestion des fiches, options des fiches (ci-dessous) |
+
+Schéma 3 :
+- `answer` peut porter `g` ∈ {1, 2, 3, 4} (À revoir, Difficile, Correct, Facile : Again, Hard, Good, Easy d'Anki). Quand `g` est présent, `ok` vaut obligatoirement `g > 1` : un lecteur qui ne lit que `ok` n'est jamais trompé. Une réponse sans `g` se lit ok → Correct (3), ko → À revoir (1).
+- `card.suspend` `{on}` : suspendre (`true`) ou réactiver (`false`) une fiche ; `card.bury` `{j, on}` : enfouir (ou désenfouir) pour le jour Anki `j` (jour absolu, l'heure de début du jour comprise), la fiche revient le jour suivant ; `card.flag` `{f}` : drapeau 0 à 7 (couleurs d'Anki, 0 = aucun) ; `card.forget` `{}` : « Oublier » (remise à neuf de la planification ; l'historique reste). Sujet : une carte Anki importée (`anki:…`) ou une fiche native (`kf:…`). Catégorie DC-2. L'état qui en résulte est dérivé (la dernière opération de l'ordre total l'emporte), jamais stocké.
+- `fiches.opt` `{k, v}` : réglage des fiches. Sujet (portée) : `fiches` (fiches natives et réglages généraux), `fiches.vocabulaire`, `fiches.kanji`, `fiches.grammaire`, ou un paquet Anki `anki:<lignée>#<did>`. Clés : `nouvellesJour` (0–9999), `revisionsJour` (0–99 999), `retention` (70–99, en %), `etapes` et `etapesReapprentissage` (au plus 10 durées en minutes), `intervalleMax` (1–36 500 j), `heureDebut` (0–23 h), `apprendreEnAvance` (0–1440 min), `enfouirSoeurs` (booléen), `melange` (`apres`, `avant`, `mele`). `v: null` retire le réglage. Catégorie DC-4.
+
+Les opérations de la migration V1 gardent le schéma 2 (`SCHEMA_IMPORT_V1`) : leur identifiant ne dépend que de leur contenu, et deux versions de l'application doivent produire des opérations identiques pour le même import.
 
 ## 5. Objets de contenu (`objs`)
 
@@ -94,6 +111,8 @@ Toutes les étapes ont lieu sans aucune écriture :
 4. contrôle de l'ordre, de l'absence de doublon et de la validité de chaque opération ;
 5. contrôle de l'empreinte salée de chaque objet ;
 6. dérivation à blanc comparée à `derived`.
+
+Une sauvegarde d'un schéma antérieur (`header.schema` inférieur à celui de l'application), sous les mêmes règles de dérivation, est vérifiée à blanc comme les autres : l'état dérivé ne dépend du schéma que par sa mention dans la vue, et la comparaison se fait avec le schéma déclaré par le fichier. Elle n'est jamais refusée pour ce seul motif (test : `tests/unit/schema3-compatibilite.test.mjs`).
 
 Une sauvegarde faite sous des règles de dérivation plus anciennes (`header.rules` inférieur à celles de l'application) reste acceptée : son état dérivé dépend des règles et n'est donc pas comparable. L'étape 6 est alors remplacée par une note, et l'intégrité repose sur les étapes 3 à 5. Une sauvegarde faite sous des règles plus récentes est refusée, comme un schéma plus récent.
 
@@ -134,3 +153,5 @@ Distinctes de la synchronisation (voir `SYNCHRONISATION.md`). Firestore, collect
 ## 11. Évolution
 
 Une version 2 du format sera lisible par les versions suivantes de KOTONOHA. Les conversions se feront à la lecture, par des fonctions pures et testées (08 §11). Un fichier n'est jamais réécrit.
+
+Synchronisation (même règle que les fichiers) : un appareil encore au schéma 2 qui reçoit un lot de schéma 3 ne l'applique pas, passe à l'état « mise à jour requise », garde ses propres actions en file sans les envoyer, et tout est reçu puis envoyé après la mise à jour ; rien n'est perdu (`tests/unit/schema3-compatibilite.test.mjs`).
