@@ -32,9 +32,10 @@ test('catalogue indisponible : message, détail, nouvel essai qui réussit', asy
   await expect(page.locator('#erreur-detail')).toContainText('Détail technique');
   expect(await axe(page)).toEqual([]);
   // les réglages restent utilisables : ils ne dépendent pas du catalogue
-  await page.getByRole('link', { name: 'Réglages' }).click();
+  await page.locator('#nav-principale').getByRole('link', { name: 'Profil', exact: true }).click();
+  await page.locator('#sous-nav').getByRole('link', { name: 'Réglages', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Réglages' })).toBeVisible();
-  await page.goBack();
+  await page.goBack(); await page.goBack(); // Réglages → Profil → leçon en panne
   panne = false;
   await page.getByRole('button', { name: 'Réessayer' }).click();
   await expect(page.getByRole('heading', { level: 1, name: /^Leçon 1 ·/ })).toBeVisible();

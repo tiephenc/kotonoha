@@ -30,9 +30,14 @@ async function demarrer(page, hash = '#/reglages') {
   await ouvrir(page, null, hash);
   await page.clock.pauseAt(new Date('2026-03-02T09:05:00')); // le temps ne passe plus que par runFor
 }
+/** Navigation réelle : l’onglet de `#nav-principale`, puis la rubrique de `#sous-nav`. */
+async function allerA(page, onglet, rubrique) {
+  await page.locator('#nav-principale').getByRole('link', { name: onglet, exact: true }).click();
+  await page.locator('#sous-nav').getByRole('link', { name: rubrique, exact: true }).click();
+}
 /** Depuis la vue courante : ouvre le Focus, règle 5 min de travail et `pause` min de pause, commence, fait finir le bloc. */
 async function blocTermine(page, pause = 10) {
-  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await allerA(page, 'Aujourd’hui', 'Focus');
   await page.fill('#foc-travail', '5'); await page.fill('#foc-pause', String(pause)); await page.locator('#foc-pause').blur();
   await page.click('#foc-principal');
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
@@ -74,7 +79,7 @@ test('parcours complet : étude → bloc terminé → écran de pause → repris
   await expect(page.locator('#nav-principale')).toBeVisible();
   const apres = await etatStocke(page);
   expect([apres.etat.phase, apres.etat.totalMs, apres.etat.resteMs]).toEqual(['work', 5 * MIN, null]);
-  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await allerA(page, 'Aujourd’hui', 'Focus');
   await expect(page.locator('#foc-phase')).toContainText('Concentration');
   expect(erreurs).toEqual([]);
 });
@@ -82,10 +87,10 @@ test('parcours complet : étude → bloc terminé → écran de pause → repris
 test('fin de pause : annoncée sans brutalité, carillon seulement s’il est activé, l’écran reste jusqu’à la reprise', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await demarrer(page);
-  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await allerA(page, 'Aujourd’hui', 'Focus');
   await page.click('#foc-carillon'); // geste : le contexte audio est créé, aucun son encore
   await expect(page.locator('#foc-carillon')).toHaveAttribute('aria-checked', 'true');
-  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
+  await allerA(page, 'Profil', 'Réglages');
   await blocTermine(page, 1);
   await page.click('#foc-principal');
   await expect(page).toHaveURL(/#\/pause$/);
@@ -139,9 +144,9 @@ test('écourter : « Reprendre l’étude » en pleine pause lance un bloc de tr
 
 test('« Masquer le temps » : respecté dans la pause et mémorisé', async ({ page }) => {
   await demarrer(page);
-  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await allerA(page, 'Aujourd’hui', 'Focus');
   await page.click('#foc-masquer-temps');
-  await page.getByRole('link', { name: 'Réglages', exact: true }).click();
+  await allerA(page, 'Profil', 'Réglages');
   await blocTermine(page);
   await expect(page.locator('#foc-temps')).toHaveClass(/kds-masque/);
   await page.click('#foc-principal');
@@ -400,7 +405,7 @@ test('micro-activités : « Reprendre l’étude » en pleine activité arrête 
   const st = await etatStocke(page);
   expect([st.etat.phase, st.etat.totalMs, st.etat.pauseMin]).toEqual(['work', 5 * MIN, 10]);
   await page.clock.runFor(5 * MIN + 500); // aucune minuterie résiduelle ne casse la suite
-  await page.getByRole('link', { name: 'Focus', exact: true }).click();
+  await allerA(page, 'Aujourd’hui', 'Focus');
   await expect(page.locator('#foc-phase')).toContainText('Bloc terminé');
 });
 
