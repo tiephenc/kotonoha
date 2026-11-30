@@ -4,8 +4,9 @@
 // séance personnalisée, recherche (syntaxe d'Anki) et détail, statistiques, options (fiches.opt), carte Anki importée (paquet
 // SYNTHÉTIQUE, rendu par son gabarit), accessibilité axe-core jour et nuit, 320 px, cibles tactiles, captures d'écran.
 import { test, expect } from '@playwright/test';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib/app-aide.mjs';
 import { chargerSqlJs, collectionAnki, jeuEtude, zip, zstd } from '../lib/anki-synthetique.mjs';
 
@@ -22,7 +23,9 @@ const capture = async (page, nom, o = {}) => {
 
 let APKG = null;
 test.beforeAll(async ({}, info) => {
-  const d = join(info.project.outputDir, '..', 'paquets-anki-e2e-fiches'); mkdirSync(d, { recursive: true });
+  // Dossier PROPRE à ce processus : les paquets dépendent de l'heure ; un dossier commun était réécrit par un autre processus
+  // pendant le test (réimport vu comme une « nouvelle version », échec intermittent sous charge).
+  const d = mkdtempSync(join(tmpdir(), 'kx-fiches-e2e-'));
   const SQL = await chargerSqlJs();
   const j = jeuEtude({ maintenant: Date.now() });
   APKG = join(d, 'Essai.apkg');

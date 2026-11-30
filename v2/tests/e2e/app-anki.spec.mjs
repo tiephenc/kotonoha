@@ -2,14 +2,17 @@
 // écriture, contrôle, réimport sans effet, révision, persistance, progression KOTONOHA préservée, correspondances, recherche,
 // annulation réversible, sauvegarde et restauration, fichiers invalides, import interrompu, mobile. Paquets SYNTHÉTIQUES.
 import { test, expect } from '@playwright/test';
-import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib/app-aide.mjs';
 import { chargerSqlJs, collectionAnki, jeuEtude, zip, zstd } from '../lib/anki-synthetique.mjs';
 
 let F = null;
 test.beforeAll(async ({}, info) => {
-  const d = join(info.project.outputDir, '..', 'paquets-anki-e2e'); mkdirSync(d, { recursive: true });
+  // Dossier PROPRE à ce processus : les paquets dépendent de l'heure ; un dossier commun était réécrit par un autre processus
+  // pendant le test (réimport vu comme une « nouvelle version », échec intermittent sous charge).
+  const d = mkdtempSync(join(tmpdir(), 'kx-anki-e2e-'));
   const SQL = await chargerSqlJs();
   const j = jeuEtude({ maintenant: Date.now() });
   const apkg = (db) => zip([{ nom: 'collection.anki2', data: collectionAnki(SQL, { ...jeuEtude({ n: 1, prefixe: 'factice' }), ver: 11 }) }, { nom: 'collection.anki21b', data: zstd(db), methode: 0 }, { nom: 'media', data: Buffer.from([0x28, 0xb5, 0x2f, 0xfd, 0x20, 0, 1, 0, 0]), methode: 0 }, { nom: '0', data: Buffer.from('son'), methode: 0 }]);

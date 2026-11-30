@@ -1,6 +1,6 @@
 // Lot C : options de planification (deck_config, decks.kind, dconf, rollover, FSRS) et état mémoire de `cards.data`, lus à l'import.
 // Définitions protobuf : ankitects/anki 25.09.2, proto/anki/deck_config.proto (DeckConfig.Config) et proto/anki/decks.proto (Deck.Normal).
-// Bases construites ici par un encodeur protobuf indépendant du décodeur ; paquets d'essai réels : ../../../paquets-anki-e2e/.
+// Bases construites ici par un encodeur protobuf indépendant du décodeur ; paquets d'essai SYNTHÉTIQUES produits par d'anciens tests e2e dans ../../../paquets-anki-e2e/ (hors dépôt ; test sauté s'ils sont absents).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, openAsBlob } from 'node:fs';
@@ -183,7 +183,7 @@ test('analyse avant import : résumé des options lues (nombre de préréglages,
   assert.deepEqual(a.optionsAnki, { source: 'deck_config', presets: 2, paquets: 3, fsrsActif: true, jourDebutHeure: 3, cartesAvecEtatMemoire: 2 });
 });
 
-// ——— Paquets d'essai réels (dépôt : paquets-anki-e2e/) ———
+// ——— Paquets d'essai synthétiques (hors dépôt : paquets-anki-e2e/, sauté s'ils sont absents) ———
 const DOSSIER = new URL('../../../paquets-anki-e2e/', import.meta.url);
 const existe = existsSync(new URL('Essai.apkg', DOSSIER));
 for (const nom of ['Essai.apkg', 'Essai-novembre.apkg', 'sans-planification.apkg', 'collection-2026-11-20.colpkg']) {
