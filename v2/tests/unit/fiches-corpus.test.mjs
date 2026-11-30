@@ -13,8 +13,10 @@ const dossier = new URL('../../donnees/', import.meta.url);
 const lire = (n) => readFile(new URL(`catalogue-v1/${n}`, dossier), 'utf8');
 const lireSupp = (f) => readFile(new URL(f, dossier), 'utf8');
 const cat = await chargerCatalogue(lire, { lireSupplement: lireSupp });
-const res = await chargerFiches(lire, { lireSupplement: lireSupp });
-const v1seul = await chargerFiches(lire);
+// Corpus brut, sans la surcouche de corrections (choix explicite) : les lignes des fiches se comparent à `cat`, lui aussi brut.
+// L'application des corrections aux fiches est prouvée par corrections-20261130.test.mjs.
+const res = await chargerFiches(lire, { lireSupplement: lireSupp, corrections: null });
+const v1seul = await chargerFiches(lire, { corrections: null });
 
 test('déterminisme : deux constructions donnent exactement les mêmes fiches, dans le même ordre', async () => {
   const bis = construireFiches(await chargerCatalogue(lire, { lireSupplement: lireSupp }));
