@@ -1,8 +1,7 @@
 // KOTONOHA 2.0 · règles Firestore du projet DÉDIÉ à la V2 (Q-36 : jamais le projet de la V1).
 // Sources : 08 §7.3 (lots en création seule, D-101), §19.11 (suppression différée du compte, gel),
 // §19.16 (cycle de vie d'un effacement : erase-lot, erased, unerase ; D = 72 h, M = 1 h, N = 1 000).
-// ÉTAT : éprouvées sur l'ÉMULATEUR Firestore local seulement (v2/tests/firebase/) ; NON VÉRIFIÉES sur un projet réel (P-11 n'existe
-// pas encore) : V-REG-01 à V-REG-07 décident.
+// ÉTAT : déployées sur le projet réel `kotonoha-v2-sync` (offre Spark) ; vérifiées par tools/verif-fournisseur.mjs et tools/essai-sync-reel.mjs (voir SYNCHRONISATION.md).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -91,6 +90,43 @@ service cloud.firestore {
       allow create: if owner(uid) && !frozen(uid)
         && request.resource.data.keys().hasOnly(['createdAt']) && request.resource.data.createdAt == request.time
         && (!exists(path(uid, 'erase-lot', eraseId)) || request.time < get(path(uid, 'erase-lot', eraseId)).data.createdAt + D());
+      allow update: if false;
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    // Sauvegardes distantes (src/infra/sauvegarde-distante.js) : têtes et morceaux en CRÉATION SEULE. Ni modification ni suppression
+    // par le client : une suppression accidentelle, un appareil corrompu ou un jeton volé ne peuvent pas effacer une sauvegarde déjà
+    // faite (seule la procédure de suppression du compte, à partir de T + M, les retire). Les textes n'y figurent que par référence.
+    match /users/{uid}/sauv/{id} {
+      function validTete() {
+        let d = request.resource.data;
+        let champs = ['dev', 'seq', 'prev', 'at', 'enc', 'sha256', 'taille', 'ops', 'objs', 'aliases', 'corpusSha', 'schema', 'format', 'cumOps', 'cumOpsSha', 'cumObjs', 'cumObjsSha', 'n', 'receivedAt'];
+        return d.keys().hasOnly(champs) && d.keys().hasAll(champs)
+          && d.receivedAt == request.time
+          && d.dev is string && d.dev.size() <= 64
+          && d.seq is int && d.seq >= 0
+          && d.prev is string && d.prev.size() <= 64
+          && d.at is int && d.enc in ['gzip-b64', 'json']
+          && hex(d.sha256, 64) && hex(d.cumOpsSha, 64) && hex(d.cumObjsSha, 64)
+          && (d.corpusSha == '' || hex(d.corpusSha, 64))
+          && d.taille is int && d.ops is int && d.objs is int && d.aliases is int && d.cumOps is int && d.cumObjs is int
+          && d.schema is int && d.format is int
+          && d.n is int && d.n >= 1 && d.n <= 2000;
+      }
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid) && id.matches('^ku:sauv:[0-9a-f-]{36}$') && validTete();
+      allow update: if false;
+      allow delete: if owner(uid) && purgeOpen(uid);
+    }
+
+    match /users/{uid}/sauv-m/{id} {
+      allow get, list: if owner(uid);
+      allow create: if owner(uid) && !frozen(uid) && id.matches('^ku:sauv:[0-9a-f-]{36}~[0-9]{1,4}$')
+        && request.resource.data.keys().hasOnly(['i', 'data', 'sha256', 'receivedAt']) && request.resource.data.keys().hasAll(['i', 'data', 'sha256', 'receivedAt'])
+        && request.resource.data.receivedAt == request.time
+        && request.resource.data.i is int && request.resource.data.i >= 0
+        && request.resource.data.data is string && request.resource.data.data.size() <= 750000
+        && hex(request.resource.data.sha256, 64);
       allow update: if false;
       allow delete: if owner(uid) && purgeOpen(uid);
     }

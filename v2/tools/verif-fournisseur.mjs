@@ -46,6 +46,9 @@ async function raw(token, method, path, body) {
 const commit = (token, writes) => raw(token, 'POST', `${DB}:commit`, { writes });
 const refused = (r) => r.status === 403 || r.code === 'PERMISSION_DENIED';
 const docOf = (uid, coll, id) => `${DB}/users/${uid}/${coll}/${encodeURIComponent(id)}`;
+// Nom d'un document DANS le corps d'une requête `commit` : jamais encodé (un « : » encodé devient « %3A » dans l'identifiant
+// créé ; les refus attendus passaient alors pour une mauvaise raison et V-REG-07a échouait à tort).
+const nomDoc = (uid, coll, id) => `${DB}/users/${uid}/${coll}/${id}`;
 const lotFields = (n, sha, body) => ({ dev: { stringValue: 'dev:verif' }, schema: { integerValue: '1' }, n: { integerValue: String(n) }, sha256: { stringValue: sha }, body: { stringValue: body } });
 const ts = [{ fieldPath: 'receivedAt', setToServerValue: 'REQUEST_TIME' }];
 
@@ -64,32 +67,32 @@ if (phase === '1') {
     return { ok: Number.isFinite(r.receivedAt), detail: `receivedAt = ${new Date(r.receivedAt).toISOString()}` };
   });
   await check('V-REG-01a', 'recréation d’un lot existant refusée (code observé noté)', async () => {
-    const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'lots', lotId), fields: lotFields(1, sha256, body) }, updateTransforms: ts, currentDocument: { exists: false } }]);
+    const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'lots', lotId), fields: lotFields(1, sha256, body) }, updateTransforms: ts, currentDocument: { exists: false } }]);
     return { ok: r.status >= 400, detail: `HTTP ${r.status} ${r.code}` };
   });
   await check('V-REG-01b', 'modification d’un lot refusée', async () => { const r = await raw(A.token, 'PATCH', `${docOf(A.uid, 'lots', lotId)}?updateMask.fieldPaths=n`, { fields: { n: { integerValue: '2' } } }); return { ok: refused(r), detail: `HTTP ${r.status} ${r.code}` }; });
   await check('V-REG-01c', 'suppression d’un lot refusée', async () => { const r = await raw(A.token, 'DELETE', docOf(A.uid, 'lots', lotId)); return { ok: refused(r), detail: `HTTP ${r.status} ${r.code}` }; });
   await check('V-REG-01d', 'lot avec horodatage fourni par le client refusé', async () => {
-    const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: { ...lotFields(1, sha256, body), receivedAt: { timestampValue: new Date().toISOString() } } }, currentDocument: { exists: false } }]);
+    const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'lots', newId('lot')), fields: { ...lotFields(1, sha256, body), receivedAt: { timestampValue: new Date().toISOString() } } }, currentDocument: { exists: false } }]);
     return { ok: refused(r), detail: `HTTP ${r.status} ${r.code}` };
   });
   await check('V-REG-01e', 'lot avec un champ supplémentaire refusé', async () => {
-    const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: { ...lotFields(1, sha256, body), texte: { stringValue: 'libre' } } }, updateTransforms: ts, currentDocument: { exists: false } }]);
+    const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'lots', newId('lot')), fields: { ...lotFields(1, sha256, body), texte: { stringValue: 'libre' } } }, updateTransforms: ts, currentDocument: { exists: false } }]);
     return { ok: refused(r), detail: `HTTP ${r.status} ${r.code}` };
   });
   await check('adaptateur', 'MOD-12 : recréation traduite en « exists »', async () => { try { await remoteA.createLot({ id: lotId, dev: 'dev:verif', schema: 1, n: 1, sha256, body }); return false; } catch (e) { return { ok: e.code === 'exists', detail: e.code }; } });
   await check('T-SEC-RULES-1', 'B ne lit pas un lot de A', async () => { const r = await raw(B.token, 'GET', docOf(A.uid, 'lots', lotId)); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
   await check('T-SEC-RULES-2', 'B ne liste pas les lots de A', async () => { const r = await raw(B.token, 'GET', `${DB}/users/${A.uid}/lots?pageSize=1`); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
-  await check('T-SEC-RULES-3', 'B n’écrit pas chez A', async () => { const r = await commit(B.token, [{ update: { name: docOf(A.uid, 'lots', newId('lot')), fields: lotFields(1, sha256, body) }, updateTransforms: ts, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
+  await check('T-SEC-RULES-3', 'B n’écrit pas chez A', async () => { const r = await commit(B.token, [{ update: { name: nomDoc(A.uid, 'lots', newId('lot')), fields: lotFields(1, sha256, body) }, updateTransforms: ts, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
   await check('T-SEC-RULES-4', 'sans jeton : aucun accès', async () => { const r = await fetch(`${API}/${docOf(A.uid, 'lots', lotId)}`); return { ok: r.status === 403 || r.status === 401, detail: `HTTP ${r.status}` }; });
   // Objets et effacement (§19.16), partie vérifiable sans attendre le terme.
   const { obj } = await makeObject('texte de vérification', Date.now());
   await check('B1-obj', 'création d’un objet', async () => { await remoteA.createObj(obj); return true; });
   await check('V-REG-05a', 'suppression d’un objet sans marqueur refusée', async () => { const r = await raw(A.token, 'DELETE', docOf(A.uid, 'obj', obj.id)); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
   const eraseId = newId('ku', 'era');
-  await check('§19.16a', 'création d’un lot d’effacement (createdAt serveur)', async () => { const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'erase-lot', eraseId), fields: { objIds: { arrayValue: { values: [{ stringValue: obj.id }] } } } }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }]); return { ok: r.status === 200, detail: `HTTP ${r.status} ${r.code || ''}` }; });
-  await check('V-REG-07a', 'marqueur erased/ accepté pour un objet listé (opérateur in, get() dans la règle)', async () => { const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'erased', obj.id), fields: { eraseId: { stringValue: eraseId } } }, currentDocument: { exists: false } }]); return { ok: r.status === 200, detail: `HTTP ${r.status} ${r.code || ''}` }; });
-  await check('V-REG-07b', 'marqueur refusé pour un objet non listé', async () => { const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'erased', newId('ku', 'obj')), fields: { eraseId: { stringValue: eraseId } } }, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
+  await check('§19.16a', 'création d’un lot d’effacement (createdAt serveur)', async () => { const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'erase-lot', eraseId), fields: { objIds: { arrayValue: { values: [{ stringValue: obj.id }] } } } }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }]); return { ok: r.status === 200, detail: `HTTP ${r.status} ${r.code || ''}` }; });
+  await check('V-REG-07a', 'marqueur erased/ accepté pour un objet listé (opérateur in, get() dans la règle)', async () => { const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'erased', obj.id), fields: { eraseId: { stringValue: eraseId } } }, currentDocument: { exists: false } }]); return { ok: r.status === 200, detail: `HTTP ${r.status} ${r.code || ''}` }; });
+  await check('V-REG-07b', 'marqueur refusé pour un objet non listé', async () => { const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'erased', newId('ku', 'obj')), fields: { eraseId: { stringValue: eraseId } } }, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
   await check('V-REG-05b', 'suppression d’un objet marqué refusée avant T + M', async () => { const r = await raw(A.token, 'DELETE', docOf(A.uid, 'obj', obj.id)); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
   await check('V-REG-02a', 'demande de suppression du compte, puis annulation avant le terme', async () => {
     const c = await commit(A.token, [{ update: { name: `${DB}/deletion/${A.uid}`, fields: {} }, updateTransforms: [{ fieldPath: 'requestedAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }]);
@@ -136,8 +139,8 @@ if (phase === '2') {
   const age = (Date.now() - Date.parse(st.at)) / 3600_000;
   if (age < 73) { console.error(`phase 2 trop tôt : ${age.toFixed(1)} h depuis la phase 1 (il faut 73 h)`); process.exit(2); }
   await check('V-REG-02b', 'après T + M : suppression de l’objet marqué permise', async () => { const r = await raw(A.token, 'DELETE', docOf(A.uid, 'obj', st.obj)); return { ok: r.status === 200, detail: `HTTP ${r.status}` }; });
-  await check('V-REG-02c', 'après T : annulation de l’effacement refusée', async () => { const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'unerase', st.eraseId), fields: {} }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
-  await check('V-REG-02d', 'objet effacé non recréable', async () => { const { obj } = await makeObject('x', Date.now()); const r = await commit(A.token, [{ update: { name: docOf(A.uid, 'obj', st.obj), fields: { salt: { stringValue: obj.salt }, content: { stringValue: 'x' }, h: { stringValue: obj.h } } }, updateTransforms: ts, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
+  await check('V-REG-02c', 'après T : annulation de l’effacement refusée', async () => { const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'unerase', st.eraseId), fields: {} }, updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
+  await check('V-REG-02d', 'objet effacé non recréable', async () => { const { obj } = await makeObject('x', Date.now()); const r = await commit(A.token, [{ update: { name: nomDoc(A.uid, 'obj', st.obj), fields: { salt: { stringValue: obj.salt }, content: { stringValue: 'x' }, h: { stringValue: obj.h } } }, updateTransforms: ts, currentDocument: { exists: false } }]); return { ok: refused(r), detail: `HTTP ${r.status}` }; });
 }
 
 if (withSync) {

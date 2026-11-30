@@ -36,7 +36,7 @@ Ce document décrit le fichier produit par « Créer une sauvegarde ». Un fichi
 | `schema` | version de schéma des opérations (08 §11) |
 | `rules` | version des règles de dérivation |
 | `catalog` | version du catalogue, `null` tant qu'il n'existe pas (PH-3) |
-| `kind` | `complete` ; `avant-restauration`, `avant-coupure` ou `avant-effacement` pour la copie faite automatiquement avant une action risquée (08 §10.1, conservée 90 jours ; avant un effacement, les objets à effacer en sont exclus) ; `point-de-chaine` pour un point de la chaîne automatique (§9) |
+| `kind` | `complete` ; `avant-restauration`, `avant-coupure` ou `avant-effacement` pour la copie faite automatiquement avant une action risquée (08 §10.1, conservée 90 jours ; avant un effacement, les objets à effacer en sont exclus) ; `point-de-chaine` pour un point de la chaîne automatique (§9) ; `sauvegarde-distante` pour un point reconstitué depuis les sauvegardes en ligne du compte (§10) |
 
 ## 3. Parties et empreintes
 
@@ -120,6 +120,17 @@ Elle est conservée dans la base, pas dans un fichier. Chaque maillon contient l
 - **Concurrence.** L'ajout et la rotation se font sous un verrou partagé entre onglets (Web Locks) quand le navigateur le permet.
 - **Purge.** Un objet dont l'effacement est définitif (E4, PH-2) est retiré des maillons ; son identifiant reste dans `purgedIds` et n'est jamais réintroduit.
 
-## 10. Évolution
+## 10. Sauvegardes en ligne du compte
+
+Distinctes de la synchronisation (voir `SYNCHRONISATION.md`). Firestore, collections `users/{uid}/sauv` (têtes) et `users/{uid}/sauv-m` (morceaux), **création seule** (ni modification ni suppression par un appareil ; seule la procédure de suppression du compte les retire). Code : `src/infra/sauvegarde-distante.js`.
+
+- **Chaîne par appareil** (`dev`) : maillon `seq` 0 = tout ce que l'appareil connaît ; maillon `seq` n = ce qui est nouveau depuis `prev`. Corps : `{ops, refs, aliases, corpus}` en JSON canonique ; `refs` = `{id, h}` des textes (le texte reste dans `obj/`, soumis à l'effacement définitif) ; `corpus` = fiches Anki, seulement si elles ont changé.
+- **Tête** : `dev, seq, prev, at, enc, sha256, taille, ops, objs, aliases, corpusSha, schema, format, cumOps, cumOpsSha, cumObjs, cumObjsSha, n, receivedAt` (horodatage serveur). `enc` : `gzip-b64` (gzip puis base64) ou `json` (navigateur sans compression). `sha256` : empreinte du corps décodé ; `cum*` : nombre et empreinte (`hashOf` de la liste triée) de toutes les opérations et références jusqu'à ce point.
+- **Morceaux** : identifiant `<tête>~<i>`, champs `i, data, sha256, receivedAt` ; `data` ≤ 700 000 caractères (300 000 pour `json`), sous la limite de 1 Mio d'un document. Les morceaux sont écrits avant la tête : une tête présente annonce un maillon complet.
+- **Reconstitution** d'un point : chaîne de son appareil jusqu'à son rang (liens vérifiés), chaque morceau et chaque corps vérifiés par SHA-256, empreintes cumulées comparées, opérations revalidées, textes retrouvés (appareil, sinon `obj/` du serveur, empreinte salée vérifiée ; un texte effacé définitivement est signalé « non réintroduit »). Le résultat est une sauvegarde complète de ce format (`kind` = `sauvegarde-distante`), vérifiée par §7 puis restaurée par §8 (union).
+- **Conservation proposée** : chaque point des dernières 48 h, puis le plus récent de chacun des 7 derniers jours, 4 dernières semaines, 6 derniers mois. Rien n'est supprimé du serveur.
+- **Dossier local** (`src/app/sauvegarde-dossier.js`, Chrome et Edge de bureau) : fichiers `kotonoha2-sauvegarde-[<8 premiers caractères du compte>-]AAAA-MM-JJ.json` de ce format, relus après écriture ; rotation 7 jours / 4 semaines / 6 mois des seuls fichiers de ce nom.
+
+## 11. Évolution
 
 Une version 2 du format sera lisible par les versions suivantes de KOTONOHA. Les conversions se feront à la lecture, par des fonctions pures et testées (08 §11). Un fichier n'est jamais réécrit.
