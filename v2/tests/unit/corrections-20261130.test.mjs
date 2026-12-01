@@ -64,8 +64,9 @@ test('C-0108 à C-0111 : chaque fiche concernée affiche le texte corrigé (char
 
 test('fiches : aucune autre fiche ne change entre C-0107 et C-0111 (15 fiches modifiées, aucune créée ni supprimée)', async () => {
   const avant = await chargerFiches(lire, { lireSupplement, corrections: { corrections: surcouche.corrections.filter((c) => c.id <= 'C-0107') } });
-  assert.deepEqual([...avant.parId.keys()], [...fiches.parId.keys()]);
-  const changees = [...fiches.parId.keys()].filter((k) => JSON.stringify([avant.parId.get(k).recto, avant.parId.get(k).verso]) !== JSON.stringify([fiches.parId.get(k).recto, fiches.parId.get(k).verso]));
+  const apres = await chargerFiches(lire, { lireSupplement, corrections: { corrections: surcouche.corrections.filter((c) => c.id <= 'C-0111') } });
+  assert.deepEqual([...avant.parId.keys()], [...apres.parId.keys()]);
+  const changees = [...apres.parId.keys()].filter((k) => JSON.stringify([avant.parId.get(k).recto, avant.parId.get(k).verso]) !== JSON.stringify([apres.parId.get(k).recto, apres.parId.get(k).verso]));
   assert.deepEqual(changees.sort(), ATTENDU.flatMap((a) => a[5].map((x) => x[0])).sort());
 });
 

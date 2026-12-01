@@ -178,3 +178,84 @@ Correction :
 - Mise à jour de l’inventaire dans `tests/unit/corrections.test.mjs` : C-0001 à C-0111, dates du 19, du 20 et du 30/11, 84 éléments visés.
 - `node --test tests/unit/*.test.mjs` (dans v2) : 1 049 tests, 1 046 réussis, 0 échec, 3 ignorés. Les trois ignorés le sont parce que `KOTONOHA_APKG_COPIES` n’est pas défini ; ils étaient déjà ignorés avant ce lot.
 - `npm run check` (racine du worktree) : code de sortie 0, données intactes.
+
+## 7. Complément du 01/12/2026 : surcouche étendue, C-0112 à C-0115
+
+Le coordinateur a décidé d’étendre la surcouche pour traiter les points de la section 2. L’autorisation est la même (30/11/2026) : elle couvre « le sens, les lectures, les exemples et les rattachements concernés ». Les formulations sont celles du linguiste, déjà consulté (section 2) ; il n’y a pas eu de nouvelle consultation. Les points de la section 2 sont donc maintenant corrigés.
+
+### Conception retenue
+
+`src/core/corrections.js` et `appliquerCorrections` de `src/core/catalogue.js` :
+
+- **Localisateurs `v2:` admis.** La surcouche accepte maintenant `v1:` et `v2:` ; tout autre préfixe reste refusé.
+  - Un élément V1 corrigé devient « adapté », ce qui veut dire « adapté de la V1 ».
+  - Un élément `v2:` corrigé garde l’origine « produit » et porte la liste `corrections`.
+  - L’interface ne lit pas le champ d’origine d’un élément. Elle affiche la validation à partir de `corrections.de(loc)` : « à recontrôler après correction · corrigé (C-0112) » (`etiquetteValidation`, `vue-lecon.js`). Cet affichage reste vrai pour l’apprenant.
+  - Sur un catalogue chargé sans les suppléments (V1 seule), les corrections `v2:` sont ignorées, car elles ne le concernent pas. Dès que les suppléments sont chargés, elles sont vérifiées, orphelines comprises.
+- **Rattachement.** La forme est `{ id, loc: <exemple>, rattacher: { avant: <id de grammaire>, apres: <id de grammaire> }, justification, source, autorisation }`, sans `chemin`, `avant` ni `apres`. Dans le corpus, le champ de rattachement est `grammaire` de `v1-exemples.json`. Dans le catalogue construit, l’exemple est imbriqué dans `grammaire[].exemples` de sa leçon.
+  - L’application place l’exemple à la fin des exemples de la grammaire cible, dans la même leçon. Son texte, son localisateur, son fondement et sa phrase à ordonner ne changent pas.
+  - L’exemple porte la correction ; comme il vient de la V1, il devient « adapté ».
+  - Refus dans quatre cas : la grammaire actuelle n’est pas `avant` ; `apres` n’est pas dans la leçon ; la cible n’est pas un exemple ; un texte est mêlé au rattachement, ou `avant` = `apres`.
+
+### Corrections appliquées
+
+| Id | Loc · champ | Avant | Après | Fiches concernées |
+|---|---|---|---|---|
+| C-0112 | `v2:grammaire:n5g2-2` · explication | この, その, あの, どの ne s’emploient jamais seuls : ils sont toujours suivis d’un nom. On dit この本 (ce livre-ci), mais pas この seul. Pour demander le prix : いくらですか. | この, その, あの, どの sont toujours suivis d’un nom : on dit この本{ほん} (ce livre), jamais この seul. Pour un objet seul, on emploie これ, それ, あれ, どれ. (「あの…」 d’hésitation, « euh… », est un autre mot.) | `fiche:G-COMP:v2:grammaire:n5g2-2`, `fiche:G-PROD:v2:grammaire:n5g2-2` |
+| C-0113 | `v2:kanji:234#5` · kun (緩) | ゆる-い | ゆる-い・ゆる-やか・ゆる-む・ゆる-める | `fiche:K-SEN:v2:kanji:234#5`, `fiche:K-ECR:v2:kanji:234#5` |
+| C-0114 | `v2:kanji:223#5` · sens (擁) | embrasser, défendre | étreindre, protéger, défendre | `fiche:K-SEN:v2:kanji:223#5`, `fiche:K-ECR:…`, `fiche:K-LCT:…@0`, `fiche:K-REC:…@0`, `fiche:K-LCT:…@1` |
+| C-0115 | `v1:exemple:g31-2#2` · rattachement | sous g31-2 « Le passif « de possession » » | sous g31-1 « Le passif direct » (4ᵉ exemple) | voir ci-dessous |
+
+Verdicts du linguiste (section 2) :
+- C-0112 : diagnostic confirmé ; sa formulation est reprise telle quelle, avec la phrase sur いくらですか retirée.
+- C-0113 : confirmé, d’après le Jōyō 2010 et KANJIDIC.
+- C-0114 : sa proposition est reprise.
+- C-0115 : il retient l’analyse en passif direct ; le rattachement correct est g31-1.
+
+Fiches concernées par C-0115 :
+- `fiche:ctx:G-COMP:v1:grammaire:g31-2@v1:exemple:g31-2#2` disparaît.
+- `fiche:ctx:G-COMP:v1:grammaire:g31-1@v1:exemple:g31-2#2` apparaît. C’est la même phrase ; son motif est maintenant « Le passif direct ».
+- Sont modifiées : `fiche:G-COMP:v1:grammaire:g31-1`, `fiche:G-PROD:v1:grammaire:g31-1` (un exemple de plus), `fiche:G-COMP:v1:grammaire:g31-2` et `fiche:G-PROD:v1:grammaire:g31-2` (un exemple de moins).
+
+Entre C-0111 et C-0115, 15 fiches changent : 13 sont modifiées, 1 disparaît, 1 apparaît. Aucune autre fiche ne change.
+
+Les espaces insécables avant « : » et à l’intérieur de « » sont conservés. Les apostrophes sont courbes, comme dans le reste du supplément N5.
+
+### Effet sur la progression de C-0115
+
+Une réponse sur une fiche s’écrit comme une opération `answer` sur le **sujet** de la fiche (`ecrire('answer', c.sujet, …)`, `espaces/fiches/seance.js`). Elle ne s’écrit jamais sur l’identifiant de la fiche. La gestion (`card.*` : suspendre, enfouir, oublier, drapeau) et la consolidation sont aussi rangées par sujet.
+
+L’ancienne fiche de contexte avait pour sujet `kf:v1:grammaire:g31-2#G-COMP`. Les réponses déjà données sur cette fiche restent donc dans le journal, sur ce sujet :
+- elles comptent toujours pour la facette G-COMP de g31-2, que l’apprenant continue de réviser par ses autres fiches ;
+- rien n’est perdu ;
+- rien n’est transféré à g31-1.
+
+La nouvelle fiche de contexte appartient au sujet `kf:v1:grammaire:g31-1#G-COMP` et suit la planification de g31-1. Les exercices « ordonner » sont rangés par le localisateur de la phrase, pas par la grammaire, et ne changent pas.
+
+Le test `C-0115 : aucune progression perdue` (`tests/unit/corrections-v2-rattachement.test.mjs`) le prouve :
+- on donne une réponse sur l’ancienne fiche et une sur une fiche de g31-1 ;
+- avec ou sans C-0115, l’historique et l’état de planification des deux sujets sont identiques ;
+- le nombre total de réponses comptées est le même, soit 2 ;
+- l’ancienne fiche n’est plus dans le groupe g31-2 ; la nouvelle est dans le groupe g31-1.
+
+### Défaut voisin signalé, non corrigé
+
+L’atelier d’écriture (`src/ui/app/espaces/atelier/modeles.js` et `logique.js`, `modeleDuPoint`) lit directement les fichiers bruts `catalogue-v1/v1-grammaire.json` et `v1-exemples.json`. Ses « modèles » d’exemples ne passent donc par aucune correction : ni C-0001 à C-0115, ni le rattachement de C-0115. Je ne l’ai pas corrigé : c’est une vue de `src/ui/app`, modifiée en parallèle par un autre agent.
+
+### Tests du complément
+
+- Nouveau `tests/unit/corrections-v2-rattachement.test.mjs`, 8 tests :
+  - texte des éléments `v2:`, origine « produit » conservée, fiches modifiées ;
+  - leçon 31 : l’exemple est sous g31-1, texte et phrase à ordonner inchangés ;
+  - identifiant et sujet de la fiche de contexte ;
+  - progression ;
+  - refus des rattachements invalides ;
+  - localisateurs `v2:` ignorés sur la V1 seule, vérifiés avec les suppléments.
+- `tests/unit/corrections.test.mjs` : inventaire C-0001 à C-0115, 88 éléments visés. Le test sur la V1 seule applique les corrections `v1:` : 85 éléments marqués, dont l’exemple rattaché.
+- `tests/unit/corrections-20261130.test.mjs` : la comparaison des 15 fiches de C-0108 à C-0111 porte maintenant sur la surcouche arrêtée à C-0111.
+- `tests/e2e/app-lecon.spec.mjs` : nouveau test.
+  - Leçon 31 : l’exemple est affiché sous « Le passif direct » (4 exemples, mention « corrigé (C-0115) ») et n’est plus sous « de possession » (2 exemples).
+  - Leçon 212 : l’explication est corrigée, avec la mention « corrigé (C-0112) ».
+- `node --test tests/unit/*.test.mjs` : 1 057 tests, 1 054 réussis, 0 échec, 3 ignorés (`KOTONOHA_APKG_COPIES` non défini).
+- `npm run check` : code de sortie 0, données intactes.
+- e2e `app-lecon` sur Chromium, port 8812 : 10 réussis sur 10.
