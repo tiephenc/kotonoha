@@ -12,11 +12,11 @@ const c0001 = { id: 'C-0001', loc: 'v1:exemple:g3-3#2', chemin: ['fr'], avant: "
 
 const surcoucheServie = async () => JSON.parse(await readFile(new URL('../../donnees/corrections/CORRECTIONS.json', import.meta.url), 'utf8'));
 
-test('surcouche servie : C-0001 à C-0111 dans l\'ordre, autorisées les 19, 20 et 30/11/2026, table valide', async () => {
+test('surcouche servie : C-0001 à C-0115 dans l\'ordre, autorisées les 19, 20 et 30/11/2026, table valide', async () => {
   const s = await surcoucheServie();
-  assert.deepEqual(s.corrections.map((c) => c.id), Array.from({ length: 111 }, (_, i) => `C-${String(i + 1).padStart(4, '0')}`));
+  assert.deepEqual(s.corrections.map((c) => c.id), Array.from({ length: 115 }, (_, i) => `C-${String(i + 1).padStart(4, '0')}`));
   for (const c of s.corrections) { assert.ok(['2026-11-19', '2026-11-20', '2026-11-30'].includes(c.autorisation.date)); assert.match(c.autorisation.citation, /^« [\s\S]+ »$/); assert.ok(c.justification && c.source); }
-  assert.equal(tableCorrections(s).size, 84); // 84 éléments distincts visés (corrections enchaînées comprises)
+  assert.equal(tableCorrections(s).size, 88); // 88 éléments distincts visés (corrections enchaînées comprises)
 });
 
 test('correction autorisée : copie « adapté », original intact, localisateur et fondement conservés', async () => {
@@ -58,7 +58,7 @@ test('correction dans un tableau : option 3 de la lecture 5, Q2 (forme de C-0004
   assert.equal(k.qs[1].o[3], '駅{えき}の北口{きたぐち}を出{で}ること'); assert.equal(el.qs[1].o[3], avant); assert.equal(k.qs[1].a ?? k.qs[1].reponse, el.qs[1].a ?? el.qs[1].reponse);
 });
 
-test('catalogue corrigé : les 111 corrections se chargent, enchaînées dans l\'ordre du registre, chaque texte figure dans la leçon concernée, « adapté » + corrections', async () => {
+test('catalogue corrigé : les corrections de la V1 (C-0001 à C-0111, C-0115) se chargent sur la V1 seule, enchaînées dans l\'ordre du registre, chaque texte figure dans la leçon concernée, « adapté » + corrections', async () => {
   const { appliquerCorrections } = await import('../../src/core/catalogue.js');
   const base = await chargerCatalogue(lire);
   const surcouche = await surcoucheServie();
@@ -68,7 +68,7 @@ test('catalogue corrigé : les 111 corrections se chargent, enchaînées dans l\
   const apres = parLoc(c), avant = parLoc(base);
   // par champ : le rendu porte l'« après » de la dernière correction, le corpus l'« avant » de la première
   const parChamp = new Map();
-  for (const k of surcouche.corrections) { const cle = k.loc + JSON.stringify(k.chemin); if (!parChamp.has(cle)) parChamp.set(cle, []); parChamp.get(cle).push(k); }
+  for (const k of surcouche.corrections.filter((x) => x.loc.startsWith('v1:') && x.chemin)) { const cle = k.loc + JSON.stringify(k.chemin); if (!parChamp.has(cle)) parChamp.set(cle, []); parChamp.get(cle).push(k); }
   for (const liste of parChamp.values()) {
     const [p0, dn] = [liste[0], liste.at(-1)];
     for (let i = 1; i < liste.length; i++) assert.equal(liste[i].avant, liste[i - 1].apres, `${liste[i].id} enchaîne sur ${liste[i - 1].id}`);
@@ -80,8 +80,8 @@ test('catalogue corrigé : les 111 corrections se chargent, enchaînées dans l\
   }
   // C-0058 rétablit exactement le texte d'origine visé par C-0002
   assert.equal(apres.get('v1:exemple:g2-1#2').fr, avant.get('v1:exemple:g2-1#2').fr);
-  assert.equal(c.corrections.taille, 84);
-  assert.deepEqual(c.corrections.ids(), surcouche.corrections.map((k) => k.id));
+  assert.equal(c.corrections.taille, 85); // éléments V1 visés, dont l'exemple rattaché par C-0115 ; les corrections v2: ne visent pas la V1 seule
+  assert.deepEqual(c.corrections.ids(), surcouche.corrections.filter((k) => k.loc.startsWith('v1:')).map((k) => k.id));
   // éléments imbriqués et synthétiques : marqués « adapté », répercutés dans les champs lus par l'affichage
   assert.equal(apres.get('v1:exemple:g59-4#0').origine, 'adapté');
   assert.equal(c.lecon(59).grammaire.find((g) => g.loc === 'v1:grammaire:g59-4').exemples[0].fr, "À partir de 18 h, il devient difficile d'obtenir la ligne.");
@@ -103,7 +103,7 @@ test('catalogue servi : charge les corrections ; « avant » altéré ou localis
   };
   const o = (alterer) => ({ base: 'http://x/v2/donnees/catalogue-v1/', manifesteBloques: 'http://x/v2/donnees/identifiants-bloques-1890.tsv', corrections: 'http://x/v2/donnees/corrections/CORRECTIONS.json', fetch: fauxFetch(alterer) });
   const c = await chargerCatalogueServi(o((n, t) => t));
-  assert.equal(c.corrections.taille, 84);
+  assert.equal(c.corrections.taille, 85);
   assert.equal(c.lecon(1).grammaire.length > 0, true);
   const modifier = (f) => (n, t) => { if (!n.endsWith('CORRECTIONS.json')) return t; const j = JSON.parse(t); f(j); return JSON.stringify(j); };
   await assert.rejects(chargerCatalogueServi(o(modifier((j) => { j.corrections[0].avant = "Ce cafe n'est pas très calme."; }))), /n'est pas celui attendu/);

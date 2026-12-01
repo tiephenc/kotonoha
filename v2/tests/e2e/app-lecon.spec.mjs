@@ -159,3 +159,19 @@ test('leçons sans exercices ni sections (bilan, méthode, examen) : contenu hon
   await expect(page.getByText('Lire la question avant le texte')).toBeVisible();
   expect(await axe(page)).toEqual([]);
 });
+
+test('corrections du 30/11/2026 : leçon 31, l’exemple 道を聞かれた sous « Le passif direct » (C-0115) ; leçon N5, explication corrigée (C-0112)', async ({ page }) => {
+  await ouvrir(page, null, '#/lecon/31');
+  const gram = (motif) => page.locator('article.gram').filter({ has: page.locator('h3', { hasText: motif }) });
+  const phrase = 'Un inconnu m\'a demandé son chemin à la gare.';
+  await expect(gram('Le passif direct').locator('.ex-fr', { hasText: phrase })).toHaveCount(1);
+  await expect(gram('de possession').locator('.ex-fr', { hasText: phrase })).toHaveCount(0);
+  await expect(gram('de possession').locator('.ex-fr')).toHaveCount(2);
+  await expect(gram('Le passif direct').locator('.ex-fr')).toHaveCount(4);
+  await expect(gram('Le passif direct').locator('li', { hasText: phrase }).locator('.mention-correction')).toHaveText('corrigé (C-0115)');
+  await ouvrir(page, null, '#/lecon/212');
+  const n5 = page.locator('article.gram').filter({ has: page.locator('h3', { hasText: 'この' }) }).first();
+  await expect(n5).toContainText('Pour un objet seul, on emploie これ, それ, あれ, どれ.');
+  await expect(n5).not.toContainText('ne s’emploient jamais seuls');
+  await expect(n5.locator('.mention-correction').first()).toHaveText('corrigé (C-0112)');
+});
