@@ -52,3 +52,24 @@ test('point d’extension : aucun correcteur par défaut, aucune correction pré
   assert.match(consigneCorrection('テキスト', null, 'N4'), /Tu es professeur de japonais/);
 });
 test('adresses : document de production', () => { assert.equal(docDeSegment('x1'), 'ku:doc:x1'); assert.equal(docDeSegment('A B'), null); });
+
+// Non-régression : l'Atelier se nourrit du catalogue CORRIGÉ (jamais du JSON brut du corpus).
+test('baseDepuisCatalogue : corrections C-0111 (traduction) et C-0115 (rattachement) visibles dans les modèles de l’Atelier', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { chargerCatalogue, appliquerCorrections } = await import('../../src/core/catalogue.js');
+  const { baseDepuisCatalogue } = await import('../../src/ui/app/espaces/atelier/modeles.js');
+  const donnees = new URL('../../donnees/', import.meta.url);
+  const brut = await chargerCatalogue((n) => readFile(new URL(`catalogue-v1/${n}`, donnees), 'utf8'), { lireSupplement: (f) => readFile(new URL(f, donnees), 'utf8') });
+  const corrige = appliquerCorrections(brut, JSON.parse(await readFile(new URL('corrections/CORRECTIONS.json', donnees), 'utf8')));
+  const avant = baseDepuisCatalogue(brut), apres = baseDepuisCatalogue(corrige);
+  // C-0111 : la traduction corrigée remplace celle du corpus brut dans le modèle de 〜ばかりに
+  const fr = (b) => modeleDuPoint(b, 'ばかりに', 145).exemples.map((e) => e.fr).join('|');
+  assert.match(fr(avant), /Il est venu en mettant trois heures/);
+  assert.match(fr(apres), /Rien que parce que j’avais envie de te voir, j’ai mis trois heures entières à venir\./);
+  assert.doesNotMatch(fr(apres), /Il est venu en mettant trois heures/);
+  // C-0115 : l'exemple g31-2#2 est rangé sous g31-1
+  const sous = (b, loc) => b.exemples.find((e) => e.loc === loc).grammaire;
+  assert.equal(sous(avant, 'v1:exemple:g31-2#2'), 'g31-2');
+  assert.equal(sous(apres, 'v1:exemple:g31-2#2'), 'g31-1');
+  assert.equal(apres.exemples.length, avant.exemples.length);
+});

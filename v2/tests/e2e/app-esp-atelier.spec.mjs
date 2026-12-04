@@ -191,3 +191,21 @@ for (const [nom, hash] of [['accueil', '#/atelier'], ['rédaction', '#/atelier/e
     expect(await sansDefilementHorizontal(page)).toBe(true);
   });
 }
+
+test('comparaison avec les modèles : l’Atelier lit le catalogue corrigé (C-0111, leçon 145)', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  const lus = [];
+  page.on('request', (r) => { if (/catalogue-v1\/v1-(unites|grammaire|exemples|vocabulaire|kanji)\.json/.test(r.url())) lus.push(r.url()); });
+  await ouvrir(page, {}, '#/atelier/ecrire/unite-145');
+  await expect(page.getByRole('heading', { level: 1, name: 'Écrire avec la leçon 145' })).toBeVisible();
+  await page.getByLabel('Votre texte, en japonais').fill('会いたいばかりに、三時間もかけて来ました。');
+  await page.getByRole('button', { name: 'Terminer et comparer' }).click();
+  await expect(page.getByRole('heading', { name: 'Comparer avec des modèles' })).toBeVisible();
+  const modele = page.locator('#atelier-modele');
+  // texte corrigé (C-0111), pas la traduction d'origine du corpus brut
+  await expect(modele).toContainText('Rien que parce que j’avais envie de te voir, j’ai mis trois heures entières à venir.');
+  await expect(modele).not.toContainText('Il est venu en mettant trois heures');
+  // chaque fichier du corpus n'est lu qu'une fois (catalogue corrigé), pas de seconde lecture du JSON brut par l'Atelier
+  expect(new Set(lus).size).toBe(lus.length);
+  expect(erreurs).toEqual([]);
+});
