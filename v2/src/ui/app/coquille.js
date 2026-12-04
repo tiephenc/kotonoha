@@ -237,7 +237,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     e = { statut: 'chargement', module: null, erreur: null };
     espaces.set(nom, e);
     if (def.css && !document.querySelector(`link[data-espace="${def.css}"]`)) {
-      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./espaces/${def.css}`, import.meta.url).href; l.dataset.espace = def.css; document.head.append(l);
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./espaces/${def.css}`, import.meta.url).href; l.dataset.espace = def.css; document.head.insertBefore(l, document.querySelector('link[data-visage]'));
     }
     def.charger().then((m) => { e.module = m; e.statut = 'pret'; }, (x) => { e.erreur = x; e.statut = 'erreur'; })
       .then(() => { if (analyser(location.hash).vue === nom) rendre({ focus: true }); });

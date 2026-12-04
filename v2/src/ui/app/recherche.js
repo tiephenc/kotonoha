@@ -32,7 +32,7 @@ const JAPONAIS = /[぀-ヿ㐀-鿿]/;
 
 /** Installe la recherche ; `ctx` fournit le catalogue s'il est chargé. */
 export function installerRecherche(ctx) {
-  if (!document.querySelector('link[data-recherche]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./recherche.css', import.meta.url).href; l.dataset.recherche = '1'; document.head.append(l); }
+  if (!document.querySelector('link[data-recherche]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./recherche.css', import.meta.url).href; l.dataset.recherche = '1'; document.head.insertBefore(l, document.querySelector('link[data-visage]')); }
   const champ = h('input', { type: 'search', id: 'recherche-champ', class: 'recherche-champ', autocomplete: 'off', spellcheck: 'false', 'aria-controls': 'recherche-liste', 'aria-autocomplete': 'list', role: 'combobox', 'aria-expanded': 'true', placeholder: 'Espace, rubrique, leçon, mot japonais…' });
   const liste = h('ul', { id: 'recherche-liste', class: 'recherche-liste', role: 'listbox', 'aria-label': 'Résultats' });
   const dlg = h('dialog', { id: 'recherche', class: 'recherche', 'aria-labelledby': 'recherche-titre' },
