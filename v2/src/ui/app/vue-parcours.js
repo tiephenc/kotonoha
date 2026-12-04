@@ -11,7 +11,7 @@ import { jourLocal } from '../../core/revision.js';
 import { dateDuJour } from '../../core/revision.js';
 import { leconVerifiee } from '../../core/suivi.js';
 import { ankiDe } from './anki-etat.js';
-import { elementScene } from './art/scene.js';
+import { momentDe } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
 
@@ -171,10 +171,12 @@ export function vueAccueil(ctx) {
   };
   rendre();
   const niv = niveauCourant(ctx, ctx.prefs()).n;
-  // La scène change avec l'heure et la saison ; le thème nuit allume la maison (monde.css).
-  const sc = elementScene(document, ctx.maintenant(), { classe: 'scene-accueil' });
+  // L'affiche d'ouverture de la V1 : champ teint semé de kamon, salut du moment, KOTONOHA monumental, grand Kitsune (décor).
+  const sc = momentDe(ctx.maintenant());
   racine.dataset.moment = sc.moment;
-  racine.append(h('header', { class: 'accueil-tete' }, sc.element,
+  racine.append(h('header', { class: 'accueil-tete' },
+      h('p', { class: 'affiche-kana', lang: 'ja', 'aria-hidden': 'true' }, sc.salut.ja),
+      h('span', { class: 'affiche-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
       h('div', { class: 'tete-noren' }, titre,
         h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
         h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
