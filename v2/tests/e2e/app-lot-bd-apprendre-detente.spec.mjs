@@ -104,19 +104,27 @@ test('furigana selon mon niveau : préférence du journal, masque les lectures d
   expect(await axe(page)).toEqual([]);
 });
 
-test('salle lofi : scène pixel art de l’izakaya, jour puis nuit, sans son ni erreur', async ({ page }) => {
+test('salle lofi : maison en pixel art, jour puis nuit, saison des couleurs du site, sans son ni erreur', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  // Midi un jour de décembre : moment « jour » (thème selon l'heure), saison « hiver » (couleurs selon la date).
+  await page.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0));
   await ouvrir(page, null, '#/detente');
   const cv = page.locator('canvas.sd-pixel');
   await expect(cv).toBeVisible();
   await expect(cv).toHaveAttribute('aria-hidden', 'true');
   expect(await cv.evaluate((c) => [c.width, c.height])).toEqual([384, 216]);
   const ciel = () => cv.evaluate((c) => Array.from(c.getContext('2d').getImageData(10, 5, 1, 1).data));
+  await expect(cv).toHaveAttribute('data-moment', 'jour');
+  await expect(cv).toHaveAttribute('data-saison', 'hiver');
   const jour = await ciel();
   await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
+  await expect(cv).toHaveAttribute('data-moment', 'nuit');
   await expect.poll(ciel).not.toEqual(jour);
   expect((await ciel())[2]).toBeLessThan(jour[2]);
+  // La saison des couleurs du site change aussi la scène.
+  await page.evaluate(() => { document.documentElement.dataset.saison = 'automne'; });
+  await expect(cv).toHaveAttribute('data-saison', 'automne');
   expect(await axe(page)).toEqual([]);
   expect(erreurs).toEqual([]);
 });
