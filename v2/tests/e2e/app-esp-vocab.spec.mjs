@@ -40,13 +40,15 @@ test('casier : tiroirs, registre, licence JMdict, lien Anki, accessibilité jour
   await ouvrir(page, {}, '#/vocab');
   await expect(page.getByRole('heading', { level: 1, name: 'Vocabulaire' })).toBeVisible();
   await expect(page).toHaveTitle('Vocabulaire · KOTONOHA');
-  await expect(page.locator('.vo-tiroir')).toHaveCount(4);
+  await expect(page.locator('.pq-corpus')).toHaveCount(3);
+  await expect(page.locator('.pq-corpus').nth(0).locator('.pq-titre')).toHaveText('Leçons');
+  await expect(page.locator('.pq-corpus').nth(1).locator('.pq-titre')).toHaveText('Fréquence');
   await expect(page.locator('#vo-licence')).toContainText('CC BY-SA 4.0');
   await expect(page.locator('#vo-licence')).toContainText('JMdict');
-  await expect(page.locator('.vo-table tbody tr')).toHaveCount(2);
+  await expect(page.locator('.pq-corpus').nth(1).locator('.pq-c b').first()).not.toHaveText('0');
   await expect(page.getByRole('link', { name: /Fiches Anki/ }).first()).toHaveAttribute('href', '#/anki');
-  await expect(page.locator('.vo-tiroir', { hasText: 'Fiches Anki' })).toHaveAttribute('href', '#/anki');
-  await expect(page.locator('.vo-tiroir', { hasText: 'Aucune fiche importée' })).toBeVisible();
+  await expect(page.locator('.pq-corpus', { hasText: 'Fiches Anki' })).toHaveAttribute('href', '#/fiches');
+  await expect(page.locator('.pq-corpus', { hasText: 'Aucune fiche importée' })).toBeVisible();
   expect(await axe(page)).toEqual([]);
   await nuit(page);
   expect(await axe(page)).toEqual([]);
@@ -56,8 +58,8 @@ test('casier : tiroirs, registre, licence JMdict, lien Anki, accessibilité jour
 test('fréquence : 24 tiroirs, registre de la liste, filtres, pagination, fiche d’un mot', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/vocab/freq');
-  await expect(page.locator('.vo-tiroir-liste')).toHaveCount(24);
-  await page.locator('.vo-tiroir-liste').first().click();
+  await expect(page.locator('.pq-etape')).toHaveCount(24);
+  await page.locator('.pq-etape').first().click();
   await expect(page).toHaveURL(/#\/vocab\/liste\/jm-01$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Liste 1');
   await expect(page.locator('.vo-ligne')).toHaveCount(60);
@@ -176,7 +178,7 @@ test('séance au choix : réponses enregistrées avant le retour, états dériv�
   await expect(page.locator('.vo-ligne')).toHaveCount(1);
   await page.goto('/v2/index.html#/vocab');
   await page.reload();
-  await expect(page.locator('.vo-table tbody tr').first()).toContainText('Leçons');
+  await expect(page.locator('.pq-corpus').first()).toContainText('Leçons');
   expect(await axe(page)).toEqual([]);
   expect(erreurs.filter(sansBruitPolices)).toEqual([]);
 });
