@@ -78,6 +78,7 @@ test('import complet : résumé fidèle, progression KOTONOHA intacte, réimport
   await expect(page.locator('.anki-version')).toHaveCount(1);
   // Révision (espace Fiches, lot D2) : les deux fiches dues (séance personnalisée « fiches dues » du paquet), notées « Correct », puis arrêt.
   await page.getByRole('link', { name: 'Étudier dans « Fiches »' }).click(); await pret(page);
+  await page.goto('/v2/index.html#/fiches/jour'); await pret(page);
   const ligne = page.locator('li.fi-paquet', { hasText: 'Essai::Vocabulaire' });
   const paquet = await ligne.getAttribute('data-paquet');
   const compteurs = async () => (await ligne.locator('.fi-compteur strong').allInnerTexts()).map(Number);
@@ -95,7 +96,7 @@ test('import complet : résumé fidèle, progression KOTONOHA intacte, réimport
   // Fin de séance (ou fiche remise en apprentissage qui revient) : on quitte.
   await page.locator('#fi-arreter, #fi-seance-titre ~ .fi-seance-zone .barre-actions .btn-principal').first().click();
   expect(await nbOps(page)).toBe(opsAvant + 2);
-  await page.goto('/v2/index.html#/fiches'); await pret(page);
+  await page.goto('/v2/index.html#/fiches/jour'); await pret(page);
   const apres = await compteurs();
   expect(apres[0]).toBe(7); // aucune nouvelle introduite
   await page.goto('/v2/index.html#/anki'); await pret(page);
@@ -183,7 +184,7 @@ test('sauvegarde complète (progression + fiches Anki) puis restauration sur un 
   await importer(page, F.principal);
   // Une réponse « À revoir » à une carte du paquet, dans l'espace Fiches (lot D2).
   const avant = await nbOps(page);
-  await page.goto('/v2/index.html#/fiches'); await pret(page);
+  await page.goto('/v2/index.html#/fiches/jour'); await pret(page);
   await page.locator('li.fi-paquet', { hasText: 'Essai::Vocabulaire' }).getByRole('button').click();
   await page.getByRole('button', { name: 'Afficher la réponse' }).click();
   await page.getByRole('button', { name: /^À revoir/ }).click();

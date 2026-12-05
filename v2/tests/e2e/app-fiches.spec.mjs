@@ -88,7 +88,7 @@ async function reveler(page) {
 test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, persistance', async ({ page }) => {
   test.setTimeout(240_000);
   const erreurs = surveillerConsole(page);
-  await ouvrir(page, {}, '#/fiches');
+  await ouvrir(page, {}, '#/fiches/jour');
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1', { timeout: 60_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Fiches' })).toBeVisible();
   await expect(page).toHaveTitle('Fiches · KOTONOHA');
@@ -133,7 +133,7 @@ test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, 
   await expect(page.locator('li.fi-paquet[data-paquet="fiches.vocabulaire"]')).toBeVisible();
   const avant = await compteursAffiches(page, 'fiches.vocabulaire');
   expect(avant).toEqual({ nouvelles: 16, apprentissage: 3, aRevoir: 0 });
-  await page.reload(); await aller(page, '#/fiches');
+  await page.reload(); await aller(page, '#/fiches/jour');
   expect(await compteursAffiches(page, 'fiches.vocabulaire')).toEqual(avant);
   expect(await compteursAffiches(page, 'fiches.vocabulaire')).toEqual(await compteursDomaine(page, 'fiches.vocabulaire'));
   // Les réponses alimentent la même facette que l'espace Vocabulaire (aucune progression en double).
@@ -144,8 +144,8 @@ test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, 
 test('annuler la dernière réponse ; drapeau, enfouir, suspendre, oublier (avec confirmation) ; réactiver depuis le navigateur', async ({ page }) => {
   test.setTimeout(240_000);
   const erreurs = surveillerConsole(page);
-  await ouvrir(page, {}, '#/fiches');
-  await aller(page, '#/fiches');
+  await ouvrir(page, {}, '#/fiches/jour');
+  await aller(page, '#/fiches/jour');
   await page.locator('button[data-paquet="fiches.kanji"]').click();
   await reveler(page);
   const premier = await page.locator('.fi-carte').getAttribute('data-sujet');
@@ -289,7 +289,7 @@ test('séance personnalisée (nouvelles, facette, niveau, nombre) puis recherche
   await page.locator('#fi-opt-fiches-grammaire-etapes').fill('2 15m 1h');
   await page.locator('form[aria-labelledby="fi-opt-fiches-grammaire-titre"] button[type="submit"]').click();
   await expect.poll(async () => (await ops(page, 'fiches.opt')).at(-1)?.p).toEqual({ k: 'etapes', v: [2, 15, 60] });
-  await aller(page, '#/fiches');
+  await aller(page, '#/fiches/jour');
   // Limite générale de 5 nouvelles par jour, dont 3 déjà introduites aujourd'hui (séance personnalisée) : il en reste 2.
   await expect(page.locator('li.fi-paquet[data-paquet="fiches"] .fi-compteur[data-genre="nouvelle"] strong')).toHaveText('2');
   expect(await compteursAffiches(page, 'fiches')).toEqual(await compteursDomaine(page, 'fiches'));
@@ -313,7 +313,7 @@ test('carte Anki importée : compteurs du paquet, rendu par le gabarit, quatre n
   await expect(page.locator('#sous-nav a[aria-current="page"]')).toHaveText('Fiches');
   await expect(page.locator('#anki-a-revoir')).toContainText('2 fiches à revoir aujourd’hui, 7 nouvelles proposées');
   await page.getByRole('link', { name: 'Étudier dans « Fiches »' }).click();
-  await aller(page, '#/fiches');
+  await aller(page, '#/fiches/jour');
   const li = page.locator('li.fi-paquet', { hasText: 'Essai::Vocabulaire' });
   const id = await li.getAttribute('data-paquet');
   expect(id).toMatch(/^anki:.+#1780928975152$/);
@@ -349,11 +349,70 @@ test('carte Anki importée : compteurs du paquet, rendu par le gabarit, quatre n
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('mes paquets (présentation de la V1) : corpus, quatre compteurs, page du paquet et ses étapes, séances de révision', async ({ page }) => {
+  test.setTimeout(240_000);
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/anki');
+  await page.locator('#anki-fichier').setInputFiles(APKG);
+  await expect(page.getByRole('heading', { name: 'Résumé avant import' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Importer ces fiches' }).click();
+  await expect(page.getByRole('heading', { name: 'Import terminé et vérifié' })).toBeVisible({ timeout: 60_000 });
+  await aller(page, '#/fiches');
+  // Une grande carte par paquet racine (Anki d'abord), puis les fiches KOTONOHA.
+  const cartes = page.locator('.pq-corpus');
+  await expect(cartes).toHaveCount(2);
+  await expect(cartes.nth(0).locator('.pq-titre')).toHaveText('Essai');
+  await expect(cartes.nth(1).locator('.pq-titre')).toHaveText('Fiches KOTONOHA');
+  // Essai::Vocabulaire : 12 cartes dont une suspendue ; 7 nouvelles, 1 mûre (30 j), 3 en cours ; dues : 1 révision + 1 apprentissage.
+  const nombres = async (c) => (await c.locator('.pq-c b').allInnerTexts()).map((t) => Number(nbsp(t).replace(/\s/g, '')));
+  expect(await nombres(cartes.nth(0))).toEqual([7, 3, 1, 2]);
+  await expect(cartes.nth(0).locator('.pq-pct')).toContainText('9 % maîtrisés · 11 cartes');
+  // « Réviser » du tableau : toutes les cartes dues de la file du jour (paquets Anki et fiches KOTONOHA).
+  const dues = await page.evaluate(async () => {
+    const { ctx } = await window.kxApp; const F = await import('/v2/src/core/fiches/index.js'); const { charger } = await import('/v2/src/ui/app/espaces/fiches/donnees.js');
+    const D = await charger(ctx); return F.fileDuJour(D.cartes, { maintenant: ctx.maintenant(), ...D.generaux }).file.filter((e) => e.genre !== 'nouvelle').length;
+  });
+  await expect(page.locator('.pq-actions-tete .btn-principal')).toHaveText(`Réviser ${dues} carte${dues > 1 ? 's' : ''}`);
+  expect(await axe(page)).toEqual([]);
+  // Page du paquet : fil d'Ariane, résumé, sous-paquet en étape.
+  await cartes.nth(0).click();
+  await expect(page).toHaveURL(/#\/fiches\/paquet\/p[0-9a-z]+$/);
+  await expect(page.locator('.pq-tete-titre')).toHaveText('Essai');
+  await expect(page.locator('.pq-fil')).toContainText('Mes paquets / Essai');
+  expect(await nombres(page.locator('.pq-resume'))).toEqual([7, 3, 1, 2]);
+  await expect(page.locator('.pq-resume .pq-pct')).toContainText('réussite');
+  await expect(page.locator('.pq-etape')).toHaveCount(1);
+  await expect(page.locator('.pq-etape')).toContainText('Vocabulaire');
+  await expect(page.getByRole('button', { name: 'Apprendre la suite · Vocabulaire' })).toBeEnabled();
+  expect(await axe(page)).toEqual([]);
+  await nuit(page); expect(await axe(page)).toEqual([]); await jour(page);
+  // « Réviser 2 » : séance sur les deux cartes dues du paquet ; une réponse est écrite au journal.
+  await page.getByRole('button', { name: 'Réviser 2' }).click();
+  await expect(page.locator('#fi-seance-titre')).toHaveText('Révision · Essai : 2 fiches');
+  await reveler(page);
+  await page.keyboard.press('3');
+  await expect.poll(async () => (await ops(page, 'answer')).length).toBe(1);
+  await page.locator('#fi-arreter').click();
+  await expect(page.locator('.pq-resume')).toBeVisible();
+  // Étape : sa propre page, avec l'apprentissage des nouvelles (pas d'enfant).
+  await page.locator('.pq-etape').click();
+  await expect(page.locator('.pq-tete-titre')).toHaveText('Vocabulaire');
+  await expect(page.locator('.pq-fil')).toContainText('Mes paquets / Essai / Vocabulaire');
+  await expect(page.getByRole('button', { name: /^Apprendre 7 nouvelles cartes$/ })).toBeEnabled();
+  // Parcourir : la recherche du paquet est préremplie.
+  await page.getByRole('button', { name: 'Parcourir les cartes' }).click();
+  await expect(page.locator('#fi-recherche')).toHaveValue('deck:"Essai::Vocabulaire"');
+  // Paquet inconnu : message, pas d'erreur.
+  await aller(page, '#/fiches/paquet/pzzzz');
+  await expect(page.getByText('Ce paquet n’existe pas, ou plus, sur cet appareil.')).toBeVisible();
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('accessibilité jour et nuit (axe-core WCAG 2.2 AA), 320 et 390 px sans défilement horizontal, cibles tactiles', async ({ page }, info) => {
   test.setTimeout(300_000);
   const erreurs = surveillerConsole(page);
-  await ouvrir(page, {}, '#/fiches');
-  await aller(page, '#/fiches');
+  await ouvrir(page, {}, '#/fiches/jour');
+  await aller(page, '#/fiches/jour');
   const verifier = async (nom) => {
     expect(await axe(page), `${nom} (jour)`).toEqual([]);
     await nuit(page);
@@ -384,7 +443,7 @@ test('accessibilité jour et nuit (axe-core WCAG 2.2 AA), 320 et 390 px sans dé
   // Téléphone : 320 px et 390 px (iPhone), cibles d'au moins 44 px.
   for (const largeur of [320, 390]) {
     await page.setViewportSize({ width: largeur, height: 800 });
-    await aller(page, '#/fiches');
+    await aller(page, '#/fiches/jour');
     expect(await sansDefilementHorizontal(page), `tableau ${largeur}`).toBe(true);
     if (largeur === 390) await capture(page, `${info.project.name}-iphone-tableau`);
     await page.locator('button[data-paquet="fiches.vocabulaire"]').click();
