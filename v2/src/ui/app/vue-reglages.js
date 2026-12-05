@@ -15,6 +15,7 @@ import { sectionMigrationV1 } from './migration-v1-apercu.js';
 import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
 import { carteInstallation } from './installation.js';
+import { choixFurigana } from './choix-furigana.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -28,7 +29,7 @@ export function vueReglages(ctx) {
     });
     return sw;
   };
-  const swFur = bascule('reg-furigana', 'Afficher les furigana', 'affichage.furigana', true, ['Furigana affichés.', 'Furigana masqués.']);
+  const swFur = choixFurigana(ctx, 'reg-furigana'); // trois états : tous, selon mon niveau, aucun
   const swVoix = bascule('reg-voix', 'Synthèse vocale', 'voix.active', true, ['Synthèse vocale activée.', 'Synthèse vocale désactivée.']);
   const swPerso = bascule('reg-etude-perso', 'Étude personnelle', 'etude.personnel', ETUDE_PERSO_DEFAUT, ['Étude personnelle activée.', 'Étude personnelle désactivée.']);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
@@ -238,5 +239,5 @@ export function vueReglages(ctx) {
   }
   const finVoix = surVoix(majVoix);
   const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(lirePref(j, 'affichage.furigana', true)); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSeance(); majVoix(); }, fin };
 }

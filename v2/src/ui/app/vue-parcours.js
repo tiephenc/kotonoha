@@ -258,6 +258,7 @@ export function vueParcours(ctx, r = {}) {
       h('p', { class: 'chapeau' }, niveau ? niveau.goal : `Les leçons du niveau ${niv}.`),
       h('p', { class: 'entete-vue-meta' }, h('span', { class: 'etiquette' }, `Niveau estimé ${niv}`), ' ', h('span', { class: 'aide-courte' }, niv === 'N5' || niv === 'N1' ? 'Leçons rédigées pour KOTONOHA 2.0 ; niveau choisi par l’équipe, pas un classement JLPT.' : 'Estimation tirée du contenu d’origine, pas un classement JLPT.'))),
     onglets,
+    h('p', { class: 'aide-courte' }, lien('#/carte', 'Carte du parcours'), ' : les prérequis et les liens entre les leçons, avec une version texte.'),
     h('div', { class: 'parcours-corps' }, liste,
       h('aside', { class: 'parcours-cote', 'aria-label': `Bilan du parcours ${niv}` }, resume,
         h('section', { class: 'carte', 'aria-labelledby': 'parc-examen' }, h('h2', { id: 'parc-examen' }, 'S’entraîner comme à l’examen'),
