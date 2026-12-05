@@ -114,22 +114,23 @@ test('en-tête : bouton Focus avec compte à rebours, pastille hors de l’écra
   await expect(btn).toHaveAccessibleName(/^Focus \(minuteur de concentration\)$/);
 });
 
-test('en-tête : la lanterne passe jour → nuit → selon l’heure → jour, préférence du journal reprise par les Réglages', async ({ page }) => {
+test('en-tête : la lanterne passe selon l’heure (défaut) → jour → nuit → selon l’heure, préférence du journal reprise par les Réglages', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0)); // midi : « selon l'heure » donne le jour
   await ouvrir(page, {}, '#/reglages');
   const lanterne = page.locator('#btn-lanterne');
+  await expect(lanterne).toHaveAccessibleName('Ambiance : selon l’heure. Passer à : jour');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'nuit');
+  await lanterne.click();
+  await expect(page.getByRole('radio', { name: 'Jour (papier clair)' })).toBeChecked();
   await expect(lanterne).toHaveAccessibleName('Ambiance : jour. Passer à : nuit');
   await lanterne.click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'nuit');
   await expect(page.getByRole('radio', { name: 'Nuit (fond sombre)' })).toBeChecked();
   await lanterne.click();
   await expect(page.getByRole('radio', { name: 'Selon l’heure (nuit de 19 h à 7 h)' })).toBeChecked();
-  const nuit = await page.evaluate(() => { const h = new Date().getHours(); return h >= 19 || h < 7; });
-  if (nuit) await expect(page.locator('html')).toHaveAttribute('data-theme', 'nuit'); else await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'nuit');
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'nuit');
   expect((await prefs(page))['affichage.theme']).toBe('heure');
   expect(await axe(page)).toEqual([]);
-  await lanterne.click();
-  await expect(page.locator('html')).not.toHaveAttribute('data-theme', 'nuit');
-  await expect(page.getByRole('radio', { name: 'Jour (papier clair)' })).toBeChecked();
 });
 
 test('recherche Ctrl+K : mots par lecture, points de grammaire du catalogue corrigé, même depuis une vue sans catalogue', async ({ page }) => {

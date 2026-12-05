@@ -6,11 +6,12 @@ import { ouvrir, surveillerConsole, axe } from '../lib/app-aide.mjs';
 
 const theme = (page) => page.locator('html').getAttribute('data-theme');
 
-test('Réglages : thème nuit choisi, appliqué, gardé après rechargement et présent dans le journal ; retour au jour', async ({ page }) => {
+test('Réglages : thème « selon l’heure » par défaut ; nuit choisi, appliqué, gardé après rechargement et présent dans le journal ; retour au jour', async ({ page }) => {
   const erreurs = surveillerConsole(page);
+  await page.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0)); // midi
   await ouvrir(page, null, '#/reglages');
-  expect(await theme(page)).toBeNull(); // défaut : jour, apparence inchangée
-  await expect(page.getByRole('radio', { name: 'Jour (papier clair)' })).toBeChecked();
+  expect(await theme(page)).toBeNull(); // défaut : selon l'heure, donc jour à midi
+  await expect(page.getByRole('radio', { name: 'Selon l’heure (nuit de 19 h à 7 h)' })).toBeChecked();
   await page.getByRole('radio', { name: 'Nuit (fond sombre)' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'nuit');
   const fond = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
