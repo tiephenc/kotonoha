@@ -8,10 +8,11 @@ import { createAccountDeletion } from '../../infra/suppression-compte.js';
 import { chargerCatalogueServi } from '../../infra/catalogue-fetch.js';
 import { requestPersist } from '../../infra/storage.js';
 import { MANIFESTE } from '../../core/catalogue.js';
+import { modeFurigana, attributFurigana, kanjiConnus } from '../../core/furigana-niveau.js';
 import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
 import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
-import { h, fr } from './dom.js';
+import { h, fr, definirKanjiConnus } from './dom.js';
 import { note } from './composants-app.js';
 import { chargerValidation } from './validation.js';
 import { vueAccueil, vueParcours } from './vue-parcours.js';
@@ -94,7 +95,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   if (journal.ops?.length) requestPersist().catch(() => {});
   ctx.prefs = () => journal.view.prefs;
   const appliquerPrefs = () => {
-    html.dataset.furigana = lirePref(journal, 'affichage.furigana', true) ? 'visible' : 'masque';
+    const modeFur = modeFurigana(lirePref(journal, 'affichage.furigana', true));
+    html.dataset.furigana = attributFurigana(modeFur);
+    if (modeFur === 'niveau' && ctx.cat) definirKanjiConnus(kanjiConnus(ctx.cat.lecons(), journal.view.prefs)); else definirKanjiConnus(null);
     if (lirePref(journal, 'mouvement.reduit', false)) html.dataset.mouvement = 'reduit'; else delete html.dataset.mouvement;
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
   };
@@ -206,6 +209,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     cat.statut = 'chargement'; cat.erreur = null; if (!discret || besoinCatalogue()) rendre({ focus: false });
     try {
       ctx.cat = await chargerCatalogueServi();
+      appliquerPrefs(); // furigana « selon mon niveau » : les kanji étudiés se déduisent du catalogue
       ctx.modules = [...await chargerModules(), ...ctx.cat.modulesSupplement];
       ctx.validation = await chargerValidation(BASE_DONNEES);
       cat.statut = 'pret';
