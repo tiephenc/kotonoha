@@ -65,6 +65,7 @@ export function carteQuetes(ctx) {
   const maj = () => {
     let B; try { B = bilanCourant(ctx); } catch { element.hidden = true; return; }
     const n = B.niveau, s = B.serie, finies = B.quetes.filter((q) => q.finie).length;
+    let trophee = null; try { trophee = prochainTrophee(ctx); } catch { trophee = null; }
     element.hidden = false;
     element.replaceChildren(
       h('div', { class: 'jeu-tete' },
@@ -74,6 +75,8 @@ export function carteQuetes(ctx) {
       jaugeXp(n),
       h('p', { class: 'aide-courte jeu-reste' }, `${texteXp(n.pour - n.dans)} avant le niveau ${n.niveau + 1}.`),
       listeQuetes(B.quetes),
+      ...(trophee ? [h('p', { class: 'jeu-trophee-suivant' }, h('span', { class: 'jeu-trophee-k', lang: 'ja', 'aria-hidden': 'true' }, trophee.k),
+        h('span', {}, `Prochain trophée${NB}: `, h('b', {}, trophee.titre), ` · ${trophee.valeur} sur ${trophee.but}`))] : []),
       h('p', { class: 'jeu-pied' },
         h('span', { class: `jeu-serie${s.aujourdhui ? ' allumee' : ''}` }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, '灯'),
           s.actuelle ? ` Série de ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}` : ' Aucune série en cours',
@@ -138,6 +141,8 @@ export async function trophees(ctx, M) {
 function maitriseCourante(ctx) {
   const n = `${ctx.journal.ops.length}:${ctx.cat ? 1 : 0}`, c = ctx._maitrise; // le catalogue peut arriver après le premier calcul
   if (c && c.n === n) return c.M;
+  // Espace sans catalogue (Atelier, Voyage…) : une mesure faite avec le catalogue sur le même journal reste la plus complète.
+  if (!ctx.cat && c && c.n === `${ctx.journal.ops.length}:1`) return c.M;
   const M = mesuresMaitrise(ctx);
   ctx._maitrise = { n, M };
   return M;
