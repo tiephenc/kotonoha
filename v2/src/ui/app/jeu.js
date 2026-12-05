@@ -157,16 +157,20 @@ export function bandeauJeu(ctx, avancement) {
   const caseB = (titre, ...corps) => h('div', { class: 'jeu-bandeau-case' }, h('p', { class: 'jeu-bandeau-t' }, titre), ...corps);
   const maj = () => {
     let B; try { B = bilanCourant(ctx); } catch { element.hidden = true; return; }
-    const n = B.niveau, s = B.serie, a = avancement(), t = prochainTrophee(ctx);
+    const n = B.niveau, s = B.serie;
+    // Le bandeau est un décor d'information : une mesure indisponible retire sa case, jamais la page.
+    let a = null, t = null;
+    try { a = avancement(); } catch { a = null; }
+    try { t = prochainTrophee(ctx); } catch { t = null; }
     element.hidden = false;
     element.replaceChildren(
       caseB(`Niveau ${n.niveau} · ${n.titre}`, h('p', { class: 'jeu-bandeau-v' }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, n.k), ` ${texteXp(n.xp)}`),
         jaugeXp(n), h('p', { class: 'jeu-bandeau-d' }, `${texteXp(n.pour - n.dans)} avant le niveau ${n.niveau + 1}`)),
       caseB('Série', h('p', { class: `jeu-bandeau-v${s.aujourdhui ? ' allumee' : ''}` }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, '灯'), ` ${s.actuelle}${NB}jour${s.actuelle > 1 ? 's' : ''}`),
         h('p', { class: 'jeu-bandeau-d' }, s.aujourdhui ? 'Journée comptée, bravo.' : s.actuelle ? 'La journée reste ouverte.' : 'Une réponse suffit pour commencer.')),
-      caseB(a.titre, h('p', { class: 'jeu-bandeau-v' }, a.valeur),
+      a ? caseB(a.titre, h('p', { class: 'jeu-bandeau-v' }, a.valeur),
         a.part === undefined ? null : h('div', { class: 'jeu-jauge', role: 'img', 'aria-label': a.detail }, fixer(h('i', {}), '--l', `${Math.round(Math.min(1, Math.max(0, a.part)) * 100)}%`)),
-        h('p', { class: 'jeu-bandeau-d' }, a.detail)),
+        h('p', { class: 'jeu-bandeau-d' }, a.detail)) : null,
       caseB('Prochain trophée', t
         ? h('p', { class: 'jeu-bandeau-v jeu-bandeau-trophee' }, h('span', { lang: 'ja', 'aria-hidden': 'true' }, t.k), ` ${t.titre}`)
         : h('p', { class: 'jeu-bandeau-v' }, 'Tous obtenus'),
