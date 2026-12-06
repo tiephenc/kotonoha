@@ -34,3 +34,30 @@ test('au plus LIENS_PAR_LECON liens gardés pour une leçon reliée à toutes le
 test('bilan : leçons, grammaire, mots et kanji sans doublon', () => {
   assert.deepEqual(bilanForet([L(1, 'N4', 0, ['食'], ['学校'], 2), L(2, 'N4', 0, ['食', '飲'], ['学校', '先生'], 3)]), { lecons: 2, grammaire: 5, mots: 2, kanji: 2 });
 });
+
+test('liens de sens : seulement entre deux leçons terminées', async () => {
+  const { foretDe: f2, liensSensDe, TYPES_SENS } = await import('../../src/core/foret.js');
+  const table = [{ a: 1, b: 2, type: 'nuance', raison: 'r' }, { a: 1, b: 3, type: 'prolongement', raison: 'r' }];
+  const f = f2([L(1, 'N4', 0), L(2, 'N4', 0), L(3, 'N4', 1)], fini(1, 2), ['N4'], [], table);
+  assert.deepEqual(f.sens.map((x) => [x.a, x.b]), [[1, 2]]);
+  assert.deepEqual(liensSensDe(2, f.sens).map((x) => x.autre), [1]);
+  assert.ok(TYPES_SENS.nuance);
+});
+
+test('table des liens : leçons existantes N5 ou N4, types connus, raison rédigée, aucun doublon', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const { TYPES_SENS } = await import('../../src/core/foret.js');
+  const t = JSON.parse(await readFile(new URL('../../donnees/liens-lecons/liens.json', import.meta.url), 'utf8'));
+  const valide = (n) => (n >= 1 && n <= 55) || (n >= 211 && n <= 222);
+  const vus = new Set();
+  for (const x of t.liens) {
+    const cle = [Math.min(x.a, x.b), Math.max(x.a, x.b)].join('-');
+    assert.ok(valide(x.a) && valide(x.b) && x.a !== x.b, `leçons ${cle}`);
+    assert.ok(Object.hasOwn(TYPES_SENS, x.type), `type ${x.type} (${cle})`);
+    assert.ok(typeof x.raison === 'string' && x.raison.length >= 10 && x.raison.length <= 220, `raison ${cle}`);
+    assert.ok(!/ [:;?!]/.test(x.raison), `espace insécable attendue avant : ; ? ! (${cle})`);
+    assert.ok(!vus.has(cle), `doublon ${cle}`);
+    vus.add(cle);
+  }
+  assert.ok(t.liens.length >= 30);
+});

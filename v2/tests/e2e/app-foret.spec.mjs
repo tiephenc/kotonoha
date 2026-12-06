@@ -30,6 +30,8 @@ test('forêt : un rameau par leçon terminée, fils, fiche reliée et série pou
   await expect(page.locator('.foret-bilan')).toContainText('16 leçons terminées');
   await expect(page.locator('.f-niveau')).toHaveText(['N5 · 6 / 15', 'N4 · 10 / 55']);
   expect(await page.locator('.f-lien').count()).toBeGreaterThan(0);
+  // Liens de sens et d’usage de la table relue, entre leçons terminées seulement (212-216, 213-1, 213-3, 214-5, 211-5, 1-3, 2-10, 216-10)
+  await expect.poll(() => page.locator('.f-sens').count()).toBeGreaterThanOrEqual(5);
   await expect(page.locator('#foret-fiche')).toContainText('Touchez un rameau');
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-1920.png`, fullPage: true });
   await page.locator('.f-noeud[data-n="212"]').click();
@@ -39,11 +41,13 @@ test('forêt : un rameau par leçon terminée, fils, fiche reliée et série pou
   await expect(page.locator('.f-noeud[data-n="212"]')).toHaveAttribute('aria-current', 'true');
   expect(page.url()).toMatch(/#\/foret\/212$/);
   await expect(fiche).toContainText('Grammaire');
-  await expect(fiche).toContainText('Reliée à');
+  await expect(fiche).toContainText('Liens de sens et d’usage');
+  await expect(fiche.locator('.foret-liens-sens li', { hasText: 'Leçon N5-6' })).toContainText('Prolongement');
+  await expect(fiche).toContainText('Kanji et mots en commun');
   await expect(fiche).not.toContainText('null');
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-1920-fiche.png` });
   // Un lien de la fiche change la leçon choisie sans quitter la forêt
-  const liens = fiche.locator('.foret-liens a');
+  const liens = fiche.locator('.foret-liens-sens a');
   if (await liens.count()) {
     const cible = await liens.first().getAttribute('href');
     await liens.first().click();
