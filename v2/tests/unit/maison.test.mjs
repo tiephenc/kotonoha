@@ -9,7 +9,9 @@ import { lirePose, textePose, sujetPose, sujetCompagnon, sujetAvatar, piecesOuve
 import { PEAUX, CHEVEUX, teinteValide, marcher, pattes, miroir, COMPAGNONS } from '../../src/ui/app/espaces/maison/avatar.js';
 import { PALETTE, taille } from '../../src/ui/app/espaces/maison/pixel.js';
 import * as IM from '../../src/ui/app/espaces/maison/images-maison.js';
-import { W, H, GEOMETRIE, borner, destination, chemin, dansObstacle, meubleEn } from '../../src/ui/app/espaces/maison/geometrie.js';
+import { W, H, GEOMETRIE, borner, destination, chemin, dansObstacle, meubleEn, passages, passageVers, inverse } from '../../src/ui/app/espaces/maison/geometrie.js';
+import { calculerLumiere, lumiereEn } from '../../src/ui/app/espaces/maison/lumiere.js';
+import { DISQUES, DISQUE_PAR_DEFAUT, SECTIONS, section, tour, melodie, batterie, alea } from '../../src/ui/app/espaces/maison/radio.js';
 
 const SUJET = /^[a-z][a-z0-9._-]{0,63}$/, VALEUR = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 
@@ -85,7 +87,7 @@ test('géométrie : sols, surfaces et meubles dans le canvas ; on pose borné, o
     assert.ok(g.sol.x0 >= 0 && g.sol.x1 <= W && g.sol.y0 >= 0 && g.sol.y1 <= H, `${id} : sol`);
     for (const m of g.meubles) {
       assert.ok(m.x >= 0 && m.y >= 0 && m.x + m.w <= W && m.y + m.h <= H, `${id}.${m.id} : dans le canvas`);
-      assert.ok(m.coin || m.action, `${id}.${m.id} : coin ou action`);
+      assert.ok(m.coin || m.action || m.passage, `${id}.${m.id} : coin, action ou passage`);
       assert.equal(meubleEn(id, m.x + 1, m.y + 1)?.id, m.id);
       const d = destination(id, m.acces[0], m.acces[1]);
       assert.ok(!dansObstacle(id, d.x, d.y), `${id}.${m.id} : accès praticable`);
@@ -105,4 +107,48 @@ test('géométrie : sols, surfaces et meubles dans le canvas ; on pose borné, o
 
 test('les pièces fermées ne sont pas des pièces inconnues', () => {
   for (const p of PIECES) assert.equal(PIECE_ID[p.id], p);
+});
+
+test('passages : chaque escalier, échelle ou porte mène à un passage qui revient, et l’on peut aller partout depuis le salon', () => {
+  for (const id of Object.keys(GEOMETRIE)) for (const m of passages(id)) {
+    const { vers, entree, sortie, sens } = m.passage;
+    assert.ok(GEOMETRIE[vers], `${id}.${m.id} : pièce ${vers}`);
+    const retour = GEOMETRIE[vers].meubles.find((x) => x.id === entree);
+    assert.ok(retour?.passage, `${id}.${m.id} : entrée ${entree}`);
+    assert.equal(retour.passage.vers, id); assert.equal(retour.passage.entree, m.id);
+    assert.equal(retour.passage.sens, inverse(sens));
+    assert.ok(Array.isArray(sortie) && sortie.length === 2 && sortie.every(Number.isFinite));
+  }
+  const vus = new Set(['salon']), file = ['salon'];
+  while (file.length) for (const m of passages(file.shift())) if (!vus.has(m.passage.vers)) { vus.add(m.passage.vers); file.push(m.passage.vers); }
+  assert.deepEqual([...vus].sort(), Object.keys(GEOMETRIE).sort());
+  assert.equal(passageVers('chambre', 'toit')?.id, 'echelle');
+  assert.equal(passageVers('jardin', 'toit'), null);
+});
+
+test('lumière : neutre en plein jour sans lampe, sombre la nuit loin des lampes, plus claire sous une lampe', () => {
+  const n = 8 * 8 * 4, mul = new Uint8ClampedArray(n), add = new Uint8ClampedArray(n);
+  assert.equal(calculerLumiere({ ambiant: [1, 1, 1] }, 8, 8, mul, add), true);
+  const nuit = { ambiant: [0.2, 0.22, 0.4], lampes: [{ x: 50, y: 50, r: 40, c: [1, 0.8, 0.5], i: 1.2 }] };
+  assert.ok(lumiereEn(nuit, 50, 50, 384)[0] > 1); assert.ok(lumiereEn(nuit, 200, 50, 384)[0] < 0.3);
+  assert.equal(calculerLumiere(nuit, 8, 8, mul, add), false);
+});
+
+test('radio : quatre disques jouables, forme intro-A-B-pause, mélodie dans la gamme et reproductible', () => {
+  assert.ok(DISQUES[DISQUE_PAR_DEFAUT]);
+  assert.deepEqual([0, 3, 4, 11, 12, 19, 20, 23, 24, 44].map(section), ['intro', 'intro', 'a', 'a', 'b', 'b', 'pause', 'pause', 'a', 'a']);
+  assert.deepEqual([3, 4, 23, 24].map(tour), [0, 0, 0, 1]);
+  for (const s of new Set(Object.keys(SECTIONS))) assert.ok(SECTIONS[s].filtre > 200);
+  const r = alea(5), x = [r(), r()]; assert.ok(x.every((v) => v >= 0 && v < 1)); assert.deepEqual([alea(5)(), 0].slice(0, 1), [x[0]]);
+  for (const [id, d] of Object.entries(DISQUES)) {
+    assert.ok(d.nom && d.desc && d.tempo >= 60 && d.tempo <= 96 && d.accords.length === 4);
+    for (const n of [0, 1, 2]) {
+      const m = melodie(id, n);
+      assert.ok(m.length >= 16);
+      for (const k of m) { assert.ok(d.gamme.includes(k.midi % 12), `${id} : ${k.midi} hors gamme`); assert.ok(k.pas >= 0 && k.pas + k.dur <= 128 && k.dur > 0); }
+      assert.deepEqual(melodie(id, n), m);
+    }
+    assert.notDeepEqual(melodie(id, 0), melodie(id, 1));
+  }
+  for (const m of [0, 3]) { const b = batterie(m); assert.ok(b.some((c) => c.inst === 'kick' && c.pas === 0)); assert.ok(b.filter((c) => c.inst === 'caisse' && c.vel === 1).map((c) => c.pas).join() === '4,12'); assert.ok(b.every((c) => c.pas >= 0 && c.pas < 16)); }
 });

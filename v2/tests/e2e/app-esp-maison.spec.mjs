@@ -163,6 +163,23 @@ test('maison : pièces, point & clic, clavier, télescope du toit, récompense d
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('maison : on change de pièce dans la scène (escalier, échelle, porte) ; une porte fermée dit où trouver la clé', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/chambre');
+  await cliquer(page, 277, 140); // l'escalier qui descend
+  await expect(page).toHaveURL(/#\/maison\/salon\//, { timeout: 10000 });
+  await expect(page.locator('.mai-annonce')).toHaveText('Le salon.');
+  await expect(page.locator('.mai-piece-lien[aria-current="page"]')).toHaveText('Le salon');
+  await expect.poll(() => page.locator('canvas.mai-toile').getAttribute('data-avatar'), { timeout: 8000 }).toBe('104,166');
+  await cliquer(page, 360, 90); // la porte du jardin, encore fermée
+  await expect(page.locator('.mai-annonce')).toContainText('fermé à clé', { timeout: 8000 });
+  await expect(page.locator('.mai-annonce')).toContainText('clé du jardin');
+  await expect(page).toHaveURL(/#\/maison\/salon\//);
+  await cliquer(page, 50, 60); // l'escalier qui monte
+  await expect(page).toHaveURL(/#\/maison\/chambre\//, { timeout: 10000 });
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('maison : déplacer un objet à la main, et le mouvement réduit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir(page, {}, '#/maison/salon/amenager');
