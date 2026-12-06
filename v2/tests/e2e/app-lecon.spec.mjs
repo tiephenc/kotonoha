@@ -71,7 +71,7 @@ test('aucune mention de contrôle ni de création automatique à côté des cont
   for (const n of [1, 7, 212]) {
     await ouvrir(page, null, `#/lecon/${n}`);
     await expect(page.locator('article.gram').first()).toBeVisible();
-    await expect(page.locator('.validation, [data-validation]')).toHaveCount(0);
+    await expect(page.locator('.validation, [data-validation], .mention-correction')).toHaveCount(0);
     const tout = await page.locator('#vue').innerText();
     expect(tout, `leçon ${n}`).not.toMatch(/par IA|relecture humaine|contrôle automatique|contrôles automatiques|AC-[0-4]|à recontrôler|rédigé pour KOTONOHA/i);
   }
@@ -154,10 +154,8 @@ test('corrections du 30/11/2026 : leçon 31, l’exemple 道を聞かれた sous
   await expect(gram('de possession').locator('.ex-fr', { hasText: phrase })).toHaveCount(0);
   await expect(gram('de possession').locator('.ex-fr')).toHaveCount(2);
   await expect(gram('Le passif direct').locator('.ex-fr')).toHaveCount(4);
-  await expect(gram('Le passif direct').locator('li', { hasText: phrase }).locator('.mention-correction')).toHaveText('corrigé (C-0115)');
   await ouvrir(page, null, '#/lecon/212');
   const n5 = page.locator('article.gram').filter({ has: page.locator('h3', { hasText: 'この' }) }).first();
   await expect(n5).toContainText('Pour un objet seul, on emploie これ, それ, あれ, どれ.');
   await expect(n5).not.toContainText('ne s’emploient jamais seuls');
-  await expect(n5.locator('.mention-correction').first()).toHaveText('corrigé (C-0112)');
 });
