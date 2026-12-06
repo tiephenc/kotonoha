@@ -25,7 +25,12 @@ test('XP, niveau, quêtes du jour, série et trophées dérivés du journal', as
     for (let i = 0; i < 20; i++) await enregistrerReponse(journal, { id: `vocab:jeu${i}`, type: 'qcm' }, { ok: i >= 5, ctx: 'pratique' });
     await journal.record('pref', 'jeu.trophee.mots-50', { v: true });
   });
-  await expect(pastille).toContainText('Niv. 3'); // 260 à 340 XP : 200 de réponses, deux ou trois quêtes (niveau 3 dès 250)
+  // 260 à 340 XP mais aucune leçon terminée : le verrou du cursus arrête au niveau 2 (le seul sans leçon) et dit ce qui manque
+  await expect(pastille).toContainText('Niv. 2');
+  await expect(page.locator('#acc-quetes .jeu-reste')).toContainText('1 leçon du parcours à terminer avant le niveau 3');
+  // Trois leçons du cursus terminées (300 XP chacune) : le niveau suit l’XP jusqu’à la part du cursus exigée (3 leçons pour le niveau 4, 5 pour le 5)
+  await page.evaluate(async () => { const { journal } = await window.kxApp; for (const n of [1, 2, 211]) await journal.record('pref', `etude.l${n}`, { v: true }); });
+  await expect(pastille).toContainText('Niv. 4');
   await page.goto('about:blank');
   await ouvrir(page, {}, '#/');
   const carte = page.locator('#acc-quetes');
@@ -37,13 +42,15 @@ test('XP, niveau, quêtes du jour, série et trophées dérivés du journal', as
   await pastille.click();
   await expect(page).toHaveURL(/#\/quetes$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Quêtes et trophées' })).toBeVisible();
-  await expect(page.locator('.vue-quetes')).toContainText('Niveau 3');
+  await expect(page.locator('.vue-quetes')).toContainText('Niveau 4');
   await expect(page.locator('.jeu-chiffres')).toContainText('Meilleure série');
-  await expect(page.locator('.jeu-trophee')).toHaveCount(13);
+  await expect(page.locator('.jeu-trophee')).toHaveCount(21);
+  await expect(page.locator('[data-trophee="cursus"]')).toContainText('sur 225');
+  await expect(page.locator('.vue-quetes')).toContainText('Cursus : 3 leçons terminées sur 225');
   // Obtenu auparavant puis oublié (aucun mot consolidé aujourd'hui) : il reste acquis.
   await expect(page.locator('[data-trophee="mots-50"]')).toHaveClass(/obtenu/);
-  await expect(page.locator('[data-trophee="lecon-1"]')).not.toHaveClass(/obtenu/);
-  await expect(page.locator('[data-trophee="lecon-1"]')).toContainText('0 sur 1');
+  await expect(page.locator('[data-trophee="lecon-1"]')).toHaveClass(/obtenu/);
+  await expect(page.locator('[data-trophee="lecon-10"]')).toContainText('3 sur 10');
   expect(await axe(page)).toEqual([]);
   await nuit(page);
   expect(await axe(page)).toEqual([]);

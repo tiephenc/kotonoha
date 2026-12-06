@@ -98,3 +98,69 @@ test('forêt : axe de jour et de nuit, 320 px sans défilement horizontal', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-320.png`, fullPage: true });
 });
+
+test('forêt : zoom en trois distances, fiche dessinée de près, clavier et glisser', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/');
+  await terminer(page, [...N5, ...N4]);
+  if (CAPTURES) await page.setViewportSize({ width: 1920, height: 1080 });
+  await ouvrir(page, {}, '#/foret');
+  const svg = page.locator('.f-svg');
+  // De loin : tout est visible, sans panneau ni fiche dessinée
+  await expect(svg).toHaveAttribute('data-zoom', 'loin');
+  await expect(page.locator('.f-panneau').first()).toBeHidden();
+  await expect(page.locator('.f-noeud[data-n="212"] .f-carte')).toBeHidden();
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-loin.png` });
+  // Zoom avant aux boutons : mi-distance (panneaux des modules, types des liens), puis de près
+  const plus = page.getByRole('button', { name: 'Zoom avant' });
+  for (let i = 0; i < 8 && (await svg.getAttribute('data-zoom')) === 'loin'; i++) { await plus.click(); await page.waitForTimeout(380); }
+  await expect(svg).toHaveAttribute('data-zoom', 'moyen');
+  await expect(page.locator('.f-panneau').first()).toBeAttached();
+  expect(await page.locator('.f-panneau').first().evaluate((e) => getComputedStyle(e).display)).not.toBe('none');
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-moyen.png` });
+  // Atteindre une leçon au clavier la ramène dans le champ ; l'activer la centre, de près : sa fiche dessinée (titre,
+  // grammaire) est visible
+  await page.locator('.f-noeud[data-n="212"]').focus();
+  await expect.poll(() => page.locator('.f-noeud[data-n="212"] .f-zone').evaluate((e) => { const r = e.getBoundingClientRect(), c = e.closest('.f-cadre').getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; })).toBe(true);
+  await page.keyboard.press('Enter');
+  await expect(svg).toHaveAttribute('data-zoom', 'pres');
+  const carte = page.locator('.f-noeud[data-n="212"] .f-carte');
+  await expect(carte).toBeVisible();
+  await expect(carte).toContainText('Leçon N5-2');
+  await expect(page.locator('.f-noeud[data-n="212"]')).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('#foret-fiche h2')).toHaveText(/^Leçon N5-2 · /);
+  if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/foret-pres.png` });
+  // Glisser déplace la vue sans choisir de leçon
+  const avant = await svg.getAttribute('viewBox');
+  await page.locator('.f-cadre').scrollIntoViewIfNeeded(); // la fiche a pu prendre l'écran (téléphone)
+  const b = await page.locator('.f-cadre').boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 - 160, b.y + b.height / 2 - 40, { steps: 8 });
+  await page.mouse.up();
+  expect(await svg.getAttribute('viewBox')).not.toBe(avant);
+  await expect(page.locator('.f-noeud[data-n="212"]')).toHaveAttribute('aria-current', 'true');
+  // Clavier : 0 pour tout voir, + pour zoomer
+  await page.locator('.f-cadre').focus();
+  await page.keyboard.press('0');
+  await expect(svg).toHaveAttribute('data-zoom', 'loin');
+  await page.getByRole('button', { name: 'Tout voir' }).click();
+  await expect(svg).toHaveAttribute('data-zoom', 'loin');
+  // Molette : zoom avant, immédiat (des crans rapprochés s'additionnent)
+  await page.locator('.f-cadre').scrollIntoViewIfNeeded();
+  const b2 = await page.locator('.f-cadre').boundingBox();
+  await page.mouse.move(b2.x + b2.width / 2, b2.y + b2.height / 2);
+  for (let i = 0; i < 20 && (await svg.getAttribute('data-zoom')) === 'loin'; i++) { await page.mouse.wheel(0, -400); await page.waitForTimeout(120); }
+  await expect(svg).not.toHaveAttribute('data-zoom', 'loin');
+  // Adresse directe : la leçon est déjà au centre, de près
+  await ouvrir(page, {}, '#/foret/3');
+  await expect(page.locator('.f-svg')).toHaveAttribute('data-zoom', 'pres');
+  await expect(page.locator('.f-noeud[data-n="3"] .f-carte')).toBeVisible();
+  if (CAPTURES) {
+    await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'affichage.theme', { v: 'nuit' }); });
+    await ouvrir(page, {}, '#/foret/212');
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${CAPTURES}/foret-pres-nuit.png` });
+  }
+  expect(erreurs).toEqual([]);
+});

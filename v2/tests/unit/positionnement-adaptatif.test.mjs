@@ -65,3 +65,18 @@ test('échec en évaluation avant tout enseignement : ni reprise le lendemain ni
   const r = preparerRevision({ derived: { sorted, neutralized: [] }, banque, maintenant: t0 + 2 * 864e5 });
   assert.equal(r.reprises, 0); assert.equal(r.demain, 0);
 });
+
+test('options mélangées par le test : la réponse affichée comme juste compte juste, l’index d’origine ne compte pas d’office', () => {
+  // Répondre toujours l’option juste de la question AFFICHÉE (t.courant) : tous les niveaux réussis, 6 sur 6 chacun.
+  const t = creerTestAdaptatif(blocs, undefined, { graine: 'session|pos-niv' });
+  let melangees = 0;
+  while (!t.fini) { const q = t.courant; if (q.reponse !== 0) melangees++; t.repondre(q.reponse); }
+  assert.ok(melangees > 0, 'le mélange déplace au moins une bonne réponse');
+  for (const x of t.resultats) assert.deepEqual([x.niveau, x.justes, x.total, x.issue], [x.niveau, 6, 6, 'reussi']);
+  assert.deepEqual(t.resultats.map((x) => x.niveau), ['N4', 'N3', 'N2', 'N1']);
+  // Cliquer toujours la première option affichée : seules comptent les questions où elle est la bonne (pas 6 sur 6 partout).
+  const u = creerTestAdaptatif(blocs, undefined, { graine: 'session|pos-niv' });
+  const attendu = [];
+  while (!u.fini) { attendu.push(u.courant.reponse === 0); u.repondre(0); }
+  assert.equal(u.resultats.reduce((s, x) => s + x.justes, 0), attendu.filter(Boolean).length);
+});

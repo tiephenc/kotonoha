@@ -62,3 +62,35 @@ test('trophées : atteints, déjà obtenus conservés, mesures inconnues sans ve
   assert.equal(par['mots-50'].obtenu, true); assert.equal(par['mots-50'].valeur, null);
   assert.equal(par['kanji-25'].obtenu, true); assert.equal(par['kanji-25'].nouveau, false); // obtenu puis oublié : reste acquis
 });
+
+test('niveaux et cursus : il faut l’XP ET sa part des 225 leçons ; le niveau 50 arrive exactement avec la fin du cursus', async () => {
+  const J = await import('../../src/core/jeu.js');
+  assert.equal(J.LECONS_CURSUS, 225);
+  assert.equal(J.leconsPourNiveau(1), 0);
+  assert.equal(J.leconsPourNiveau(J.NIVEAU_MAX), 225);
+  for (let n = 2; n <= J.NIVEAU_MAX; n++) assert.ok(J.leconsPourNiveau(n) >= J.leconsPourNiveau(n - 1), 'exigence croissante');
+  assert.ok(J.leconsPourNiveau(J.NIVEAU_MAX - 1) < 225, 'avant-dernier niveau atteignable avant la fin');
+  // Beaucoup d'XP sans leçon : bloqué tôt ; ce qu'il manque est dit
+  const bloque = J.niveauDe(1e6, 0);
+  assert.equal(J.leconsPourNiveau(2), 0, 'le niveau 2 vient de l’effort seul');
+  assert.equal(bloque.niveau, 2); assert.equal(bloque.leconsManquantes, J.leconsPourNiveau(3)); assert.equal(bloque.dans, bloque.pour);
+  // Toutes les leçons, sans autre effort : le bonus des leçons suffit au dernier niveau
+  const B = J.bilanJeu(new Map(), 10, () => false, 225);
+  assert.equal(B.niveau.niveau, 50); assert.ok(B.niveau.max); assert.equal(B.niveau.titre, 'Virtuose');
+  // 224 leçons et une XP énorme : pas encore le dernier niveau
+  assert.equal(J.niveauDe(1e7, 224).niveau, 49);
+  assert.equal(J.niveauDe(1e7).niveau, 50, 'plafond : jamais au-delà de 50');
+  // Leçons du cursus : N5 (211-222, 235-237), N4 à N2 (1-210) ; le N1 n'en fait pas partie
+  assert.deepEqual([1, 210, 211, 222, 223, 234, 235, 237, 238, 240].map(J.estLeconCursus), [true, true, true, true, false, false, true, true, false, false]);
+  assert.equal(J.leconsCursusTerminees({ 'etude.l1': { v: true }, 'etude.l223': { v: true }, 'etude.l1.vocab': { v: true }, 'etude.l2': { v: false } }), 1);
+});
+
+test('destinations : la dernière demande les 225 leçons du cursus', async () => {
+  const { etapes } = await import('../../src/ui/app/espaces/voyage/voyage-progression.js');
+  const lieux = Array.from({ length: 14 }, (_, i) => ({ id: `l${i}`, pts: i * 100 }));
+  const tout = etapes(lieux, 1e9, 224);
+  assert.equal(tout.filter((e) => e.atteinte).length, 13);
+  assert.equal(tout[13].leconsManquantes, 1); assert.equal(tout[13].reste, 0); assert.ok(tout[13].suivante);
+  assert.equal(etapes(lieux, 1e9, 225).every((e) => e.atteinte), true);
+  assert.equal(etapes(lieux, 0, 0)[0].atteinte, true, 'la première étape est ouverte d’emblée');
+});

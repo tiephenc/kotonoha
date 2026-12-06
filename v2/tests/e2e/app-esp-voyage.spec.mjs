@@ -10,6 +10,8 @@ const repondre = (page, n, prefixe = 'vocab:voyage-test-') => page.evaluate(asyn
   const { enregistrerReponse } = await import('/v2/src/app/reponses.js');
   for (let i = 0; i < n; i++) await enregistrerReponse(journal, { id: p + Date.now() + '-' + i }, { ok: true });
 }, [n, prefixe]);
+/** Termine les leçons 1 à n du cursus (le voyage avance aussi avec le cursus : Kamakura en demande 4). */
+const terminer = (page, n = 4) => page.evaluate(async (n) => { const { journal } = await window.kxApp; for (let i = 1; i <= n; i++) await journal.record('pref', `etude.l${i}`, { v: true }); }, n);
 const pts = async (page) => Number((await page.locator('#vy-points').textContent()).replace(/[\s  ]/g, ''));
 const recharger = async (page, hash) => { await page.goto('/v2/index.html' + hash); await page.reload(); await expect(page.locator('html')).toHaveAttribute('data-pret', '1'); };
 
@@ -33,17 +35,23 @@ test('voyage : le déblocage est dérivé du journal et persiste après recharge
   await repondre(page, 100);
   await recharger(page, '#/voyage');
   expect(await pts(page)).toBeGreaterThanOrEqual(100);
-  await expect(page.locator('#vy-nb-etapes')).toHaveText('2');   // Tokyo + Kamakura (80 points)
+  // Points suffisants mais aucune leçon : Kamakura attend sa part du cursus
+  await expect(page.locator('#vy-nb-etapes')).toHaveText('1');
+  await expect(page.locator('.vy-prochaine')).toContainText('4 leçons du parcours à terminer');
+  await terminer(page);
+  await recharger(page, '#/voyage');
+  await expect(page.locator('#vy-nb-etapes')).toHaveText('2');   // Tokyo + Kamakura (80 points et 4 leçons)
   await expect(page.locator('[data-etape="kamakura"]')).toContainText('Vous êtes ici');   // par défaut, la lanterne est à la dernière étape atteinte
   await expect(page.locator('[data-etape="nikko"]')).toContainText('Prochaine étape');
-  // aucun compteur n'est stocké : le journal ne contient que des opérations `answer`
+  // aucun compteur n'est stocké : le journal ne contient que des réponses et les leçons terminées
   const stock = await page.evaluate(async () => { const { journal } = await window.kxApp; return { types: [...new Set(journal.ops.map((o) => o.type))], prefs: Object.keys(journal.view.prefs) }; });
-  expect(stock.types).toEqual(['answer']); expect(stock.prefs).toEqual([]);
+  expect(stock.types).toEqual(['answer', 'pref']); expect(stock.prefs.sort()).toEqual(['etude.l1', 'etude.l2', 'etude.l3', 'etude.l4']);
 });
 
 test('voyage : page de destination, points d’intérêt, lanterne, persistance', async ({ page }) => {
   await ouvrir(page, {}, '#/voyage');
   await repondre(page, 100);
+  await terminer(page);
   await recharger(page, '#/voyage/kamakura');
   const dest = page.locator('[data-dest="kamakura"]');
   await expect(dest.getByRole('heading', { level: 2 })).toContainText('Kamakura');
@@ -80,7 +88,7 @@ test('voyage : le journal fait foi (leçons et étapes marquées)', async ({ pag
   await ouvrir(page, {}, '#/voyage');
   await page.evaluate(async () => { const { journal } = await window.kxApp; const { marquerEtude } = await import('/v2/src/app/etude.js'); for (let n = 1; n <= 4; n++) { await marquerEtude(journal, n, null, true); await marquerEtude(journal, n, 'intro', true); } });
   await recharger(page, '#/voyage');
-  expect(await pts(page)).toBe(4 * 25 + 4 * 5);   // 120 : Kamakura (80) atteinte
+  expect(await pts(page)).toBe(4 * 25 + 4 * 5);   // 120 : Kamakura (80 points et 4 leçons) atteinte
   await expect(page.locator('#vy-nb-etapes')).toHaveText('2');
   await page.getByText('D’où viennent ces points ?').click();
   await expect(page.locator('.vy-table')).toContainText('Leçons marquées comme étudiées');
@@ -90,6 +98,7 @@ for (const theme of ['jour', 'nuit']) {
   test(`voyage : axe sans violation (${theme}), 320 px sans défilement horizontal`, async ({ page }) => {
     await ouvrir(page, {}, '#/voyage');
     await repondre(page, 120);
+    await terminer(page);
     await recharger(page, '#/voyage');
     if (theme === 'nuit') await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
     await expect(page.locator('.cj-pastille')).toHaveCount(14);
