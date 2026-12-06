@@ -21,7 +21,7 @@ const capture = async (page, nom, o = {}) => {
   return page.screenshot({ path: join(test.info().outputDir, `${nom}.png`), fullPage: true, ...o });
 };
 
-let APKG = null;
+let APKG = null, GROS = null;
 test.beforeAll(async ({}, info) => {
   // Dossier PROPRE à ce processus : les paquets dépendent de l'heure ; un dossier commun était réécrit par un autre processus
   // pendant le test (réimport vu comme une « nouvelle version », échec intermittent sous charge).
@@ -30,6 +30,9 @@ test.beforeAll(async ({}, info) => {
   const j = jeuEtude({ maintenant: Date.now() });
   APKG = join(d, 'Essai.apkg');
   writeFileSync(APKG, zip([{ nom: 'collection.anki21b', data: zstd(collectionAnki(SQL, j)), methode: 0 }]));
+  // Gros paquet (façon Core 2k/6k) : 1 200 notes, découpées en tranches de 500
+  GROS = join(d, 'Core.apkg');
+  writeFileSync(GROS, zip([{ nom: 'collection.anki21b', data: zstd(collectionAnki(SQL, jeuEtude({ maintenant: Date.now(), n: 1200, prefixe: 'core', nomPaquet: 'Core 2k' }))), methode: 0 }]));
 });
 
 /** Ouvre une adresse de l'espace et attend qu'il soit prêt. */
@@ -112,7 +115,12 @@ test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, 
   const sujets = [];
   for (const g of [1, 2, 3, 4]) {
     await reveler(page);
-    if (g === 1) await capture(page, 'pc-jour-verso');
+    if (g === 1) {
+      // Verso en parties visibles : l’essentiel d’abord, les repères (leçon d’origine) à part, chaque partie titrée
+      await expect(page.locator('.fi-verso .fi-partie[data-partie="essentiel"] h3')).toHaveText('L’essentiel');
+      await expect(page.locator('.fi-verso .fi-partie[data-partie="reperes"]')).toContainText('Leçon d’origine');
+      await capture(page, 'pc-jour-verso');
+    }
     const sujet = await page.locator('.fi-carte').getAttribute('data-sujet');
     const libelle = nbsp(await page.locator(`.fi-note[data-note="${g}"] .fi-note-ivl`).innerText());
     await expect(page.locator('.fi-note[data-note="3"]')).toBeFocused();
@@ -327,6 +335,8 @@ test('carte Anki importée : compteurs du paquet, rendu par le gabarit, quatre n
   await reveler(page);
   await expect(page.locator('.fi-verso')).toContainText('語3');
   await expect(page.locator('.fi-verso')).toContainText('ご3');
+  // Chaque champ Anki du verso est nommé (nom du champ du paquet)
+  await expect(page.locator('.fi-verso dt')).toHaveText(['Verso', 'Champ 3']);
   await capture(page, 'pc-jour-anki-verso');
   for (const g of [3, 1, 2, 4]) {
     if (g !== 3) await reveler(page);
@@ -455,5 +465,41 @@ test('accessibilité jour et nuit (axe-core WCAG 2.2 AA), 320 et 390 px sans dé
     if (largeur === 390) { await capture(page, `${info.project.name}-iphone-verso`); await nuit(page); await capture(page, `${info.project.name}-iphone-nuit-verso`); await jour(page); }
     for (const v of ['personnalisee', 'parcourir', 'statistiques', 'options']) { await aller(page, `#/fiches/${v}`); expect(await sansDefilementHorizontal(page), `${v} ${largeur}`).toBe(true); }
   }
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('gros paquet Anki : tranches de 500 notes visibles sous le paquet, chacune étudiable seule', async ({ page }) => {
+  test.setTimeout(240_000);
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/anki');
+  await page.locator('#anki-fichier').setInputFiles(GROS);
+  await expect(page.getByRole('heading', { name: 'Résumé avant import' })).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Importer ces fiches' }).click();
+  await expect(page.getByRole('heading', { name: 'Import terminé et vérifié' })).toBeVisible({ timeout: 60_000 });
+  await aller(page, '#/fiches/jour');
+  const tranches = page.locator('li.fi-paquet-tranche .fi-paquet-nom');
+  await expect(tranches).toHaveCount(3);
+  expect((await tranches.allInnerTexts()).map((t) => t.replace(/\s/g, ' ').replace(/^└\s*/, ''))).toEqual(['1 – 500', '501 – 1 000', '1 001 – 1 200']);
+  // Compteurs : la tranche 1 garde les cartes déjà étudiées (les premières notes du paquet)
+  const t1 = page.locator('li.fi-paquet-tranche').first();
+  await expect(t1.locator('.fi-compteur[data-genre="apprentissage"] strong')).toHaveText('1');
+  await expect(page.locator('li.fi-paquet-tranche').nth(1).locator('.fi-compteur[data-genre="apprentissage"] strong')).toHaveText('0');
+  if (process.env.KX_CAPTURES) await page.screenshot({ path: join(process.env.KX_CAPTURES, 'fiches-tranches.png'), fullPage: true });
+  expect(await axe(page)).toEqual([]);
+  await t1.getByRole('button').click();
+  await expect(page.getByRole('heading', { name: /^Étude.: Core 2k · 1.–.500$/ })).toBeVisible();
+  await expect(page.locator('.fi-recto')).toHaveText('sens 3');
+  // « Mes paquets » : la page du paquet présente ses tranches comme des étapes, chacune avec sa propre page
+  await page.getByRole('button', { name: 'Arrêter' }).click();
+  await aller(page, '#/fiches');
+  await page.locator('a', { hasText: 'Core 2k' }).first().click();
+  await expect(page.locator('.pq-tete-titre')).toHaveText('Core 2k');
+  await expect(page.locator('#pq-etapes-t')).toHaveText('Étapes');
+  await expect(page.locator('.pq-etape-t b')).toHaveText([/^1.–.500$/, /^501.–.1.000$/, /^1.001.–.1.200$/]);
+  if (process.env.KX_CAPTURES) await page.screenshot({ path: join(process.env.KX_CAPTURES, 'paquet-etapes.png'), fullPage: true });
+  await page.locator('.pq-etape').nth(1).click();
+  await expect(page.locator('.pq-tete-titre')).toHaveText(/^501.–.1.000$/);
+  await expect(page.locator('.pq-fil')).toContainText('Core 2k');
+  await expect(page.locator('.pq-tete').locator('..')).toContainText(/500.cartes/);
   expect(sansBruit(erreurs)).toEqual([]);
 });

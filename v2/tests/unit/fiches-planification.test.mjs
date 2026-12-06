@@ -186,3 +186,26 @@ test('fiche native : rien d’inventé, regroupement par sujet, sœurs = même �
   assert.ok(sen.texte.includes('経験') && sen.texte.includes('expérience'));
   assert.equal(normaliserOptions(sen.options).planificateur, 'fsrs');
 });
+
+test('gros paquet Anki : tranches de 500 notes dans l’ordre du champ d’index, filtrées comme un sous-paquet', async () => {
+  const { TAILLE_TRANCHE } = await import('../../src/core/fiches/index.js');
+  const j = jeuEtude({ maintenant: MAINTENANT }), d = lire(j);
+  const corpus = A.assemblerCorpus(stocker(d), null, { fuseau: FUSEAU });
+  const modele0 = corpus.items[0].modele;
+  // 1 100 notes, une carte chacune ; index « Optimized-Voc-Index » à rebours de l'ordre de création
+  const N = 1100, items = Array.from({ length: N }, (_, k) => {
+    const it = corpus.items[k % corpus.items.length];
+    return { ...it, sujet: `${it.sujet}#${k}`, paquetId: 'P', paquet: 'Core', note: { ...it.note, id: k + 1, guid: `g${k}`, champs: [...it.note.champs.slice(0, modele0.champs.length), String(N - k)] }, modele: { ...it.modele, champs: [...modele0.champs, 'Optimized-Voc-Index'] } };
+  });
+  const cartes = cartesAnki(items);
+  const tranches = new Map();
+  for (const c of cartes) tranches.set(c.tranche.id, c.tranche);
+  assert.equal(TAILLE_TRANCHE, 500);
+  assert.deepEqual([...tranches.values()].map((t) => [t.debut, t.fin]).sort((a, b) => a[0] - b[0]), [[1, 500], [501, 1000], [1001, 1100]]);
+  // Index 1 (la dernière note créée) ouvre la première tranche
+  assert.equal(cartes.find((c) => c.item.note.id === N).tranche.debut, 1);
+  assert.equal(cartes.find((c) => c.item.note.id === 1).tranche.debut, 1001);
+  assert.ok(cartes.every((c) => c.paquets.includes('P') && c.paquets.includes(c.tranche.id)));
+  // Un petit paquet n'est pas découpé
+  assert.ok(cartesAnki(corpus.items).every((c) => !c.tranche));
+});
