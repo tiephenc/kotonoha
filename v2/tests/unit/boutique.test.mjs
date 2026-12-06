@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { monGagnes, porteMonnaie, achatsDe, verifierAchat, possede, choixValide, sujetAchat, AUCUN, XP_PAR_MON } from '../../src/core/boutique.js';
-import { OBJETS, ECHOPPES, GRATUITS, TYPES, EMPLACEMENTS, NOREN } from '../../src/ui/app/espaces/maison/catalogue.js';
+import { OBJETS, ECHOPPES, GRATUITS, TYPES, NOREN, SURFACES, surfaceDe } from '../../src/ui/app/espaces/maison/catalogue.js';
+import { imageObjet } from '../../src/ui/app/espaces/maison/etat.js';
 import { PALETTE, taille, superposer, teinter } from '../../src/ui/app/espaces/maison/pixel.js';
 import { PIECE, ECHOPPE, SOUVENIRS, DECOS, GENERIQUES } from '../../src/ui/app/espaces/maison/images.js';
 import { imageAvatar, TENUES, COIFFURES, COIFFES, ACCESSOIRES, COMPAGNONS } from '../../src/ui/app/espaces/maison/avatar.js';
@@ -65,10 +66,11 @@ test('le catalogue est cohérent : ids uniques, types et emplacements connus, co
   assert.equal(new Set(ids).size, ids.length, 'ids uniques');
   assert.ok(ids.every((id) => /^[a-z0-9][a-z0-9-]*$/.test(id)), 'ids sûrs pour une préférence');
   assert.ok(GRATUITS.every((o) => o.prix === 0));
+  assert.ok(DECOS.table);
   for (const o of OBJETS) {
     assert.ok(TYPES[o.type], `${o.id} : type`);
     assert.ok(o.nom && typeof o.resume === 'string', `${o.id} : nom et résumé`);
-    if (o.type === 'deco') { assert.ok(EMPLACEMENTS[o.emplacement], `${o.id} : emplacement`); assert.ok(DECOS[o.cle], `${o.id} : image`); }
+    if (o.type === 'deco') { assert.ok(SURFACES[surfaceDe(o)], `${o.id} : surface`); assert.ok(imageObjet(o), `${o.id} : image`); }
     if (o.type === 'souvenir') { assert.ok(SOUVENIRS[o.cle], `${o.id} : image`); assert.ok(o.texte?.length && o.mots?.length, `${o.id} : fiche`); }
     if (o.type === 'histoire' || o.type === 'fiche') { assert.ok(o.texte?.length >= 2, `${o.id} : texte`); assert.ok(GENERIQUES[o.cle], `${o.id} : image`); }
     if (o.type === 'recos') { assert.ok(o.recos?.length >= 3, `${o.id} : recommandations`); for (const r of o.recos) assert.ok(r.titre && r.auteur && r.pourquoi, `${o.id} : ${r.titre}`); }
