@@ -67,28 +67,14 @@ test('furigana : masquage instantané par un interrupteur, mémorisé après rec
   await expect(page.locator('#s-grammar rt').first()).toBeVisible();
 });
 
-test('validation et niveau : chaque élément indique son contrôle, jamais « validé par un humain », jamais « officiel »', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/1');
-  const n = await page.locator('.validation').count();
-  expect(n).toBeGreaterThan(30);
-  const textes = await page.locator('.validation').allTextContents();
-  const AUTO = /^contrôle automatique AC-0\s: (aucun défaut détecté|signalement à examiner|défaut bloquant)$/;
-  const IA = /^contrôle par IA \(AC-0, AC-1, AC-2, AC-3(, AC-4)?\), sans relecture humaine\s: (conforme|incertain|erreur)$/;
-  const RECONTROLE = 'à recontrôler après correction'; // élément corrigé (C-0001 à C-0020) : l'ancien contrôle ne vaut plus
-  expect(textes.every((t) => t === 'extrait sans contrôle de contenu' || t === RECONTROLE || AUTO.test(t) || IA.test(t))).toBe(true);
-  expect(textes.some((t) => t.startsWith('autocontrôle'))).toBe(false);
-  // Leçon 1 appartient au lot N4-L1 (AC-0 à AC-4) : chaque élément y porte le contrôle par IA, aucun n'est réduit à AC-0.
-  expect(textes.every((t) => IA.test(t) || t === RECONTROLE)).toBe(true);
-  // toutes les corrections de la leçon 1 sont recontrôlées (lot N4-L1, apresCorrection) : aucune ne reste « à recontrôler »
-  expect(await page.locator('.mention-correction').count()).toBeGreaterThan(0);
-  expect(textes.filter((t) => t === RECONTROLE).length).toBe(0);
-});
-
-test('validation hors lot : leçon 7, contrôle automatique AC-0 seul, libellé exact', async ({ page }) => {
-  await ouvrir(page, null, '#/lecon/7');
-  const textes = await page.locator('.validation').allTextContents();
-  expect(textes.length).toBeGreaterThan(10);
-  expect(textes.every((t) => /^contrôle automatique AC-0\s: (aucun défaut détecté|signalement à examiner|défaut bloquant)$/.test(t))).toBe(true);
+test('aucune mention de contrôle ni de création automatique à côté des contenus (leçons 1, 7, N5-2)', async ({ page }) => {
+  for (const n of [1, 7, 212]) {
+    await ouvrir(page, null, `#/lecon/${n}`);
+    await expect(page.locator('article.gram').first()).toBeVisible();
+    await expect(page.locator('.validation, [data-validation]')).toHaveCount(0);
+    const tout = await page.locator('#vue').innerText();
+    expect(tout, `leçon ${n}`).not.toMatch(/par IA|relecture humaine|contrôle automatique|contrôles automatiques|AC-[0-4]|à recontrôler|rédigé pour KOTONOHA/i);
+  }
 });
 
 test('validation : chaque élément, niveau estimé, jamais « officiel »', async ({ page }) => {

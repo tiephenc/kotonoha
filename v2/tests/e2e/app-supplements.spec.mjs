@@ -30,7 +30,7 @@ test('leçon N5-5 : contenu, mention de rédaction, série d’exercices, sectio
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leçon N5-5 · Dire l’heure et le moment');
   await expect(page.locator('.meta-lecon')).toContainText('Niveau estimé N5, choix éditorial');
   await expect(page.locator('.meta-lecon')).toContainText('Module N5-2');
-  await expect(page.locator('[data-validation="redaction-v2"]').first()).toHaveText('rédigé pour KOTONOHA 2.0, contrôles automatiques de forme, sans relecture humaine');
+  await expect(page.locator('#vue')).not.toContainText(/rédigé pour KOTONOHA|relecture humaine|contrôles automatiques/);
   await expect(page.locator('#vue')).toContainText('四時 (よじ)');
   for (const t of ['Grammaire', 'Vocabulaire', 'Kanji', 'Lecture', 'Écoute']) await expect(page.getByRole('heading', { name: t, exact: true })).toBeVisible();
 
@@ -81,7 +81,7 @@ test('N1 : parcours en 3 modules, leçon N1-12, mention de rédaction, mobile sa
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leçon N1-12 · But, évidence et dépendance');
   await expect(page.locator('.meta-lecon')).toContainText('Niveau estimé N1, choix éditorial');
   await expect(page.locator('.meta-lecon')).toContainText('Module N1-3');
-  await expect(page.locator('[data-validation="redaction-v2"]').first()).toBeVisible();
+  await expect(page.locator('[data-validation]')).toHaveCount(0);
   await expect(page.locator('#s-quiz')).toContainText('Une série de 5 questions, sans note.');
   expect(await sansDefilementHorizontal(page)).toBe(true);
   await axe(page);
