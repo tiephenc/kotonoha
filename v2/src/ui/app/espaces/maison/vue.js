@@ -22,7 +22,7 @@ import { COMPAGNONS, PEAUX, CHEVEUX } from './avatar.js';
 import { SOUVENIRS } from './images.js';
 import { GEOMETRIE } from './geometrie.js';
 import {
-  bourse, debloquesDe, possedes, piecesOuvertes, avatarDe, imageDe, imageObjet, posesDe, poser, ranger, compagnonsDe, placerCompagnon,
+  bourse, debloquesDe, possedes, piecesOuvertes, avatarDe, imageDe, imageObjet, posesDe, poser, ranger, compagnonsDe, placerCompagnon, nomCompagnon, nommerCompagnon, nettoyerNom,
   sujetAvatar, reglerPref, AUCUN,
 } from './etat.js';
 import { creerScene } from './moteur.js';
@@ -112,10 +112,18 @@ const ZONE_TEMPLE = new Set(['foret', 'onsen']);
 
 // ——— Musique : elle continue d'une pièce à l'autre, et s'arrête quand on quitte la maison ———
 const SON = { radio: null, disque: DISQUE_PAR_DEFAUT };
+/** Le volume de la musique (0 à 1), gardé sur l'appareil. */
+const CLE_VOLUME_MUSIQUE = 'kotonoha.musique.volume';
+let VOLUME_MUSIQUE = (() => { try { const v = Number(localStorage.getItem(CLE_VOLUME_MUSIQUE)); return localStorage.getItem(CLE_VOLUME_MUSIQUE) !== null && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0.8; } catch { return 0.8; } })();
+function reglerVolumeMusique(v) {
+  VOLUME_MUSIQUE = Math.min(1, Math.max(0, Number(v) || 0)); SON.radio?.volume(VOLUME_MUSIQUE);
+  try { localStorage.setItem(CLE_VOLUME_MUSIQUE, String(VOLUME_MUSIQUE)); } catch { /* gardé pour la session */ }
+}
 const musiqueJoue = () => !!SON.radio?.joue();
 function lancerMusique(disque = SON.disque) {
   SON.disque = disque;
   if (!SON.radio) SON.radio = creerRadio();
+  SON.radio.volume(VOLUME_MUSIQUE);
   const ok = SON.radio.lancer(disque); AMBIANCE.attenuer(ok); return ok;
 }
 const arreterMusique = () => { SON.radio?.arreter(); AMBIANCE.attenuer(false); };
@@ -173,7 +181,7 @@ export function vue(ctx, r) {
     }
     return {
       piece, nomPiece: PIECE_ID[piece].nom, moment: momentPiece(), saison: saisonPiece(), avatar: imageDe(s.a),
-      compagnons: [...s.comp].filter(([, p]) => p === piece).map(([id]) => ({ id, nom: OBJET[id].nom, img: COMPAGNONS[OBJET[id].cle] })),
+      compagnons: [...s.comp].filter(([, p]) => p === piece).map(([id]) => ({ id, nom: nomCompagnon(ctx, OBJET[id]), img: COMPAGNONS[OBJET[id].cle] })),
       objets, souvenirs: s.miens.filter((o) => o.type === 'souvenir').map((o) => SOUVENIRS[o.cle]),
       livres: s.miens.filter((o) => o.type === 'histoire' || o.type === 'fiche').length, carnets: s.miens.filter((o) => o.type === 'recos').length,
       musique: musiqueJoue(), lanterne: LANTERNE, amenager, selection, ouvertes: s.ouvertes,
@@ -274,6 +282,7 @@ export function vue(ctx, r) {
     sons.textContent = actif ? 'Couper les sons d’ambiance' : 'Sons d’ambiance';
     sons.setAttribute('aria-pressed', actif ? 'true' : 'false');
     volumeSons.value = String(Math.round(volume * 100)); volumeSons.disabled = !actif;
+    volumeMusique.value = String(Math.round(VOLUME_MUSIQUE * 100));
   }
   const etrange = (action) => { const t = bizarre(s.arch, action, nuitIci()); return t ? melangeTexte(t) : null; };
   const melangeTexte = (t) => t.replace(/{[^}]*}/g, '');
@@ -311,6 +320,8 @@ export function vue(ctx, r) {
 
   const sons = h('button', { type: 'button', class: 'btn btn-secondaire mai-sons-btn', 'data-action': 'sons-ambiance', 'aria-pressed': 'true',
     on: { click: () => { const actif = !AMBIANCE.reglage().actif; AMBIANCE.regler({ actif }); majAmbiance(); dire(actif ? 'Les sons d’ambiance reprennent.' : 'Les sons d’ambiance sont coupés.'); } } }, 'Couper les sons d’ambiance');
+  const volumeMusique = h('input', { type: 'range', min: '0', max: '100', step: '5', id: 'mai-volume-musique', 'data-action': 'volume-musique',
+    on: { input: (e) => reglerVolumeMusique(Number(e.target.value) / 100) } });
   const volumeSons = h('input', { type: 'range', min: '0', max: '100', step: '5', id: 'mai-volume-sons', 'data-action': 'volume-ambiance',
     on: { input: (e) => AMBIANCE.regler({ volume: Number(e.target.value) / 100 }) } });
   /* ——— plein écran ——— */
@@ -481,6 +492,7 @@ export function vue(ctx, r) {
       h('h3', {}, 'Son'),
       h('p', {}, sons),
       h('p', { class: 'mai-volume' }, h('label', { for: 'mai-volume-sons' }, 'Volume des ambiances'), volumeSons),
+      h('p', { class: 'mai-volume' }, h('label', { for: 'mai-volume-musique' }, 'Volume de la musique'), volumeMusique),
       h('p', { class: 'mai-aide' }, 'Chaque lieu a ses bruits : la rue et ses voitures, le parquet qui craque, la gare, la forêt… et vos pas changent selon le sol. Le réglage est gardé sur cet appareil.'),
       h('p', { class: 'mai-aide' }, 'La musique se choisit dans l’onglet « Musique » ; les instruments posés dans les pièces la lancent aussi.'),
       h('h3', {}, 'Comment jouer'),
@@ -581,11 +593,18 @@ export function vue(ctx, r) {
   function compagnons() {
     const tous = OBJETS.filter((o) => o.type === 'compagnon'), miens = tous.filter((o) => s.a_moi(o));
     const pieces = PIECES_MAISON.filter((p) => s.ouvertes.includes(p.id));
-    return [h('p', { class: 'mai-aide' }, 'Chaque compagnon vit dans la pièce de votre choix ; plusieurs peuvent se promener ensemble. Touchez-en un dans la pièce pour le saluer.'),
+    return [h('p', { class: 'mai-aide' }, 'Chaque compagnon vit dans la pièce de votre choix ; plusieurs peuvent se promener ensemble. Donnez-lui un nom, si vous voulez : il reste sur cet appareil. Touchez-en un dans la pièce pour le saluer.'),
       h('div', { class: 'mai-groupes' }, miens.map((o) => {
-        const ou = s.comp.get(o.id) ?? AUCUN, nom = `mai-comp-${o.id}`;
-        return h('fieldset', { class: 'mai-groupe mai-groupe-compagnon' }, h('legend', {}, h('span', { class: 'mai-choix-img' }, svgPixel(COMPAGNONS[o.cle])), ' ', o.nom, o.ja ? [' · ', jaFurigana(o.ja, 'span', { class: 'mai-ja' })] : null),
+        const ou = s.comp.get(o.id) ?? AUCUN, nom = `mai-comp-${o.id}`, appele = nomCompagnon(ctx, o), idNom = `mai-nom-${o.id}`;
+        const champ = h('input', { type: 'text', id: idNom, maxlength: '20', autocomplete: 'off', spellcheck: 'false', value: appele === o.nom ? '' : appele, placeholder: o.nom, 'data-nom': o.id });
+        const nommer = (e) => {
+          e.preventDefault();
+          const n = nettoyerNom(champ.value);
+          enregistrer(() => nommerCompagnon(ctx, o, n), n ? `${o.nom} s’appelle désormais ${n}.` : `${o.nom} retrouve son nom.`, `[data-nom="${o.id}"]`);
+        };
+        return h('fieldset', { class: 'mai-groupe mai-groupe-compagnon' }, h('legend', {}, h('span', { class: 'mai-choix-img' }, svgPixel(COMPAGNONS[o.cle])), ' ', appele, appele !== o.nom ? ` (${o.nom.toLowerCase()})` : null, o.ja ? [' · ', jaFurigana(o.ja, 'span', { class: 'mai-ja' })] : null),
           o.succes ? h('p', { class: 'mai-objet-detail' }, o.resume) : null,
+          h('form', { class: 'mai-nommer', on: { submit: nommer } }, h('label', { for: idNom }, 'Son nom'), champ, h('button', { type: 'submit', class: 'btn btn-secondaire' }, 'Nommer')),
           h('div', { class: 'mai-choix-liste' }, [...pieces.map((p) => radio(nom, p.id, ou === p.id, p.nom, null, () => enregistrer(() => placerCompagnon(ctx, o, p.id), `${o.nom} : ${p.nom.toLowerCase()}.`, `[data-choix="${nom}:${p.id}"]`))),
             radio(nom, AUCUN, ou === AUCUN, 'Nulle part', null, () => enregistrer(() => placerCompagnon(ctx, o, AUCUN), `${o.nom} se repose.`, `[data-choix="${nom}:${AUCUN}"]`))]));
       })),
@@ -662,12 +681,13 @@ export function vue(ctx, r) {
   /* ——— musique, télescope, vue ——— */
   function musique() {
     const joue = musiqueJoue();
-    return [h('p', { class: 'mai-aide' }, 'Quatre morceaux lofi originaux, joués en direct par le petit studio du site : piano électrique, basse, batterie feutrée, vinyle (aucun fichier à télécharger). La musique continue quand vous changez de pièce et s’arrête quand vous quittez la maison. Les instruments posés dans les pièces (radio, shamisen, koto, taiko) la lancent aussi.'),
+    return [h('p', { class: 'mai-aide' }, 'Des morceaux originaux, joués en direct par le petit studio du site (aucun fichier à télécharger) : quatre lofi au piano électrique, un pour la boîte de nuit, et trois ballades mélancoliques au piano, aux cordes et à la boîte à musique. Le minuteur Focus peut aussi les jouer. La musique continue quand vous changez de pièce et s’arrête quand vous quittez la maison. Les instruments posés dans les pièces (radio, shamisen, koto, taiko) la lancent aussi.'),
       h('fieldset', { class: 'mai-groupe' }, h('legend', {}, 'Disque'), h('div', { class: 'mai-choix-liste' }, Object.entries(DISQUES).map(([id, sc]) =>
         radio('mai-disque', id, SON.disque === id, sc.nom, null, () => { SON.disque = id; SON.radio?.changer(id); if (musiqueJoue()) dire(`Musique : ${sc.nom}.`); rendre(`[data-choix="mai-disque:${id}"]`); })))),
       h('p', {}, h('button', { type: 'button', class: joue ? 'btn btn-secondaire' : 'btn btn-principal', 'data-action': 'lecture', 'aria-pressed': joue ? 'true' : 'false',
         on: { click: () => { agir('musique'); rendre('[data-action="lecture"]'); } } }, joue ? 'Arrêter la musique' : 'Écouter le disque')),
-      h('p', { class: 'mai-objet-detail' }, DISQUES[SON.disque].desc)];
+      h('p', { class: 'mai-objet-detail' }, DISQUES[SON.disque].desc),
+      (majBoutonSons(), h('p', { class: 'mai-volume' }, h('label', { for: 'mai-volume-musique' }, 'Volume de la musique'), volumeMusique))];
   }
   function lunette() {
     if (!s.ouvertes.includes('toit')) return [h('p', { class: 'mai-vide' }, 'Le télescope est sur le toit, dont la clé se trouve en voyage.')];

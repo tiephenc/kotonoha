@@ -208,3 +208,12 @@ test('carnet : cachettes du décor, préférences valides, logique des nuits et 
   for (const id of pnj) { assert.ok(REPLIQUES[id].length >= 3, id); assert.equal(parole(vierge, id, true), null); assert.ok(C.pnj[id].etapes.length && C.pnj[id].apres, id); }
   for (const v of [tout, bons, 255]) assert.ok(Number.isSafeInteger(v));
 });
+
+test('le nom d’un compagnon est nettoyé : sans chevron ni contrôle, espaces resserrés, 20 caractères au plus', async () => {
+  const { nettoyerNom } = await import('../../src/ui/app/espaces/maison/etat.js');
+  assert.equal(nettoyerNom('  Mo   chi  '), 'Mo chi');
+  assert.equal(nettoyerNom('<b>Tama</b>'), 'bTama/b');
+  assert.equal(nettoyerNom('a\u0000b\nc'), 'abc');
+  assert.equal(nettoyerNom('ねこねこねこねこねこねこねこねこねこねこねこ').length, 20);
+  assert.equal(nettoyerNom(null), '');
+});

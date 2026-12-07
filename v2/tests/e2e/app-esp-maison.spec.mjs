@@ -57,6 +57,11 @@ test('maison : pièce, interface du jeu, objets fournis, avatar qui change et pe
   const chat = page.locator('fieldset', { hasText: 'Chat roux de la maison' });
   await expect(chat.getByRole('radio', { name: 'Le salon' })).toBeChecked();
   await chat.getByRole('radio', { name: 'Nulle part' }).check();
+  // on peut lui donner un nom ; il le garde
+  await chat.getByLabel('Son nom').fill('  Mochi  ');
+  await chat.getByRole('button', { name: 'Nommer' }).click();
+  await expect(page.locator('fieldset legend', { hasText: 'Mochi (chat roux de la maison)' })).toBeVisible();
+  await expect(page.getByLabel('Son nom')).toHaveValue('Mochi');
   // l'ancienne adresse #/maison/<coin> ouvre le salon et la fenêtre du coin
   await recharger(page, '#/maison/garde-robe');
   await expect(fenetre(page)).toBeVisible();
@@ -64,6 +69,7 @@ test('maison : pièce, interface du jeu, objets fournis, avatar qui change et pe
   await expect(page.getByRole('radio', { name: 'Mate' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Gris' })).toBeChecked();
   expect(await prefs(page)).toEqual({ 'maison.avatar.coiffure': 'coiffure-chignon', 'maison.avatar.peau': 'mate', 'maison.avatar.cheveux': 'gris', 'maison.compagnon.compagnon-chat': 'aucun' });
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('kotonoha.maison.noms')))).toEqual({ 'compagnon-chat': 'Mochi' });
   await page.keyboard.press('Escape');
   await expect(fenetre(page)).toBeHidden();
   await expect(page).toHaveURL(/#\/maison\/salon$/);

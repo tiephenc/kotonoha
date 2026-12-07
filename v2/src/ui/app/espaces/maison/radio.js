@@ -1,4 +1,6 @@
-// KOTONOHA 2 · la radio lofi de la maison : quatre morceaux lofi originaux, et un pour la boîte de nuit (quatre temps), joués par un petit studio Web Audio (aucun fichier).
+// KOTONOHA 2 · la radio lofi de la maison : quatre morceaux lofi originaux, un pour la boîte de nuit (quatre temps), et trois
+// ballades mélancoliques (piano égrené, cordes, boîte à musique ou violon, sans batterie : un soir d'été dans un village de
+// montagne), joués par un petit studio Web Audio (aucun fichier). Toutes ces compositions sont originales.
 //   Piano électrique (synthèse FM, attaque « tine », accords égrenés et anticipés), basse ronde, batterie boom-bap swinguée et
 //   humanisée (grosse caisse, caisse claire, notes fantômes, charleston), nappe, mélodie (flûte, vibraphone ou koto) avec écho
 //   pointé ; le tout passe par la chaîne du studio (saturation de bande, pleurage, filtre, réverbération, vinyle) avec un
@@ -18,6 +20,12 @@ export const DISQUES = Object.freeze({
     accords: [[36, [51, 55, 58, 62]], [44, [55, 60, 63, 70]], [41, [56, 60, 63, 67]], [43, [53, 56, 59, 62]]], gamme: [0, 3, 5, 7, 10], melodie: 'vibra', pluie: false, nappe: true }),
   kyoto: Object.freeze({ nom: 'Matin à Kyoto', desc: 'Mi bémol majeur, koto pincé : un jardin de mousse, le gravier ratissé, le premier thé.', tempo: 78, swing: 0.16, graine: 53,
     accords: [[39, [55, 58, 62, 65]], [36, [51, 55, 58, 62]], [44, [55, 58, 60, 63]], [46, [56, 60, 63, 65]]], gamme: [3, 5, 7, 10, 0], melodie: 'koto', pluie: false, nappe: false }),
+  crepuscule: Object.freeze({ nom: 'Crépuscule au village', desc: 'La mineur, piano égrené et cordes, un violon : le soleil bas sur les rizières, la journée qui s’achève.', tempo: 66, swing: 0, graine: 89, style: 'ballade',
+    accords: [[45, [57, 60, 64, 69]], [41, [57, 60, 65, 69]], [43, [55, 59, 62, 67]], [40, [56, 59, 64, 68]]], gamme: [9, 0, 2, 4, 7], melodie: 'violon', pluie: false, nappe: true }),
+  grenier: Object.freeze({ nom: 'La boîte à musique du grenier', desc: 'Mi mineur, une boîte à musique un peu fatiguée et le piano : un souvenir qu’on ne retrouve pas tout à fait.', tempo: 60, swing: 0, graine: 97, style: 'ballade',
+    accords: [[40, [52, 55, 59, 64]], [36, [52, 55, 60, 64]], [45, [52, 57, 60, 64]], [47, [51, 54, 59, 63]]], gamme: [4, 7, 9, 11, 2], melodie: 'boite', pluie: false, nappe: false }),
+  sentier: Object.freeze({ nom: 'Le sentier du sanctuaire', desc: 'Ré mineur, cordes et piano, un violon qui chante bas : les marches de pierre, les lanternes, la forêt qui se tait.', tempo: 70, swing: 0, graine: 103, style: 'ballade',
+    accords: [[38, [50, 53, 57, 62]], [46, [50, 53, 58, 62]], [43, [50, 55, 58, 62]], [45, [49, 52, 57, 61]]], gamme: [2, 5, 7, 9, 0], melodie: 'violon', pluie: false, nappe: true }),
   club: Object.freeze({ nom: 'Nuit au club', desc: 'La mineur, quatre temps à 120, nappe et vibraphone : la piste s’allume, la boule à facettes tourne.', tempo: 120, swing: 0.03, graine: 71, style: 'house',
     accords: [[45, [57, 60, 64, 67]], [41, [57, 60, 65, 69]], [48, [55, 60, 64, 67]], [43, [55, 59, 62, 67]]], gamme: [0, 2, 4, 7, 9], melodie: 'vibra', pluie: false, nappe: true }),
 });
@@ -103,12 +111,12 @@ export function batterie(m, style = null) {
 
 /**
  * La radio. `creerContexte` n'est appelé qu'au premier `lancer` (après un geste).
- * @returns {{ lancer(id?: string): boolean, arreter(): void, changer(id: string): void, joue(): boolean, disque(): string, detruire(): void }}
+ * @returns {{ lancer(id?: string): boolean, arreter(): void, changer(id: string): void, joue(): boolean, disque(): string, volume(v: number): void, detruire(): void }}
  */
 export function creerRadio({ creerContexte } = {}) {
   const fabrique = creerContexte ?? (() => { const C = globalThis.AudioContext || globalThis.webkitAudioContext; return C ? new C() : null; });
   let ac = null, st = null, bus = null, pompe = null, pluie = null, minuteur = 0;
-  let id = DISQUE_PAR_DEFAUT, prochainId = null, joue = false, detruit = false, mesure = 0, pas = 0, t0 = 0, mel = [], melTour = -1;
+  let niveau = 1, id = DISQUE_PAR_DEFAUT, prochainId = null, joue = false, detruit = false, mesure = 0, pas = 0, t0 = 0, mel = [], melTour = -1;
 
   function contexte() {
     if (detruit) return null;
@@ -144,6 +152,32 @@ export function creerRadio({ creerContexte } = {}) {
     g.gain.setValueAtTime(a * 0.35, fin); g.gain.exponentialRampToValueAtTime(0.0001, fin + 0.45);
     mod.connect(mg); mg.connect(car.frequency); car.connect(g); tine.connect(tg); tg.connect(g); g.connect(pan((m % 7) / 7 - 0.4, dest));
     for (const o of [car, mod, tine]) { flotter(o); o.start(t); o.stop(fin + 0.5); }
+  }
+  /** Piano : partiels qui s'éteignent d'autant plus vite qu'ils sont aigus, un petit coup de marteau. */
+  function piano(m, t, dur, vel, dest = bus.accords) {
+    const f = hz(m), g = ac.createGain(), fin = t + dur, a = 0.06 * vel;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(a, t + 0.004); g.gain.exponentialRampToValueAtTime(a * 0.3, t + Math.min(dur, 1.2));
+    g.gain.setValueAtTime(a * 0.3, fin); g.gain.exponentialRampToValueAtTime(0.0001, fin + 0.6);
+    g.connect(pan((m - 60) / 40, dest));
+    for (const [k, v, d] of [[1, 1, 3], [2.001, 0.45, 1.6], [3.003, 0.18, 0.9], [4.008, 0.08, 0.5]]) {
+      const o = ac.createOscillator(), og = ac.createGain(); o.frequency.value = f * k;
+      og.gain.setValueAtTime(v, t); og.gain.exponentialRampToValueAtTime(0.001, t + d * (1.4 - Math.min(1, (m - 40) / 60)));
+      o.connect(og); og.connect(g); flotter(o); o.start(t); o.stop(fin + 0.7);
+    }
+    const s = ac.createBufferSource(), bp = ac.createBiquadFilter(), sg = ac.createGain();
+    s.buffer = st.bruit(); bp.type = 'bandpass'; bp.frequency.value = f * 3; bp.Q.value = 1.5;
+    sg.gain.setValueAtTime(0.012 * vel, t); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.03);
+    s.connect(bp); bp.connect(sg); sg.connect(g); s.start(t, Math.random() * 0.5); s.stop(t + 0.05);
+  }
+  /** Cordes : scies désaccordées, vibrato lent, attaque et chute longues. */
+  function cordes(voix, t, dur, vol = 0.012) {
+    const lp = ac.createBiquadFilter(), g = ac.createGain(), vib = ac.createOscillator(), vg = ac.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.5;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * 0.4); g.gain.setValueAtTime(vol, t + dur * 0.75); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.5);
+    vib.frequency.value = 4.6; vg.gain.value = 5; vib.connect(vg);
+    lp.connect(g); g.connect(bus.accords);
+    for (const m of voix) for (const d of [-7, 7]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz(m); o.detune.value = d; vg.connect(o.detune); o.connect(lp); o.start(t); o.stop(t + dur + 0.6); }
+    vib.start(t); vib.stop(t + dur + 0.6);
   }
   function basse(m, t, dur, vel) {
     const o = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain(), g2 = ac.createGain();
@@ -201,6 +235,19 @@ export function creerRadio({ creerContexte } = {}) {
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13 * vel, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 1.2);
       o2.connect(g2); g2.connect(g); g.connect(amp); trem.start(t); trem.stop(t + dur + 1.3); o2.start(t); o2.stop(t + dur + 1.3);
       amp.connect(bus.melodie); o.connect(g); o.start(t); o.stop(t + dur + 1.3); return;
+    } else if (sorte === 'boite') { // boîte à musique : lame d'acier pincée, un partiel aigu, et un rien de faux
+      o.frequency.value = f * 2; o.detune.value = (Math.random() - 0.5) * 14;
+      const o2 = ac.createOscillator(), g2 = ac.createGain(); o2.frequency.value = f * 2 * 4.2;
+      g2.gain.setValueAtTime(0.3, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * vel, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6);
+      o2.connect(g2); g2.connect(g); o.connect(g); g.connect(bus.melodie); o.start(t); o2.start(t); o.stop(t + 1.7); o2.stop(t + 0.2); return;
+    } else if (sorte === 'violon') { // violon : scie filtrée, archet lent, vibrato qui vient après l'attaque
+      o.type = 'sawtooth';
+      const lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lg = ac.createGain();
+      lp.type = 'lowpass'; lp.frequency.value = 2300; lp.Q.value = 0.8;
+      lfo.frequency.value = 5.4; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.009, t + Math.max(0.25, dur * 0.6)); lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05 * vel, t + 0.14); g.gain.setValueAtTime(0.045 * vel, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.45);
+      o.connect(lp); lp.connect(g); g.connect(bus.melodie); lfo.start(t); lfo.stop(t + dur + 0.5); o.start(t); o.stop(t + dur + 0.5); return;
     } else { // koto : corde pincée, brillante puis feutrée
       o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.01, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
       const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(4200, t); lp.frequency.exponentialRampToValueAtTime(600, t + 0.6);
@@ -229,8 +276,30 @@ export function creerRadio({ creerContexte } = {}) {
 
   // ——— séquenceur ———
   const dPas = () => 60 / DISQUES[id].tempo / 4;
+  const ARPEGE = [0, 1, 2, 3, 2, 1, 2, 3]; // le piano égrène l'accord en croches
+  /** Une ballade : basse tenue, arpège de piano, cordes, et la mélodie dans la section B ; aucune batterie. */
+  function jouerBallade(t, d, sec, b, voix, h) {
+    const calme = sec === 'intro' || sec === 'pause';
+    if (pas === 0) {
+      st.ton.frequency.setTargetAtTime(calme ? 2400 : 5200, t, 1.2);
+      if (sec !== 'intro') piano(b, t, dPas() * 15, 0.8);
+      if (d.nappe && sec !== 'intro') cordes(voix.slice(1), t, dPas() * 16, sec === 'b' ? 0.014 : 0.01);
+    }
+    if (pas % 2 === 0 && (!calme || pas % 4 === 0)) piano(voix[ARPEGE[pas / 2]] + (sec === 'b' ? 12 : 0), t + h(), dPas() * (calme ? 6 : 4), (pas === 0 ? 0.6 : 0.42) + Math.random() * 0.08);
+    if (sec === 'intro' && d.melodie === 'boite' && pas % 8 === 0) lead('boite', voix[3] + 12 - (pas ? 2 : 0), t + h(), dPas() * 4, 0.5);
+  }
   function jouerPas(t) {
     const d = DISQUES[id], sec = section(mesure), R = SECTIONS[sec], [b, voix] = d.accords[mesure % 4], h = () => (Math.random() - 0.5) * 0.012;
+    if (d.style === 'ballade') {
+      jouerBallade(t, d, sec, b, voix, h);
+      if (R.melodie) {
+        const debutB = mesure - ((mesure - 4) % 20) + 8, n = tour(mesure);
+        if (n !== melTour) { mel = melodie(id, n); melTour = n; }
+        const p = (mesure - debutB) * 16 + pas;
+        for (const x of mel) if (x.pas === p) lead(d.melodie, x.midi - (d.melodie === 'boite' ? 12 : 0), t + h(), x.dur * dPas(), x.vel);
+      }
+      return;
+    }
     if (pas === 0) {
       st.ton.frequency.setTargetAtTime(R.filtre, t, sec === 'intro' || sec === 'pause' ? 0.6 : 1.2);
       const duree = dPas() * (R.batterie ? 9.5 : 15.5);
@@ -270,8 +339,8 @@ export function creerRadio({ creerContexte } = {}) {
       if (joue) return true;
       if (!contexte()) return false;
       joue = true; mesure = 0; pas = 0; melTour = -1; t0 = ac.currentTime + 0.08;
-      st.sortie.gain.cancelScheduledValues(ac.currentTime); st.sortie.gain.setTargetAtTime(0.85, ac.currentTime, 0.25);
-      st.vinyle(0.55); majPluie(DISQUES[id].pluie);
+      st.sortie.gain.cancelScheduledValues(ac.currentTime); st.sortie.gain.setTargetAtTime(0.85 * niveau, ac.currentTime, 0.25);
+      st.vinyle(DISQUES[id].style === 'ballade' ? 0.25 : 0.55); majPluie(DISQUES[id].pluie);
       planifier(); minuteur = setInterval(planifier, 25);
       return true;
     },
@@ -284,6 +353,8 @@ export function creerRadio({ creerContexte } = {}) {
     changer(disque) { if (!DISQUES[disque]) return; if (joue) prochainId = disque === id ? null : disque; else id = disque; },
     joue: () => joue,
     disque: () => prochainId ?? id,
+    /** Le volume de la musique, de 0 à 1. */
+    volume(v) { niveau = Math.min(1, Math.max(0, Number(v) || 0)); if (ac && st && joue) st.sortie.gain.setTargetAtTime(0.85 * niveau, ac.currentTime, 0.1); },
     detruire() { detruit = true; joue = false; clearInterval(minuteur); minuteur = 0; const a = ac; ac = null; try { st?.fermer(); a?.close?.(); } catch { /* déjà fermé */ } },
   };
 }
