@@ -1,8 +1,7 @@
-// Salle lofi : logique musicale pure, normalisation des compositions, mélangeur d'ambiances et minuterie (sans navigateur).
+// Logique musicale pure du séquenceur (jeux) et normalisation des compositions (sans navigateur).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { normaliser, exemple, vierge, basculer, fusionner, notesDuPas, nbNotes, midiDuDegre, GAMMES, PAS, TEMPO, SCENES } from '../../src/ui/app/espaces/detente/musique.js';
-import { creerMelangeur, creerMinuterie, AMBIANCES } from '../../src/ui/app/espaces/detente/ambiances.js';
 
 test('gammes : cinq degrés, tonique ré, octave après le cinquième degré', () => {
   for (const g of Object.values(GAMMES)) assert.equal(g.iv.length, 5);
@@ -30,26 +29,3 @@ test('basculer et fusionner : sans effet de bord, union des notes', () => {
   const n = notesDuPas(f, 5)[0]; assert.equal(n.piste, 'koto'); assert.ok(Number.isInteger(n.midi));
 });
 test('compositions : sérialisables en document (JSON simple et court)', () => { assert.ok(JSON.stringify(exemple('tatami')).length < 3000); });
-
-test('mélangeur : rien ne joue sans basculer ; volumes bornés ; pause et reprise ; détruire arrête tout', () => {
-  const faux = [];
-  const creer = (url) => { const a = { url, volume: 0, paused: true, loop: false, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, removeAttribute() {} }; faux.push(a); return a; };
-  const m = creerMelangeur({ base: 'sons/', creer, volumes: {} });
-  assert.equal(faux.length, 0); assert.equal(m.enLecture(), 0);
-  assert.equal(m.basculer('pluie'), true); assert.equal(m.basculer('vent'), true);
-  assert.equal(m.enLecture(), 2); assert.equal(faux[0].url, 'sons/rain.mp3');
-  m.volume('pluie', 9); assert.ok(faux[0].volume <= 1); m.volumeGeneral(0.5); assert.ok(faux[0].volume <= 0.5);
-  m.pause(); assert.equal(m.enLecture(), 0); assert.equal(m.enPause(), true); assert.deepEqual(m.actifs().sort(), ['pluie', 'vent']);
-  m.reprendre(); assert.equal(m.enLecture(), 2);
-  assert.equal(m.basculer('pluie'), false); assert.equal(m.enLecture(), 1);
-  m.detruire(); assert.ok(faux.every((a) => a.paused));
-  assert.equal(AMBIANCES.length, 9); assert.ok(AMBIANCES.every((a) => a.credit && a.licence && a.url.startsWith('https://')));
-});
-test('minuterie : une seule échéance, annulable, jamais sans demande', () => {
-  let t = 0, tache = null, fin = 0;
-  const m = creerMinuterie({ planifier: (f) => { tache = f; return 7; }, annuler: () => { tache = null; }, maintenant: () => t, surFin: () => { fin++; } });
-  assert.equal(m.active(), false); assert.equal(fin, 0);
-  m.demarrer(15); assert.equal(m.active(), true); t = 5 * 60000; assert.equal(m.reste(), 10 * 60000);
-  m.arreter(); assert.equal(tache, null); assert.equal(m.active(), false);
-  m.demarrer(1); tache(); assert.equal(fin, 1); assert.equal(m.active(), false);
-});

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { possede, choixValide } from '../../src/core/boutique.js';
 import { TROPHEES } from '../../src/core/jeu.js';
-import { OBJETS, OBJET, ECHOPPES, PIECES, PIECE_ID, RECOMPENSES, EFFETS, SURFACES, surfaceDe } from '../../src/ui/app/espaces/maison/catalogue.js';
+import { OBJETS, OBJET, ECHOPPES, PIECES, PIECES_MAISON, PIECE_ID, RECOMPENSES, EFFETS, SURFACES, surfaceDe } from '../../src/ui/app/espaces/maison/catalogue.js';
 import { lirePose, textePose, sujetPose, sujetCompagnon, sujetAvatar, piecesOuvertes, imageObjet } from '../../src/ui/app/espaces/maison/etat.js';
 import { PEAUX, CHEVEUX, teinteValide, marcher, pattes, miroir, COMPAGNONS } from '../../src/ui/app/espaces/maison/avatar.js';
 import { PALETTE, taille } from '../../src/ui/app/espaces/maison/pixel.js';
@@ -12,6 +12,11 @@ import * as IM from '../../src/ui/app/espaces/maison/images-maison.js';
 import { W, H, GEOMETRIE, borner, destination, chemin, dansObstacle, meubleEn, passages, passageVers, inverse } from '../../src/ui/app/espaces/maison/geometrie.js';
 import { calculerLumiere, lumiereEn } from '../../src/ui/app/espaces/maison/lumiere.js';
 import { DISQUES, DISQUE_PAR_DEFAUT, SECTIONS, section, tour, melodie, batterie, alea } from '../../src/ui/app/espaces/maison/radio.js';
+
+import { DESTINATIONS, LIEUX_ESCALE } from '../../src/ui/app/espaces/maison/voyages.js';
+import { PEINTRES } from '../../src/ui/app/espaces/maison/lieux.js';
+import { LIEU } from '../../src/ui/app/espaces/voyage/voyage-journal.js';
+import { SUJETS, CACHETTES, contenu, lireArchive, fouiller, nuitEnAttente, conclure } from '../../src/ui/app/espaces/maison/archives.js';
 
 const SUJET = /^[a-z][a-z0-9._-]{0,63}$/, VALEUR = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 
@@ -37,13 +42,15 @@ test('chaque récompense renvoie à un trophée existant ou à un carnet du coin
   assert.ok(Object.values(ECHOPPES).flat().every((o) => !o.succes && !o.film), 'rien de tout cela en échoppe');
 });
 
-test('les pièces : salon et chambre ouverts, jardin et toit avec une clé vendue en voyage', () => {
-  assert.deepEqual(piecesOuvertes(new Map()), ['salon', 'chambre']);
+test('les pièces : salon et chambre ouverts, jardin et toit avec une clé vendue en voyage, le quartier ouvert', () => {
+  const quartier = PIECES.filter((p) => p.zone).map((p) => p.id);
+  assert.deepEqual(piecesOuvertes(new Map()), ['salon', 'chambre', ...quartier]);
+  assert.deepEqual(PIECES_MAISON.map((p) => p.id), ['salon', 'chambre', 'jardin', 'toit']);
   for (const p of PIECES.filter((x) => x.cle)) {
     const cle = OBJET[p.cle];
     assert.equal(cle?.type, 'piece', p.id); assert.equal(cle.piece, p.id); assert.ok(cle.prix > 0 && cle.ville, `${p.id} : clé en vente`);
   }
-  assert.deepEqual(piecesOuvertes(new Map([['cle-toit', 60]])), ['salon', 'chambre', 'toit']);
+  assert.deepEqual(piecesOuvertes(new Map([['cle-toit', 60]])), ['salon', 'chambre', 'toit', ...quartier]);
   for (const p of PIECES) assert.ok(GEOMETRIE[p.id], `${p.id} : géométrie`);
 });
 
@@ -111,16 +118,23 @@ test('les pièces fermées ne sont pas des pièces inconnues', () => {
 
 test('passages : chaque escalier, échelle ou porte mène à un passage qui revient, et l’on peut aller partout depuis le salon', () => {
   for (const id of Object.keys(GEOMETRIE)) for (const m of passages(id)) {
-    const { vers, entree, sortie, sens } = m.passage;
+    const { vers, entree, sortie, sens, choix, retour: escale } = m.passage;
+    if (choix || escale) {
+      // départs au choix (train, avion) et retour d'escale : la vue les complète ; l'entrée visée existe bien
+      assert.ok(GEOMETRIE[vers]?.meubles.some((x) => x.id === entree), `${id}.${m.id} : entrée ${entree}`);
+      continue;
+    }
     assert.ok(GEOMETRIE[vers], `${id}.${m.id} : pièce ${vers}`);
     const retour = GEOMETRIE[vers].meubles.find((x) => x.id === entree);
     assert.ok(retour?.passage, `${id}.${m.id} : entrée ${entree}`);
+    if (retour.passage.choix) continue; // la navette arrive au train de la gare, qui part au choix
     assert.equal(retour.passage.vers, id); assert.equal(retour.passage.entree, m.id);
     assert.equal(retour.passage.sens, inverse(sens));
     assert.ok(Array.isArray(sortie) && sortie.length === 2 && sortie.every(Number.isFinite));
   }
   const vus = new Set(['salon']), file = ['salon'];
-  while (file.length) for (const m of passages(file.shift())) if (!vus.has(m.passage.vers)) { vus.add(m.passage.vers); file.push(m.passage.vers); }
+  const cibles = (m) => [m.passage.vers, ...(m.passage.choix === 'train' ? ['aeroport'] : [])];
+  while (file.length) for (const m of passages(file.shift())) for (const v of cibles(m)) if (!vus.has(v)) { vus.add(v); file.push(v); }
   assert.deepEqual([...vus].sort(), Object.keys(GEOMETRIE).sort());
   assert.equal(passageVers('chambre', 'toit')?.id, 'echelle');
   assert.equal(passageVers('jardin', 'toit'), null);
@@ -134,14 +148,14 @@ test('lumière : neutre en plein jour sans lampe, sombre la nuit loin des lampes
   assert.equal(calculerLumiere(nuit, 8, 8, mul, add), false);
 });
 
-test('radio : quatre disques jouables, forme intro-A-B-pause, mélodie dans la gamme et reproductible', () => {
+test('radio : disques jouables, forme intro-A-B-pause, mélodie dans la gamme et reproductible', () => {
   assert.ok(DISQUES[DISQUE_PAR_DEFAUT]);
   assert.deepEqual([0, 3, 4, 11, 12, 19, 20, 23, 24, 44].map(section), ['intro', 'intro', 'a', 'a', 'b', 'b', 'pause', 'pause', 'a', 'a']);
   assert.deepEqual([3, 4, 23, 24].map(tour), [0, 0, 0, 1]);
   for (const s of new Set(Object.keys(SECTIONS))) assert.ok(SECTIONS[s].filtre > 200);
   const r = alea(5), x = [r(), r()]; assert.ok(x.every((v) => v >= 0 && v < 1)); assert.deepEqual([alea(5)(), 0].slice(0, 1), [x[0]]);
   for (const [id, d] of Object.entries(DISQUES)) {
-    assert.ok(d.nom && d.desc && d.tempo >= 60 && d.tempo <= 96 && d.accords.length === 4);
+    assert.ok(d.nom && d.desc && d.tempo >= 60 && d.tempo <= (d.style === 'house' ? 128 : 96) && d.accords.length === 4);
     for (const n of [0, 1, 2]) {
       const m = melodie(id, n);
       assert.ok(m.length >= 16);
@@ -150,5 +164,40 @@ test('radio : quatre disques jouables, forme intro-A-B-pause, mélodie dans la g
     }
     assert.notDeepEqual(melodie(id, 0), melodie(id, 1));
   }
+  // quatre temps de la boîte de nuit : grosse caisse sur chaque temps, claps sur 2 et 4
+  for (const m of [0, 1]) { const b = batterie(m, 'house'); assert.deepEqual(b.filter((c) => c.inst === 'kick').map((c) => c.pas).slice(0, 4), [0, 4, 8, 12]); }
   for (const m of [0, 3]) { const b = batterie(m); assert.ok(b.some((c) => c.inst === 'kick' && c.pas === 0)); assert.ok(b.filter((c) => c.inst === 'caisse' && c.vel === 1).map((c) => c.pas).join() === '4,12'); assert.ok(b.every((c) => c.pas >= 0 && c.pas < 16)); }
+});
+
+test('voyages : chaque destination est une étape du voyage, avec son paysage d’escale ; chaque lieu a ses cinq faces', () => {
+  for (const [id, d] of Object.entries(DESTINATIONS)) {
+    assert.ok(LIEU[id], id); assert.ok(LIEUX_ESCALE.includes(id), `${id} : paysage`);
+    assert.ok(['train', 'avion'].includes(d.par)); assert.match(d.tableau, /^[A-Z ]{1,13}$/);
+    if (d.par === 'avion') assert.ok(d.aeroport, id);
+  }
+  assert.deepEqual(Object.entries(DESTINATIONS).filter(([, d]) => d.par === 'train').map(([id]) => id), ['kamakura', 'hakone', 'nikko']);
+  for (const p of PIECES) for (const f of ['ciel', 'fond', 'sol', 'eclairage', 'reflets']) assert.equal(typeof PEINTRES[p.id]?.[f], 'function', `${p.id}.${f}`);
+});
+
+test('carnet : cachettes du décor, préférences valides, logique des nuits et des fins', () => {
+  const ids = Object.keys(GEOMETRIE).flatMap((p) => GEOMETRIE[p].meubles.filter((m) => m.action === 'indice').map((m) => m.id));
+  assert.deepEqual([...ids].sort(), Object.keys(CACHETTES).sort());
+  for (const p of Object.keys(GEOMETRIE)) for (const m of GEOMETRIE[p].meubles.filter((x) => x.action === 'indice')) assert.equal(meubleEn(p, m.x + 1, m.y + 1)?.id, m.id, `${p}.${m.id} : cliquable`);
+  for (const s of Object.values(SUJETS)) assert.match(s, SUJET);
+  const C = contenu();
+  assert.equal(C.indices.length, 15); assert.equal(C.fins.length, 8); assert.equal(C.evenements.length, 3);
+  const journal = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
+  const vierge = lireArchive(journal({}));
+  assert.equal(vierge.actif, false); assert.equal(vierge.nb, 0); assert.equal(nuitEnAttente(vierge), -1);
+  const r = fouiller(vierge, 'pied-distributeur', { nuit: false, lanterne: true });
+  assert.equal(r.nouveau, true); assert.equal(r.n, 0);
+  // tout le décor trouvé, les trois nuits choisies dans le bon sens : la vraie fin
+  const tout = (1 << 15) - 1, bons = 1 + 1 * 4 + 1 * 16;
+  const A = lireArchive(journal({ 'maison.archive.i': tout, 'maison.archive.c': bons }));
+  assert.equal(A.nb, 13); assert.equal(nuitEnAttente(A), -1);
+  assert.equal(conclure(A, C.solution).fin, 7);
+  // il manque une preuve gagnée dans la nuit : pas de vraie fin
+  assert.equal(conclure(lireArchive(journal({ 'maison.archive.i': tout & ~(1 << 14) })), C.solution).fin, 6);
+  assert.equal(conclure(A, { ...C.solution, qui: 'malediction' }).fin, 0);
+  for (const v of [tout, bons, 255]) assert.ok(Number.isSafeInteger(v));
 });

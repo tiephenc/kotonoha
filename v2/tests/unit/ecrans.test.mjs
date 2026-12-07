@@ -173,6 +173,6 @@ test('anciennes adresses de la V1 : ramenées à l’espace équivalent de la V2
   assert.deepEqual(a('#paquets'), { vue: 'anki' });
   assert.deepEqual(a('#mentions'), { vue: 'apropos', args: ['mentions'] });
   // les espaces existants gardent leur adresse V1 telle quelle
-  for (const v of ['vocab', 'lire', 'atelier', 'voyage', 'detente', 'progres', 'maitrise', 'calendrier', 'carnet']) assert.equal(a(`#${v}`).vue, v);
+  for (const v of ['vocab', 'lire', 'atelier', 'voyage', 'maison', 'progres', 'maitrise', 'calendrier', 'carnet']) assert.equal(a(`#${v}`).vue, v);
   assert.equal(a('#constructor').vue, 'introuvable');
 });

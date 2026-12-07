@@ -1,5 +1,5 @@
 // Lot BD : test de fin d'unité, « Prolonger la leçon », carte du parcours (texte accessible, 320 px), furigana selon le niveau,
-// scène pixel art de la salle lofi (jour/nuit), lanternes du Focus.
+// lanternes du Focus.
 import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib/app-aide.mjs';
 
@@ -102,31 +102,6 @@ test('furigana selon mon niveau : préférence du journal, masque les lectures d
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-furigana', 'niveau');
   expect(await axe(page)).toEqual([]);
-});
-
-test('salle lofi : maison en pixel art, jour puis nuit, saison des couleurs du site, sans son ni erreur', async ({ page }) => {
-  const erreurs = surveillerConsole(page);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  // Midi un jour de décembre : moment « jour » (thème selon l'heure), saison « hiver » (couleurs selon la date).
-  await page.clock.setFixedTime(new Date(2026, 11, 5, 12, 0, 0));
-  await ouvrir(page, null, '#/detente');
-  const cv = page.locator('canvas.sd-pixel');
-  await expect(cv).toBeVisible();
-  await expect(cv).toHaveAttribute('aria-hidden', 'true');
-  expect(await cv.evaluate((c) => [c.width, c.height])).toEqual([384, 216]);
-  const ciel = () => cv.evaluate((c) => Array.from(c.getContext('2d').getImageData(10, 5, 1, 1).data));
-  await expect(cv).toHaveAttribute('data-moment', 'jour');
-  await expect(cv).toHaveAttribute('data-saison', 'hiver');
-  const jour = await ciel();
-  await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
-  await expect(cv).toHaveAttribute('data-moment', 'nuit');
-  await expect.poll(ciel).not.toEqual(jour);
-  expect((await ciel())[2]).toBeLessThan(jour[2]);
-  // La saison des couleurs du site change aussi la scène.
-  await page.evaluate(() => { document.documentElement.dataset.saison = 'automne'; });
-  await expect(cv).toHaveAttribute('data-saison', 'automne');
-  expect(await axe(page)).toEqual([]);
-  expect(erreurs).toEqual([]);
 });
 
 test('Focus : rangée de lanternes décorative à côté du renard, aucune allumée au repos', async ({ page }) => {

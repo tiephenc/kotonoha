@@ -18,7 +18,7 @@ test('maison : pièce, coins, objets fournis, avatar qui change et persiste', as
   await ouvrir(page, {}, '#/maison');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('La maison');
   await expect(page.locator('canvas.mai-toile')).toBeVisible();
-  await expect(page.locator('.mai-coin')).toHaveCount(10); // le télescope attend la clé du toit
+  await expect(page.locator('.mai-coin')).toHaveCount(11); // le télescope attend la clé du toit
   await expect(page.locator('.mai-coin[aria-current="page"]')).toHaveText('Garde-robe');
   // objets fournis : kimono de lin, trois coiffures ; le reste s'achète en voyage, sans être nommé d'avance
   await expect(page.getByRole('radio', { name: 'Kimono de lin' })).toBeChecked();
@@ -225,4 +225,56 @@ test('maison et échoppe : axe de jour et de nuit, 320 px sans défilement horiz
     expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);
   }
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/echoppe-320.png`, fullPage: true });
+});
+
+test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit, la navette de l’aéroport, le plein écran', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/salon');
+  const cv = page.locator('canvas.mai-toile');
+  await cliquer(page, 322, 90); // la porte d'entrée
+  await expect(page).toHaveURL(/#\/maison\/rue\//, { timeout: 10000 });
+  await expect(page.locator('.mai-lieux[data-groupe="quartier"] .mai-piece-lien[aria-current="page"]')).toHaveText('La rue du quartier');
+  await expect.poll(() => cv.getAttribute('data-avatar'), { timeout: 8000 }).toBe('30,166'); // arrivé devant la maison
+  await expect(cv).not.toHaveAttribute('data-en-transition', '1', { timeout: 8000 });
+  await cliquer(page, 106, 120); // la porte du cinéma
+  await expect(page).toHaveURL(/#\/maison\/cinema\//, { timeout: 10000 });
+  await page.locator('.mai-coin[data-coin="cinema"]').click();
+  await expect(page.locator('.mai-titre')).toHaveText('Cinéma');
+  await expect(page.locator('.mai-vide')).toContainText('premier carnet de films');
+  // la boîte de nuit, depuis la liste : on y va en taxi
+  await page.locator('.mai-piece-lien[data-piece="club"]').click();
+  await expect(page).toHaveURL(/#\/maison\/club\//);
+  await expect(cv).toHaveAttribute('data-transition', 'taxi');
+  // les départs : rien d'atteint sans progression ; la navette mène à l'aéroport en train
+  await page.locator('.mai-coin[data-coin="departs"]').click();
+  await expect(page).toHaveURL(/#\/maison\/gare\/departs$/);
+  await expect(page.getByRole('button', { name: 'Kamakura' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Navette de l’aéroport' }).click();
+  await expect(page).toHaveURL(/#\/maison\/aeroport\//, { timeout: 10000 });
+  await expect(page.locator('.mai-lieux[data-groupe="escale"]')).toHaveCount(0);
+  // on ne pose pas d'objets hors de la maison
+  await page.locator('.mai-coin[data-coin="amenager"]').click();
+  await expect(page.locator('.mai-vide')).toContainText('hors de la maison');
+  // plein écran, et retour
+  const plein = page.locator('[data-action="plein-ecran"]');
+  await plein.click();
+  await expect(plein).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement || !!document.querySelector('.mai-piece.mai-plein'))).toBe(true);
+  await plein.click();
+  await expect(plein).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement || !!document.querySelector('.mai-piece.mai-plein'))).toBe(false);
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregistre', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/rue');
+  await expect(page.locator('.mai-coin[data-coin="carnet"]')).toHaveCount(0);
+  await cliquer(page, 64, 152);
+  await expect(page.locator('.mai-coin[data-coin="carnet"]')).toHaveCount(1, { timeout: 10000 });
+  await expect.poll(async () => (await prefs(page))['maison.archive.i']).toBe(1);
+  await page.locator('.mai-coin[data-coin="carnet"]').click();
+  await expect(page.locator('.mai-panneau details[data-cle="note-0"]')).toHaveCount(1);
+  await expect(page.locator('[data-action="conclure"]')).toHaveCount(0);
+  expect(sansBruit(erreurs)).toEqual([]);
 });
