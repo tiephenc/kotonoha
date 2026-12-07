@@ -1,7 +1,7 @@
 // Boutique et maison : monnaie dérivée de l'XP, achats, et intégrité du catalogue et des images en pixel art (sans navigateur).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monGagnes, porteMonnaie, achatsDe, verifierAchat, possede, choixValide, sujetAchat, AUCUN, XP_PAR_MON, SUJET_REMISE, dedommagementDe, DEDOMMAGEMENT } from '../../src/core/boutique.js';
+import { monGagnes, porteMonnaie, achatsDe, verifierAchat, possede, choixValide, sujetAchat, AUCUN, XP_PAR_MON } from '../../src/core/boutique.js';
 import { OBJETS, ECHOPPES, GRATUITS, TYPES, NOREN, SURFACES, surfaceDe } from '../../src/ui/app/espaces/maison/catalogue.js';
 import { imageObjet } from '../../src/ui/app/espaces/maison/etat.js';
 import { PALETTE, taille, superposer, teinter } from '../../src/ui/app/espaces/maison/pixel.js';
@@ -106,13 +106,6 @@ test('les images en pixel art sont rectangulaires et n’emploient que la palett
   assert.deepEqual(superposer(['ab', '..'], ['.c', 'd.']), ['ac', 'd.']);
 });
 
-test('ancienne remise à zéro de la maison : les pièces sont rendues, avec un dédommagement de 500 mon', () => {
-  assert.equal(DEDOMMAGEMENT, 500);
-  assert.equal(dedommagementDe({}), 0);
-  assert.equal(dedommagementDe({ [SUJET_REMISE]: pref(-3) }), 0);
-  assert.equal(dedommagementDe({ [SUJET_REMISE]: pref('abc') }), 0);
-  assert.equal(dedommagementDe({ [SUJET_REMISE]: pref(null) }), 0);
-  const p = { [SUJET_REMISE]: pref(120), [sujetAchat('furin')]: pref(0) };
-  assert.deepEqual(porteMonnaie(1200, p), { gagnes: 620, depenses: 0, solde: 620, achats: new Map() });
-  assert.equal(porteMonnaie(1200, { [sujetAchat('furin')]: pref(0) }).solde, 120); // achat annulé : remboursé
+test('un achat annulé est remboursé', () => {
+  assert.equal(porteMonnaie(1200, { [sujetAchat('furin')]: pref(0) }).solde, 120);
 });

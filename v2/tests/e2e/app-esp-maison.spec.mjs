@@ -500,6 +500,22 @@ test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêc
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('maison : recommencer l’histoire efface l’enquête sans toucher à la maison ni aux achats', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison');
+  await page.evaluate(async () => { const { journal } = await window.kxApp; for (const [k, v] of [['maison.archive.i', 7], ['maison.archive.c', 3], ['maison.archive.f', true], ['boutique.furin', 40]]) await journal.record('pref', k, { v }); });
+  await recharger(page, '#/maison');
+  await page.locator('[data-jeu="options"]').click();
+  await page.locator('[data-action="histoire-demander"]').click();
+  await expect(page.locator('[data-action="histoire-annuler"]')).toBeFocused();
+  await page.locator('[data-action="histoire-confirmer"]').click();
+  await expect(page.locator('[data-action="histoire-demander"]')).toBeFocused();
+  const p = await prefs(page);
+  expect([p['maison.archive.i'], p['maison.archive.c'], p['maison.archive.f']]).toEqual([0, 0, false]);
+  expect(p['boutique.furin']).toBe(40);
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('maison : recommencer la maison rembourse les achats et efface objets et archives, sans toucher à l’apprentissage', async ({ page }) => {
   await ouvrir(page, {}, '#/voyage/tokyo');
   await terminer(page, 4);
