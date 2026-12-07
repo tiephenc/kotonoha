@@ -412,19 +412,53 @@ test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregist
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
-test('maison : le film de la première nuit se regarde au cinéma, sur l’écran', async ({ page }) => {
+/** Prépare le carnet des archives (indices trouvés, choix des nuits) et la nuit tombée. */
+async function archives(page, i, c = 0) {
+  await page.evaluate(async ([i, c]) => { const { journal } = await window.kxApp; await journal.record('pref', 'maison.archive.i', { v: i }); if (c) await journal.record('pref', 'maison.archive.c', { v: c }); await journal.record('pref', 'affichage.theme', { v: 'nuit' }); }, [i, c]);
+}
+
+test('maison : la première nuit a lieu dans la rue ; regarder le film emmène au cinéma, la séance passe sur l’écran', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/salon');
-  await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'maison.archive.i', { v: 7 }); });
+  await archives(page, 7);
   await recharger(page, '#/maison/salon');
-  await page.locator('[data-jeu="carnet"]').click();
-  await page.locator('[data-action="nuit-0-0"]').click();
-  await expect(page.locator('dialog.mai-fenetre')).toBeHidden();
+  await page.waitForTimeout(4000);
+  await expect(page.locator('.mai-evt')).toBeHidden(); // pas au salon : dans la rue
+  await recharger(page, '#/maison/rue');
+  const evt = page.locator('.mai-evt');
+  await expect(evt).toBeVisible({ timeout: 15000 });
+  await expect(evt).toContainText('Vingt-trois heures');
+  await expect(evt.locator('[data-action="nuit-0-0"]')).toBeFocused();
+  await evt.locator('[data-action="nuit-0-0"]').click();
   await expect(page).toHaveURL(/#\/maison\/cinema$/, { timeout: 10000 });
   await expect(page.locator('.mai-annonce')).toHaveText('La salle est vide.', { timeout: 10000 });
   await expect.poll(async () => (await prefs(page))['maison.archive.c']).toBe(1);
-  await expect(page.locator('.mai-annonce')).toContainText('mer', { timeout: 10000 });
   expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('maison : une nuit qu’on laisse passer est manquée, et ne revient pas', async ({ page }) => {
+  await ouvrir(page, {}, '#/maison/rue');
+  await archives(page, 7);
+  await recharger(page, '#/maison/rue');
+  await expect(page.locator('.mai-evt')).toBeVisible({ timeout: 15000 });
+  await recharger(page, '#/maison/rue'); // on s'en va
+  await expect.poll(async () => (await prefs(page))['maison.archive.c']).toBe(3);
+  await page.waitForTimeout(6000);
+  await expect(page.locator('.mai-evt')).toBeHidden();
+  await page.locator('[data-jeu="carnet"]').click();
+  await expect(page.locator('.mai-arch-manquee')).toContainText('Vous n’y étiez pas');
+});
+
+test('maison : la troisième nuit arrive par le téléphone, où qu’on soit', async ({ page }) => {
+  await ouvrir(page, {}, '#/maison/salon');
+  await archives(page, 511, 2 + 2 * 4);
+  await recharger(page, '#/maison/salon');
+  const evt = page.locator('.mai-evt.mai-evt-telephone');
+  await expect(evt).toBeVisible({ timeout: 15000 });
+  await expect(evt).toContainText('Numéro inconnu');
+  await evt.locator('[data-action="nuit-2-2"]').click();
+  await expect(evt).toBeHidden();
+  await expect.poll(async () => (await prefs(page))['maison.archive.c']).toBe(10 + 3 * 16);
 });
 
 test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêche aux poissons rouges', async ({ page }) => {

@@ -217,3 +217,15 @@ test('le nom d’un compagnon est nettoyé : sans chevron ni contrôle, espaces 
   assert.equal(nettoyerNom('ねこねこねこねこねこねこねこねこねこねこねこ').length, 20);
   assert.equal(nettoyerNom(null), '');
 });
+
+test('les nuits du carnet ont leur lieu et leur moment', async () => {
+  const { nuitIciMaintenant, LIEUX_NUITS, MANQUEE } = await import('../../src/ui/app/espaces/maison/nuits.js');
+  assert.equal(LIEUX_NUITS.length, contenu().evenements.length);
+  assert.ok(nuitIciMaintenant(0, 'rue', 'nuit')); assert.ok(!nuitIciMaintenant(0, 'rue', 'jour')); assert.ok(!nuitIciMaintenant(0, 'salon', 'nuit'));
+  assert.ok(nuitIciMaintenant(1, 'salon', 'matin')); assert.ok(!nuitIciMaintenant(1, 'salon', 'nuit'));
+  assert.ok(nuitIciMaintenant(2, 'jardin', 'soir')); assert.ok(!nuitIciMaintenant(2, 'club', 'nuit'));
+  // une nuit manquée n'est plus en attente, et la peur n'en tient pas compte
+  const journal = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
+  const A = lireArchive(journal({ 'maison.archive.i': 7, 'maison.archive.c': MANQUEE }));
+  assert.equal(A.choix[0], MANQUEE); assert.equal(nuitEnAttente(A), -1); assert.equal(A.peur, 0);
+});
