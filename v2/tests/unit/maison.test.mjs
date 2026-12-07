@@ -16,7 +16,8 @@ import { DISQUES, DISQUE_PAR_DEFAUT, SECTIONS, section, tour, melodie, batterie,
 import { DESTINATIONS, LIEUX_ESCALE } from '../../src/ui/app/espaces/maison/voyages.js';
 import { PEINTRES } from '../../src/ui/app/espaces/maison/lieux.js';
 import { LIEU } from '../../src/ui/app/espaces/voyage/voyage-journal.js';
-import { SUJETS, CACHETTES, contenu, lireArchive, fouiller, nuitEnAttente, conclure } from '../../src/ui/app/espaces/maison/archives.js';
+import { SUJETS, CACHETTES, contenu, lireArchive, fouiller, nuitEnAttente, conclure, parole } from '../../src/ui/app/espaces/maison/archives.js';
+import { REPLIQUES } from '../../src/ui/app/espaces/maison/pnj.js';
 
 const SUJET = /^[a-z][a-z0-9._-]{0,63}$/, VALEUR = /^[a-z0-9][a-z0-9._-]{0,31}$/;
 
@@ -185,19 +186,25 @@ test('carnet : cachettes du décor, préférences valides, logique des nuits et 
   for (const p of Object.keys(GEOMETRIE)) for (const m of GEOMETRIE[p].meubles.filter((x) => x.action === 'indice')) assert.equal(meubleEn(p, m.x + 1, m.y + 1)?.id, m.id, `${p}.${m.id} : cliquable`);
   for (const s of Object.values(SUJETS)) assert.match(s, SUJET);
   const C = contenu();
-  assert.equal(C.indices.length, 15); assert.equal(C.fins.length, 8); assert.equal(C.evenements.length, 3);
+  assert.equal(C.indices.length, 17); assert.equal(C.fins.length, 8); assert.equal(C.evenements.length, 3);
   const journal = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
   const vierge = lireArchive(journal({}));
   assert.equal(vierge.actif, false); assert.equal(vierge.nb, 0); assert.equal(nuitEnAttente(vierge), -1);
   const r = fouiller(vierge, 'pied-distributeur', { nuit: false, lanterne: true });
   assert.equal(r.nouveau, true); assert.equal(r.n, 0);
   // tout le décor trouvé, les trois nuits choisies dans le bon sens : la vraie fin
-  const tout = (1 << 15) - 1, bons = 1 + 1 * 4 + 1 * 16;
+  const tout = (1 << 17) - 1, bons = 1 + 1 * 4 + 1 * 16;
   const A = lireArchive(journal({ 'maison.archive.i': tout, 'maison.archive.c': bons }));
-  assert.equal(A.nb, 13); assert.equal(nuitEnAttente(A), -1);
+  assert.equal(A.nb, 15); assert.equal(nuitEnAttente(A), -1);
   assert.equal(conclure(A, C.solution).fin, 7);
   // il manque une preuve gagnée dans la nuit : pas de vraie fin
   assert.equal(conclure(lireArchive(journal({ 'maison.archive.i': tout & ~(1 << 14) })), C.solution).fin, 6);
   assert.equal(conclure(A, { ...C.solution, qui: 'malediction' }).fin, 0);
+  // une lettre brûlée se rattrape au pied de la jetée
+  assert.equal(conclure(lireArchive(journal({ 'maison.archive.i': tout & ~(1 << 13), 'maison.archive.c': bons })), C.solution).fin, 7);
+  // les habitants : une réplique ordinaire pour chacun, rien de plus tant qu'on ne cherche pas
+  const pnj = Object.values(GEOMETRIE).flatMap((p) => p.meubles.filter((m) => m.action === 'pnj').map((m) => m.id));
+  assert.deepEqual([...pnj].sort(), Object.keys(REPLIQUES).sort());
+  for (const id of pnj) { assert.ok(REPLIQUES[id].length >= 3, id); assert.equal(parole(vierge, id, true), null); assert.ok(C.pnj[id].etapes.length && C.pnj[id].apres, id); }
   for (const v of [tout, bons, 255]) assert.ok(Number.isSafeInteger(v));
 });

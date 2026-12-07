@@ -266,6 +266,31 @@ test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit,
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons de la nature', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/rue');
+  const cv = page.locator('canvas.mai-toile'), sons = page.locator('[data-action="sons-nature"]');
+  await expect(sons).toBeHidden();
+  await page.locator('.mai-piece-lien[data-piece="foret"]').click();
+  await expect(page).toHaveURL(/#\/maison\/foret\//);
+  await expect(cv).toHaveAttribute('data-transition', 'bus');
+  await expect(page.locator('.mai-lieux[data-groupe="excursion"] .mai-piece-lien[aria-current="page"]')).toHaveText('Le temple de la forêt');
+  await expect(sons).toBeVisible();
+  await sons.click();
+  await expect(sons).toHaveAttribute('aria-pressed', 'false');
+  await sons.click();
+  await expect(sons).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.mai-piece-lien[data-piece="onsen"]').click();
+  await expect(page).toHaveURL(/#\/maison\/onsen\//);
+  await page.locator('.mai-piece-lien[data-piece="port"]').click();
+  await expect(page).toHaveURL(/#\/maison\/port\//);
+  await expect(cv).toHaveAttribute('data-transition', 'velo');
+  await page.locator('.mai-piece-lien[data-piece="salon"]').click();
+  await expect(page).toHaveURL(/#\/maison\/salon\//);
+  await expect(sons).toBeHidden();
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregistre', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/rue');
