@@ -451,11 +451,12 @@ test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêc
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
-test('maison : recommencer la maison remet la bourse à zéro et efface achats, objets et archives, sans toucher à l’apprentissage', async ({ page }) => {
+test('maison : recommencer la maison rembourse les achats et efface objets et archives, sans toucher à l’apprentissage', async ({ page }) => {
   await ouvrir(page, {}, '#/voyage/tokyo');
   await terminer(page, 4);
   await recharger(page, '#/voyage/tokyo');
   const ech = page.locator('[data-echoppe="tokyo"]');
+  const avant = await solde(ech);
   await ech.locator('[data-objet="manekineko"]').getByRole('button', { name: 'Acheter' }).click();
   await expect(ech.locator('[data-objet="manekineko"] .ech-possede')).toBeVisible();
   await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'maison.archive.i', { v: 1 }); localStorage.setItem('kotonoha.maison.quiz', '{"record":7}'); });
@@ -471,12 +472,12 @@ test('maison : recommencer la maison remet la bourse à zéro et efface achats, 
   const p = await prefs(page);
   expect(p['boutique.manekineko']).toBe(0);
   expect(p['maison.archive.i']).toBeNull();
-  expect(p['maison.remise']).toBeGreaterThan(0);
+  expect(p['maison.remise']).toBeUndefined();
   expect(await page.evaluate(() => localStorage.getItem('kotonoha.maison.quiz'))).toBeNull();
   // l'apprentissage reste : les leçons sont toujours terminées
   expect(await page.evaluate(async () => { const { journal } = await window.kxApp; return journal.view.prefs['etude.l1']?.v; })).toBe(true);
   await fermer(page);
   await recharger(page, '#/voyage/tokyo');
-  expect(await solde(ech)).toBe(0);
-  await expect(ech.locator('[data-objet="manekineko"]').getByRole('button', { name: /Acheter|Il manque/ })).toBeVisible();
+  expect(await solde(ech)).toBe(avant); // achat remboursé
+  await expect(ech.locator('[data-objet="manekineko"]').getByRole('button', { name: 'Acheter' })).toBeVisible();
 });
