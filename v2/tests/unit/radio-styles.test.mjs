@@ -20,6 +20,8 @@ test('rythmes : coups dans la mesure, instruments connus, un temps fort par styl
   assert.deepEqual(rythme(0, 'reggae').filter((c) => c.inst === 'kick').map((c) => c.pas), [8], 'one drop : la grosse caisse sur le troisième temps seulement');
   assert.deepEqual(rythme(1, 'pop').filter((c) => c.inst === 'kick').map((c) => c.pas), [0, 4, 8, 12]);
   assert.ok(rythme(0, 'matsuri').some((c) => c.inst === 'taiko'));
+  for (const m of [0, 1, 3]) assert.deepEqual(rythme(m, 'techno').filter((c) => c.inst === 'kick').map((c) => c.pas), [0, 4, 8, 12], 'techno : quatre temps');
+  assert.equal(DISQUES.club.style, 'techno'); assert.ok(DISQUES.club.tempo >= 125, 'la boîte de nuit joue de la techno');
   assert.deepEqual(rythme(1, 'sanctuaire'), [], 'le taiko du sanctuaire bat une mesure sur deux');
   assert.deepEqual(rythme(0, 'prelude'), []);
 });

@@ -230,6 +230,29 @@ test('maison : pièces, point & clic, clavier, télescope du toit, récompense d
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('maison : dormir dans le futon sauvegarde la maison, puis la nuit passe jusqu’à l’accueil', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/chambre');
+  await expect(lieu(page)).toHaveText('La chambre du Fuji');
+  await cliquer(page, 320, 188); // le futon
+  await page.locator('[data-action="futon-rester"]').click({ timeout: 8000 });
+  await terminer(page, 1); // une leçon faite : il y a de quoi sauvegarder
+  const points = () => page.evaluate(async () => { const { journal } = await window.kxApp; return (await journal.store.listBackups()).length; });
+  const avant = await points();
+  await expect(page.locator('[data-action="futon-dormir"]')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/maison\/chambre$/);
+  await cliquer(page, 320, 188);
+  await page.locator('[data-action="futon-dormir"]').click({ timeout: 8000 });
+  const voile = page.locator('.mai-sommeil');
+  await expect(voile).toContainText('おやすみなさい');
+  await expect(voile).toContainText('La maison est sauvegardée.');
+  await expect(page).toHaveURL(/#\/$/, { timeout: 10000 });
+  await expect(voile).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
+  expect(await points()).toBeGreaterThan(avant);
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('maison : on change de pièce dans la scène (escalier, échelle, porte) ; une porte fermée dit où trouver la clé', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/chambre');

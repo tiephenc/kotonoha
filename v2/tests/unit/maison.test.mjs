@@ -165,8 +165,6 @@ test('radio : disques jouables, forme intro-A-B-pause, mélodie dans la gamme et
     }
     assert.notDeepEqual(melodie(id, 0), melodie(id, 1));
   }
-  // quatre temps de la boîte de nuit : grosse caisse sur chaque temps, claps sur 2 et 4
-  for (const m of [0, 1]) { const b = batterie(m, 'house'); assert.deepEqual(b.filter((c) => c.inst === 'kick').map((c) => c.pas).slice(0, 4), [0, 4, 8, 12]); }
   for (const m of [0, 3]) { const b = batterie(m); assert.ok(b.some((c) => c.inst === 'kick' && c.pas === 0)); assert.ok(b.filter((c) => c.inst === 'caisse' && c.vel === 1).map((c) => c.pas).join() === '4,12'); assert.ok(b.every((c) => c.pas >= 0 && c.pas < 16)); }
 });
 
