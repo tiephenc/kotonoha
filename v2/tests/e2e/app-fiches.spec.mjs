@@ -119,6 +119,9 @@ test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, 
       // Verso en parties visibles : l’essentiel d’abord, les repères (leçon d’origine) à part, chaque partie titrée
       await expect(page.locator('.fi-verso .fi-partie[data-partie="essentiel"] h3')).toHaveText('L’essentiel');
       await expect(page.locator('.fi-verso .fi-partie[data-partie="reperes"]')).toContainText('Leçon d’origine');
+      // Format commun des fiches : On’yomi, Kun’yomi et Traduction ouvrent toujours le verso
+      await expect(page.locator('.fi-verso dt.fi-std')).toHaveText(['On’yomi', 'Kun’yomi', 'Traduction']);
+      await expect(page.locator('.fi-verso .fi-partie[data-partie="essentiel"] dt').first()).toHaveText('On’yomi');
       await capture(page, 'pc-jour-verso');
     }
     const sujet = await page.locator('.fi-carte').getAttribute('data-sujet');
@@ -335,8 +338,11 @@ test('carte Anki importée : compteurs du paquet, rendu par le gabarit, quatre n
   await reveler(page);
   await expect(page.locator('.fi-verso')).toContainText('語3');
   await expect(page.locator('.fi-verso')).toContainText('ご3');
-  // Chaque champ Anki du verso est nommé (nom du champ du paquet)
-  await expect(page.locator('.fi-verso dt')).toHaveText(['Verso', 'Champ 3']);
+  // Format commun (On’yomi et Kun’yomi tirés du corpus pour 語, Traduction = premier champ sans japonais), puis chaque autre champ
+  // Anki du verso sous son nom (nom du champ du paquet)
+  await expect(page.locator('.fi-verso dt')).toHaveText(['On’yomi', 'Kun’yomi', 'Traduction', 'Verso', 'Champ 3']);
+  await expect(page.locator('.fi-verso dd').nth(0)).toHaveText('ゴ');
+  await expect(page.locator('.fi-verso dd').nth(2)).toHaveText('sens 3');
   await capture(page, 'pc-jour-anki-verso');
   for (const g of [3, 1, 2, 4]) {
     if (g !== 3) await reveler(page);
