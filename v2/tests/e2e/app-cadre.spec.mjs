@@ -17,7 +17,7 @@ test('Bienvenue : premier lancement, trois réglages enregistrés dans le journa
   // non bloquant : l'accueil est là, dessous
   await expect(page.getByRole('link', { name: /^Commencer la leçon N5-1$/ })).toBeVisible();
   await expect(bv.getByRole('group', { name: /Quelle session visez-vous/ }).getByRole('radio')).toHaveCount(4);
-  await expect(bv.getByRole('radio', { name: /N5 · / })).toBeChecked();
+  await expect(bv.getByRole('radio', { name: /^Faire le test de positionnement/ })).toBeChecked();
   await expect(bv.getByRole('radio', { name: /^Régulier/ })).toBeChecked();
   expect(await axe(page)).toEqual([]);
   const session = bv.getByRole('group', { name: /Quelle session/ }).getByRole('radio').first();
@@ -39,6 +39,21 @@ test('Bienvenue : premier lancement, trois réglages enregistrés dans le journa
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   await expect(page.locator('#acc-faits')).toBeVisible();
   await expect(page.locator('#bienvenue')).toHaveCount(0);
+  expect(erreurs).toEqual([]);
+});
+
+test('Bienvenue : le test de positionnement est proposé d’abord, et s’ouvre juste après les réglages', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/');
+  const bv = page.locator('#bienvenue');
+  await expect(bv.getByRole('radio', { name: /^Faire le test de positionnement/ })).toBeChecked();
+  await bv.getByRole('button', { name: 'Commencer' }).click();
+  await expect(page).toHaveURL(/#\/positionnement$/);
+  await expect(page.getByRole('heading', { name: 'Faire le point sur mon niveau' })).toBeVisible();
+  await expect(page.getByText(/12 questions par niveau/)).toBeVisible();
+  const p = await prefs(page);
+  expect(p['profil.bienvenue']).toBe(true);
+  expect(p['profil.depart']).toBeUndefined();
   expect(erreurs).toEqual([]);
 });
 

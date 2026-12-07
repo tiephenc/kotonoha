@@ -29,10 +29,10 @@ test('positionnement adaptatif (étude personnelle, application réelle) : N4 pu
   await expect(z).toContainText('niveau est estimé et non certifié');
   expect(await axe(page)).toEqual([]);
   await z.getByRole('button', { name: 'Commencer le test' }).click();
-  for (let i = 1; i <= 12; i++) {
-    const niveau = i <= 6 ? 'N4' : 'N5';
-    await expect(z.locator('.ex-position')).toContainText(`Niveau ${niveau} · question ${((i - 1) % 6) + 1} sur 6`);
-    if (i === 7) await expect(z.getByRole('status')).toContainText('Niveau suivant : N5.');
+  for (let i = 1; i <= 24; i++) {
+    const niveau = i <= 12 ? 'N4' : 'N5';
+    await expect(z.locator('.ex-position')).toContainText(`Niveau ${niveau} · question ${((i - 1) % 12) + 1} sur 12`);
+    if (i === 13) await expect(z.getByRole('status')).toContainText('Niveau suivant : N5.');
     await expect(z).not.toContainText(/Bonne réponse|pas la bonne réponse|Explication/);
     if (i === 1) expect(await axe(page)).toEqual([]);
     // N4 : une réponse au hasard (enregistrée), le reste « Je ne sais pas »

@@ -141,9 +141,32 @@ test('maison : porter une tenue achetée, lire une fiche, regarder un carnet', a
   const livre = page.locator('[data-livre="fiche-train"]');
   await livre.locator('summary').click();
   await expect(livre).toContainText('dernier train');
+  // le livre en 3D : Échap ferme la vue en 3D, pas la fenêtre
+  await page.locator('[data-action="b3-fiche-train"]').click();
+  const voile = page.locator('.b3-voile');
+  await expect(voile.locator('.b3-objet')).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await voile.locator('[data-action="b3-ouvrir"]').click();
+  await expect(voile.locator('.b3-objet')).toHaveClass(/ouvert/);
+  await page.keyboard.press('Escape');
+  await expect(voile).toHaveCount(0);
+  await expect(page.locator('dialog.mai-fenetre')).toBeVisible();
+  await expect(page.locator('[data-action="b3-fiche-train"]')).toBeFocused();
   await recharger(page, '#/maison/cinema/cinema');
   await expect(page.locator('[data-carnet="recos-films"] .mai-reco')).toHaveCount(4);
   await expect(page.locator('[data-carnet="recos-films"]')).toContainText('Ozu Yasujirō');
+  // le DVD en 3D : on ouvre le boîtier, on touche le disque, le lecteur lance la bande-annonce (YouTube simulé : aucun réseau)
+  await page.route(/youtube-nocookie\.com/, (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>lecteur</title>' }));
+  await page.locator('[data-action="b3-recos-films-0"]').click();
+  const dvd = page.locator('.b3-voile');
+  await expect(dvd.getByRole('heading', { name: /Mon voisin Totoro/ })).toBeVisible();
+  await dvd.locator('[data-action="b3-ouvrir"]').click();
+  await dvd.locator('[data-action="b3-disque"]').click();
+  await expect(dvd.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\/92a7Hj0ijLs\?/);
+  await expect(dvd.locator('.b3-resume')).toContainText('Satsuki');
+  await expect(dvd.getByRole('link', { name: 'Le résumé complet sur Wikipédia' })).toHaveAttribute('href', 'https://fr.wikipedia.org/wiki/Mon_voisin_Totoro');
+  await dvd.locator('[data-action="b3-fermer"]').click();
+  await expect(dvd).toHaveCount(0);
   if (CAPTURES) { await page.setViewportSize({ width: 1440, height: 900 }); await recharger(page, '#/maison/salon/garde-robe'); await page.waitForTimeout(200); await page.screenshot({ path: `${CAPTURES}/maison-jour.png`, fullPage: true }); }
 });
 
@@ -379,5 +402,44 @@ test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregist
   await carnet.click();
   await expect(page.locator('.mai-panneau details[data-cle="note-0"]')).toHaveCount(1);
   await expect(page.locator('[data-action="conclure"]')).toHaveCount(0);
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêche aux poissons rouges', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/salon/jouer');
+  const f = fenetre(page);
+  await expect(f.getByRole('heading', { name: 'Jouer' })).toBeVisible();
+  await f.locator('[data-action="jeu-enquete"]').click();
+  await expect(f.locator('.mj-bulle')).toContainText('Fin juillet');
+  for (let i = 0; i < 4; i++) await f.locator('[data-action="vn-suite"]').click();
+  await f.locator('[data-action="vn-choix-remise"]').click();
+  await expect(page.locator('.mai-annonce')).toContainText('Nouvel indice');
+  await f.locator('[data-action="vn-carnet"]').click();
+  await expect(f.locator('.mj-carnet')).toContainText('Une serrure intacte');
+  expect(await axe(page)).toEqual([]);
+  // la partie est gardée : on la retrouve après rechargement
+  await page.reload();
+  await page.locator('dialog.mai-fenetre [data-action="jeu-enquete"]').click();
+  await expect(f.locator('.mj-titre-jeu')).toContainText('2 indices');
+  // le quiz
+  await f.locator('[data-action="jeux-menu"]').click();
+  await f.locator('[data-action="jeu-quiz"]').click();
+  await f.locator('[data-action="quiz-jouer"]').click();
+  await expect(f.locator('.mj-question')).toContainText('Question 1 sur 10');
+  await f.locator('[data-action="quiz-joker"]').click();
+  await expect(f.locator('.mj-reponses button[disabled]')).toHaveCount(2);
+  await f.locator('.mj-reponses button:not([disabled])').first().click();
+  await expect(f.locator('.mj-bulle')).toContainText(/Bonne réponse|Dommage/);
+  // la pêche, au clavier
+  await f.locator('[data-action="jeux-menu"]').click();
+  await f.locator('[data-action="jeu-kingyo"]').click();
+  await f.locator('[data-action="kg-jouer"]').click();
+  const bac = f.locator('canvas.mj-kingyo');
+  await expect(bac).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(f.locator('[data-action="kg-plonger"]')).toHaveText('Relever la poi');
+  await page.keyboard.press('Space');
+  await expect(f.locator('#mj-kg-etat')).toContainText('poi restantes');
   expect(sansBruit(erreurs)).toEqual([]);
 });

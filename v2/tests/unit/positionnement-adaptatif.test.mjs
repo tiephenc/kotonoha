@@ -8,7 +8,7 @@ import { preparerRevision } from '../../src/core/revision.js';
 import { etatQuestion } from '../../src/core/suivi.js';
 
 const questions = ORDRE.flatMap((niveau) => [['quiz', 'G-COMP'], ['vocabulaire', 'V-SEN'], ['kanji', 'K-SEN']].flatMap(([source, facette]) =>
-  Array.from({ length: 4 }, (_, i) => ({ id: `${niveau}-${source}-${i}`, niveau, lecon: `${niveau}-${i}`, source, facette, options: ['a', 'b', 'c', 'd'], reponse: 0 }))));
+  Array.from({ length: 6 }, (_, i) => ({ id: `${niveau}-${source}-${i}`, niveau, lecon: `${niveau}-${i}`, source, facette, options: ['a', 'b', 'c', 'd'], reponse: 0 }))));
 const blocs = blocsParNiveau(questions, { graine: 1 });
 /** Passe le test : `sait(niveau)` = nombre de bonnes réponses données par bloc. */
 function passer(sait) {
@@ -18,31 +18,31 @@ function passer(sait) {
   return { parcours, ...t.conseil() };
 }
 
-test('blocs : 6 questions par niveau, 2 par compétence, de leçons différentes, sans support', () => {
+test('blocs : 12 questions par niveau, 4 par compétence, de leçons différentes, sans support', () => {
   for (const n of ORDRE) {
-    assert.equal(blocs[n].length, 6);
+    assert.equal(blocs[n].length, 12);
     for (const c of ['grammaire', 'vocabulaire', 'kanji']) {
       const b = blocs[n].filter((q) => q.competence === c);
-      assert.equal(b.length, 2); assert.notEqual(b[0].lecon, b[1].lecon);
+      assert.equal(b.length, 4); assert.equal(new Set(b.map((q) => q.lecon)).size, 4);
     }
   }
   assert.ok(!blocsParNiveau(questions.filter((q) => !(q.niveau === 'N2' && q.source === 'kanji'))).N2, 'bloc incomplet : niveau absent');
 });
 
 test('adaptatif : départ N4, montée, descente, arrêt quand le niveau est encadré, conseil et raison', () => {
-  let r = passer({ N5: 6, N4: 6, N3: 2, N2: 0, N1: 0 });
+  let r = passer({ N5: 12, N4: 12, N3: 4, N2: 0, N1: 0 });
   assert.deepEqual(r.parcours, ['N4', 'N3']); assert.equal(r.niveau, 'N3'); assert.match(r.raison, /réussi le N4 et pas encore le N3/);
-  r = passer({ N5: 6, N4: 1, N3: 0, N2: 0, N1: 0 });
+  r = passer({ N5: 12, N4: 2, N3: 0, N2: 0, N1: 0 });
   assert.deepEqual(r.parcours, ['N4', 'N5']); assert.equal(r.niveau, 'N4');
-  r = passer({ N5: 1, N4: 0, N3: 0, N2: 0, N1: 0 });
+  r = passer({ N5: 2, N4: 0, N3: 0, N2: 0, N1: 0 });
   assert.deepEqual(r.parcours, ['N4', 'N5']); assert.equal(r.niveau, 'N5'); assert.equal(r.debutant, true); assert.match(r.raison, /kana/);
-  r = passer({ N5: 6, N4: 4, N3: 0, N2: 0, N1: 0 });
+  r = passer({ N5: 12, N4: 8, N3: 0, N2: 0, N1: 0 });
   assert.deepEqual(r.parcours, ['N4']); assert.equal(r.niveau, 'N4');
-  r = passer({ N5: 6, N4: 6, N3: 6, N2: 6, N1: 6 });
+  r = passer({ N5: 12, N4: 12, N3: 12, N2: 12, N1: 12 });
   assert.deepEqual(r.parcours, ['N4', 'N3', 'N2', 'N1']); assert.equal(r.niveau, 'N1'); assert.match(r.raison, /tous les niveaux/);
-  r = passer({ N5: 6, N4: 6, N3: 5, N2: 4, N1: 0 });
+  r = passer({ N5: 12, N4: 12, N3: 10, N2: 8, N1: 0 });
   assert.equal(r.niveau, 'N2');
-  assert.ok(r.resultats.every((x) => x.total === 6));
+  assert.ok(r.resultats.every((x) => x.total === 12));
 });
 
 test('« Je ne sais pas » compte comme non su ; choix invalide refusé', () => {
@@ -67,14 +67,14 @@ test('échec en évaluation avant tout enseignement : ni reprise le lendemain ni
 });
 
 test('options mélangées par le test : la réponse affichée comme juste compte juste, l’index d’origine ne compte pas d’office', () => {
-  // Répondre toujours l’option juste de la question AFFICHÉE (t.courant) : tous les niveaux réussis, 6 sur 6 chacun.
+  // Répondre toujours l’option juste de la question AFFICHÉE (t.courant) : tous les niveaux réussis, 12 sur 12 chacun.
   const t = creerTestAdaptatif(blocs, undefined, { graine: 'session|pos-niv' });
   let melangees = 0;
   while (!t.fini) { const q = t.courant; if (q.reponse !== 0) melangees++; t.repondre(q.reponse); }
   assert.ok(melangees > 0, 'le mélange déplace au moins une bonne réponse');
-  for (const x of t.resultats) assert.deepEqual([x.niveau, x.justes, x.total, x.issue], [x.niveau, 6, 6, 'reussi']);
+  for (const x of t.resultats) assert.deepEqual([x.niveau, x.justes, x.total, x.issue], [x.niveau, 12, 12, 'reussi']);
   assert.deepEqual(t.resultats.map((x) => x.niveau), ['N4', 'N3', 'N2', 'N1']);
-  // Cliquer toujours la première option affichée : seules comptent les questions où elle est la bonne (pas 6 sur 6 partout).
+  // Cliquer toujours la première option affichée : seules comptent les questions où elle est la bonne (pas 12 sur 12 partout).
   const u = creerTestAdaptatif(blocs, undefined, { graine: 'session|pos-niv' });
   const attendu = [];
   while (!u.fini) { attendu.push(u.courant.reponse === 0); u.repondre(0); }

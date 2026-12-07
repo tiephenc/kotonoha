@@ -48,7 +48,7 @@ const avancerHeure = async (page, ms) => { const maintenant = await page.evaluat
 const aucunEffet = async (page) => {
   const e = await esp(page);
   expect({ play: e.play, audios: e.audios, contextes: e.contextes, oscillateurs: e.oscillateurs, permDemandes: e.permDemandes, notifs: e.notifs.length }).toEqual({ play: 0, audios: 0, contextes: 0, oscillateurs: 0, permDemandes: 0, notifs: 0 });
-  expect(await page.$$eval('.foc-amb', (b) => b.map((x) => x.getAttribute('aria-pressed')))).toEqual(Array(9).fill('false'));
+  { const amb = await page.$$eval('.foc-amb', (b) => b.map((x) => x.getAttribute('aria-pressed'))); expect(amb.length).toBeGreaterThanOrEqual(9); expect(amb).toEqual(Array(amb.length).fill('false')); } // ambiances et disques de musique : aucun ne joue
 };
 const suivreErreurs = (page) => {
   const erreurs = [];

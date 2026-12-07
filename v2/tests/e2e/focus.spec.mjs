@@ -299,7 +299,7 @@ test('aucun son sans action : ni lecture, ni contexte audio, ni demande de notif
   // Aucune ressource audio demandée non plus
   expect(await page.evaluate(() => performance.getEntriesByType('resource').filter((r) => /\.mp3/.test(r.name)).length)).toBe(0);
   for (const sel of ['#foc-carillon', '#foc-notification']) expect(await page.getAttribute(sel, 'aria-checked'), sel).toBe('false');
-  expect(await page.$$eval('.foc-amb', (b) => b.map((x) => x.getAttribute('aria-pressed')))).toEqual(Array(9).fill('false'));
+  { const amb = await page.$$eval('.foc-amb', (b) => b.map((x) => x.getAttribute('aria-pressed'))); expect(amb.length).toBeGreaterThanOrEqual(9); expect(amb).toEqual(Array(amb.length).fill('false')); } // ambiances et disques de musique : aucun ne joue
 });
 
 test('ambiances : chaque son démarre sur un appui, volume réglable, arrêt propre', async ({ page }) => {

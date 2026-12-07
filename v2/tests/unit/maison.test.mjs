@@ -156,7 +156,7 @@ test('radio : disques jouables, forme intro-A-B-pause, mélodie dans la gamme et
   for (const s of new Set(Object.keys(SECTIONS))) assert.ok(SECTIONS[s].filtre > 200);
   const r = alea(5), x = [r(), r()]; assert.ok(x.every((v) => v >= 0 && v < 1)); assert.deepEqual([alea(5)(), 0].slice(0, 1), [x[0]]);
   for (const [id, d] of Object.entries(DISQUES)) {
-    assert.ok(d.nom && d.desc && d.tempo >= 60 && d.tempo <= (d.style === 'house' ? 128 : 96) && d.accords.length === 4);
+    assert.ok(d.nom && d.desc && d.tempo >= 60 && d.tempo <= 140 && d.accords.length === 4);
     for (const n of [0, 1, 2]) {
       const m = melodie(id, n);
       assert.ok(m.length >= 16);

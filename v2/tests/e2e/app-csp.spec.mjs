@@ -24,6 +24,7 @@ test('la politique est posée par une balise meta, sans unsafe-inline ni unsafe-
   expect(dirs['object-src']).toEqual(["'none'"]);
   expect(dirs['base-uri']).toEqual(["'none'"]);
   expect(dirs['connect-src']).toEqual(["'self'", 'https://firestore.googleapis.com', 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com']);
+  expect(dirs['frame-src']).toEqual(['https://www.youtube-nocookie.com']);   // le lecteur des bandes-annonces du cinéma de la maison
   expect(m[1]).not.toMatch(/unsafe-inline|unsafe-eval|\*/);
   expect(dirs['frame-ancestors']).toBeUndefined();   // ignoré dans une balise meta : documenté, non simulé
   const sansCommentaires = INDEX.replace(/<!--[\s\S]*?-->/g, '');
