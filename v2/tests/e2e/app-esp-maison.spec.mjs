@@ -13,13 +13,38 @@ const recharger = async (page, hash) => { await page.goto('/v2/index.html' + has
 const solde = async (zone) => Number((await zone.locator('.mon-bourse .mon-n').textContent()).replace(/\D/g, ''));
 const prefs = (page) => page.evaluate(async () => { const { journal } = await window.kxApp; return Object.fromEntries(Object.entries(journal.view.prefs).filter(([k]) => /^(boutique|maison)\./.test(k)).map(([k, v]) => [k, v.v])); });
 
-test('maison : pièce, coins, objets fournis, avatar qui change et persiste', async ({ page }) => {
+
+/** L'interface du jeu, posée sur l'image : la fenêtre, ses onglets, « Autour de vous ». */
+const fenetre = (page) => page.locator('dialog.mai-fenetre');
+const fermer = async (page) => { if (await fenetre(page).isVisible()) { await page.locator('[data-action="fermer"]').click(); await expect(fenetre(page)).toBeHidden(); } };
+const sac = async (page, onglet = null) => {
+  await fermer(page);
+  await page.locator('[data-jeu="sac"]').click();
+  await expect(fenetre(page)).toBeVisible();
+  if (onglet) await page.locator(`.mai-onglet[data-coin="${onglet}"]`).click();
+};
+/** L'avatar va jusqu'à un meuble (ou un passage) de la pièce et s'en sert, par la liste « Autour de vous ». */
+const utiliser = async (page, id) => {
+  await fermer(page);
+  await expect(page.locator('canvas.mai-toile')).not.toHaveAttribute('data-en-transition', '1', { timeout: 10000 });
+  await page.locator('[data-jeu="autour"]').click();
+  await page.locator(`[data-meuble="${id}"]`).click();
+};
+const lieu = (page) => page.locator('[data-jeu="lieu"]');
+
+test('maison : pièce, interface du jeu, objets fournis, avatar qui change et persiste', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('La maison');
   await expect(page.locator('canvas.mai-toile')).toBeVisible();
-  await expect(page.locator('.mai-coin')).toHaveCount(11); // le télescope attend la clé du toit
-  await expect(page.locator('.mai-coin[aria-current="page"]')).toHaveText('Garde-robe');
+  // ni liste de lieux ni liste de coins autour de l'image : tout passe par l'interface du jeu
+  await expect(page.locator('.mai-pieces, .mai-coins, .mai-piece-lien')).toHaveCount(0);
+  await expect(fenetre(page)).toBeHidden();
+  await expect(lieu(page)).toHaveText('Le salon');
+  await expect(page.locator('[data-jeu="carnet"]')).toBeHidden();
+  await sac(page);
+  await expect(page).toHaveURL(/#\/maison\/salon\/garde-robe$/);
+  await expect(page.locator('.mai-onglet[aria-pressed="true"]')).toHaveText('Tenues');
   // objets fournis : kimono de lin, trois coiffures ; le reste s'achète en voyage, sans être nommé d'avance
   await expect(page.getByRole('radio', { name: 'Kimono de lin' })).toBeChecked();
   await expect(page.locator('.mai-a-trouver').first()).toContainText('à découvrir en voyage');
@@ -28,20 +53,25 @@ test('maison : pièce, coins, objets fournis, avatar qui change et persiste', as
   for (const t of ['Foncée', 'Mate', 'Roux', 'Gris']) { await page.getByRole('radio', { name: t, exact: true }).check(); await expect(page.getByRole('radio', { name: t, exact: true })).toBeChecked(); }
   for (const c of ['Chignon', 'Cheveux longs', 'Chignon']) { await page.getByRole('radio', { name: c }).check(); await expect(page.getByRole('radio', { name: c })).toBeFocused(); }
   // compagnons : le chat vit au salon ; on peut le mettre ailleurs ou nulle part
-  await page.locator('.mai-coin[data-coin="compagnons"]').click();
+  await page.locator('.mai-onglet[data-coin="compagnons"]').click();
   const chat = page.locator('fieldset', { hasText: 'Chat roux de la maison' });
   await expect(chat.getByRole('radio', { name: 'Le salon' })).toBeChecked();
   await chat.getByRole('radio', { name: 'Nulle part' }).check();
-  await recharger(page, '#/maison');
+  // l'ancienne adresse #/maison/<coin> ouvre le salon et la fenêtre du coin
+  await recharger(page, '#/maison/garde-robe');
+  await expect(fenetre(page)).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Chignon' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Mate' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Gris' })).toBeChecked();
   expect(await prefs(page)).toEqual({ 'maison.avatar.coiffure': 'coiffure-chignon', 'maison.avatar.peau': 'mate', 'maison.avatar.cheveux': 'gris', 'maison.compagnon.compagnon-chat': 'aucun' });
-  // les coins s'ouvrent par adresse (l'ancienne adresse #/maison/<coin> ouvre le salon)
-  await page.locator('.mai-coin[data-coin="etagere"]').click();
+  await page.keyboard.press('Escape');
+  await expect(fenetre(page)).toBeHidden();
+  await expect(page).toHaveURL(/#\/maison\/salon$/);
+  // un meuble, depuis « Autour de vous » : l'avatar y va et l'ouvre
+  await utiliser(page, 'etagere');
+  await expect(page.locator('.mai-titre')).toHaveText('Étagère aux souvenirs', { timeout: 8000 });
   await expect(page).toHaveURL(/#\/maison\/salon\/etagere$/);
   await expect(page).toHaveTitle(/^Étagère aux souvenirs · Le salon · La maison/);
-  await expect(page.locator('.mai-titre')).toHaveText('Étagère aux souvenirs');
   await expect(page.locator('.mai-vide')).toContainText('L’étagère est encore vide');
   expect(sansBruit(erreurs)).toEqual([]);
 });
@@ -72,7 +102,7 @@ test('échoppe : acheter à Tokyo avec les pièces gagnées, retrouver l’objet
   await expect(souv.locator('.mai-lecture [lang="ja"]').first()).toBeVisible();
   expect((await prefs(page))['boutique.manekineko']).toBe(30);
   // le coffre compte le trésor
-  await page.locator('.mai-coin[data-coin="coffre"]').click();
+  await sac(page, 'coffre');
   await expect(page.locator('.mai-panneau')).toContainText('1 trésor trouvé');
   if (CAPTURES) { await page.goto('/v2/index.html#/voyage/tokyo'); await page.waitForTimeout(300); await page.screenshot({ path: `${CAPTURES}/echoppe-tokyo.png`, fullPage: true }); }
 });
@@ -90,7 +120,7 @@ test('maison : porter une tenue achetée, lire une fiche, regarder un carnet', a
   await page.getByRole('radio', { name: 'Happi' }).check();
   await expect(page.getByRole('radio', { name: 'Happi' })).toBeChecked();
   // un objet acheté arrive rangé ; on le pose dans le salon, puis on le déplace au clavier
-  await page.locator('.mai-coin[data-coin="amenager"]').click();
+  await page.locator('.mai-onglet[data-coin="amenager"]').click();
   const furin = page.locator('.mai-objet[data-cle="furin"]');
   await furin.getByRole('button', { name: 'Poser ici' }).click();
   await expect(furin.getByRole('button', { name: 'Ranger' })).toBeFocused();
@@ -101,14 +131,14 @@ test('maison : porter une tenue achetée, lire une fiche, regarder un carnet', a
   await expect(furin.getByRole('button', { name: 'Vers le haut : Fūrin' })).toBeDisabled(); // suspendu au plafond
   // le carnet fait entrer ses clins d'œil dans la maison
   await expect(page.locator('.mai-objet[data-cle="parapluie"]')).toContainText('Mon voisin Totoro');
-  await page.locator('.mai-coin[data-coin="bibliotheque"]').click();
+  await recharger(page, '#/maison/bibliotheque/bibliotheque');
   const livre = page.locator('[data-livre="fiche-train"]');
   await livre.locator('summary').click();
   await expect(livre).toContainText('dernier train');
-  await page.locator('.mai-coin[data-coin="cinema"]').click();
+  await recharger(page, '#/maison/cinema/cinema');
   await expect(page.locator('[data-carnet="recos-films"] .mai-reco')).toHaveCount(4);
   await expect(page.locator('[data-carnet="recos-films"]')).toContainText('Ozu Yasujirō');
-  if (CAPTURES) { await page.setViewportSize({ width: 1440, height: 900 }); await page.locator('.mai-coin[data-coin="garde-robe"]').click(); await page.waitForTimeout(200); await page.screenshot({ path: `${CAPTURES}/maison-jour.png`, fullPage: true }); }
+  if (CAPTURES) { await page.setViewportSize({ width: 1440, height: 900 }); await recharger(page, '#/maison/salon/garde-robe'); await page.waitForTimeout(200); await page.screenshot({ path: `${CAPTURES}/maison-jour.png`, fullPage: true }); }
 });
 
 /** Clique un point de la pièce, en pixels du canvas 384 × 216. */
@@ -122,35 +152,36 @@ const cliquer = async (page, x, y) => {
 test('maison : pièces, point & clic, clavier, télescope du toit, récompense d’un trophée', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/chambre');
-  await expect(page.locator('.mai-piece-lien[aria-current="page"]')).toHaveText('La chambre du Fuji');
-  await expect(page.locator('.mai-piece-fermee')).toHaveCount(2);
-  await expect(page.locator('.mai-piece-fermee').first()).toContainText('clé à trouver en voyage');
+  await expect(lieu(page)).toHaveText('La chambre du Fuji');
   // point & clic : l'avatar marche jusqu'au point touché
   const cv = page.locator('canvas.mai-toile');
   const depart = await cv.getAttribute('data-avatar');
   await cliquer(page, 90, 200);
   await expect(cv).not.toHaveAttribute('data-avatar', depart, { timeout: 8000 });
   await expect(cv).toHaveAttribute('data-avatar', '90,200', { timeout: 8000 });
-  // un meuble : l'avatar y va, puis le coin s'ouvre (la platine ouvre la musique)
+  // un meuble : l'avatar y va, puis sa fenêtre s'ouvre (la platine ouvre la musique)
   await cliquer(page, 40, 150);
   await expect(page.locator('.mai-titre')).toHaveText('Musique', { timeout: 8000 });
   await expect(page).toHaveURL(/#\/maison\/chambre\/musique$/);
-  // au clavier : les flèches font marcher, Entrée ouvre le meuble le plus proche
+  // au clavier : Échap ferme la fenêtre, les flèches font marcher
+  await page.keyboard.press('Escape');
+  await expect(fenetre(page)).toBeHidden();
   await cv.focus();
   const avant = await cv.getAttribute('data-avatar');
   await page.keyboard.press('ArrowRight');
   await expect(cv).not.toHaveAttribute('data-avatar', avant, { timeout: 4000 });
-  // changer de pièce garde la page (pas de rechargement de la vue) et met l'adresse à jour
-  await page.locator('.mai-piece-lien[data-piece="salon"]').click();
-  await expect(page).toHaveURL(/#\/maison\/salon\/musique$/);
+  // on change de pièce par l'escalier, sans recharger la vue ; l'adresse suit
+  await utiliser(page, 'escalier-bas');
+  await expect(page).toHaveURL(/#\/maison\/salon$/, { timeout: 10000 });
   await expect(page.locator('.mai-annonce')).toHaveText('Le salon.');
   // le toit s'ouvre avec sa clé ; le télescope montre la lune
   await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'boutique.cle-toit', { v: 60 }); });
   await recharger(page, '#/maison/toit/telescope');
-  await expect(page.locator('.mai-piece-lien[aria-current="page"]')).toHaveText('Le toit');
+  await expect(lieu(page)).toHaveText('Le toit');
   await expect(page.locator('canvas.mai-oculaire')).toBeVisible();
   await page.getByRole('radio', { name: 'La lune' }).check();
   await expect(page.locator('.mai-tel-legende')).toContainText('lapin');
+  await fermer(page);
   await cliquer(page, 346, 130); // le distributeur
   await expect(page.locator('.mai-annonce')).toContainText('distributeur', { timeout: 8000 });
   // une leçon terminée : le trophée « Première leçon » fait entrer le daruma, rangé dans le coffre
@@ -167,28 +198,48 @@ test('maison : on change de pièce dans la scène (escalier, échelle, porte) ; 
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/chambre');
   await cliquer(page, 277, 140); // l'escalier qui descend
-  await expect(page).toHaveURL(/#\/maison\/salon\//, { timeout: 10000 });
+  await expect(page).toHaveURL(/#\/maison\/salon$/, { timeout: 10000 });
   await expect(page.locator('.mai-annonce')).toHaveText('Le salon.');
-  await expect(page.locator('.mai-piece-lien[aria-current="page"]')).toHaveText('Le salon');
+  await expect(lieu(page)).toHaveText('Le salon');
   await expect.poll(() => page.locator('canvas.mai-toile').getAttribute('data-avatar'), { timeout: 8000 }).toBe('104,166');
   await cliquer(page, 360, 90); // la porte du jardin, encore fermée
   await expect(page.locator('.mai-annonce')).toContainText('fermé à clé', { timeout: 8000 });
   await expect(page.locator('.mai-annonce')).toContainText('clé du jardin');
-  await expect(page).toHaveURL(/#\/maison\/salon\//);
+  await expect(page).toHaveURL(/#\/maison\/salon$/);
   await cliquer(page, 50, 60); // l'escalier qui monte
-  await expect(page).toHaveURL(/#\/maison\/chambre\//, { timeout: 10000 });
+  await expect(page).toHaveURL(/#\/maison\/chambre$/, { timeout: 10000 });
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('maison : le toboggan du toit descend au jardin, une porte dérobée du jardin donne sur la rue', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/');
+  await page.evaluate(async () => { const { journal } = await window.kxApp; for (const k of ['cle-toit', 'cle-jardin']) await journal.record('pref', `boutique.${k}`, { v: 60 }); });
+  await recharger(page, '#/maison/toit');
+  const cv = page.locator('canvas.mai-toile');
+  await utiliser(page, 'toboggan');
+  await expect(page).toHaveURL(/#\/maison\/jardin$/, { timeout: 10000 });
+  await expect(cv).toHaveAttribute('data-transition', 'bas');
+  await expect(lieu(page)).toHaveText(/jardin/i);
+  await utiliser(page, 'portillon');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  await expect.poll(() => cv.getAttribute('data-avatar'), { timeout: 8000 }).toBe('30,166'); // ressorti devant la maison
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
 test('maison : déplacer un objet à la main, et le mouvement réduit', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await ouvrir(page, {}, '#/maison/salon/amenager');
+  await expect(fenetre(page)).toBeVisible();
+  await fermer(page);
   // mouvement réduit : l'avatar va directement où l'on clique
   await cliquer(page, 250, 200);
   await expect(page.locator('canvas.mai-toile')).toHaveAttribute('data-avatar', '250,200');
-  // la table basse, fournie, se fait glisser
+  // la table basse, fournie, se fait glisser : la fenêtre se ferme, un bandeau rappelle comment terminer
+  await sac(page, 'amenager');
   await page.getByRole('button', { name: 'Déplacer les objets à la main' }).click();
-  await expect(page.getByRole('button', { name: 'Terminer le déplacement à la main' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(fenetre(page)).toBeHidden();
+  await expect(page.locator('[data-action="main-fin"]')).toBeVisible();
   const cv = page.locator('canvas.mai-toile');
   await cv.evaluate((e) => e.scrollIntoView({ block: 'center' }));
   const b = await cv.boundingBox(), px = (x, y) => [b.x + (x * b.width) / 384, b.y + (y * b.height) / 216];
@@ -196,7 +247,11 @@ test('maison : déplacer un objet à la main, et le mouvement réduit', async ({
   await expect.poll(async () => (await prefs(page))['maison.pose.deco-table'] ?? '').toMatch(/^salon\.\d+\.\d+$/);
   const [, x, y] = (await prefs(page))['maison.pose.deco-table'].split('.').map(Number);
   expect(Math.abs(x - 230)).toBeLessThanOrEqual(3); expect(y).toBeGreaterThanOrEqual(204); // glissée vers la droite, posée au sol
+  await page.locator('[data-jeu="sac"]').click();
   await expect(page.locator('.mai-objet-choisi')).toContainText('Table basse');
+  await fermer(page);
+  await page.locator('[data-action="main-fin"]').click();
+  await expect(page.locator('[data-action="main-fin"]')).toBeHidden();
   await recharger(page, '#/maison/salon/amenager');
   await expect(page.locator('.mai-objet[data-cle="deco-table"]')).toBeVisible();
   await page.getByRole('button', { name: 'Ranger' }).first().click();
@@ -210,7 +265,7 @@ test('maison et échoppe : axe de jour et de nuit, 320 px sans défilement horiz
   await terminer(page, 4);
   for (const theme of ['jour', 'nuit']) {
     await page.evaluate(async (t) => { const { journal } = await window.kxApp; await journal.record('pref', 'affichage.theme', { v: t }); }, theme);
-    for (const h of ['#/maison', '#/maison/coffre', '#/maison/chambre/amenager', '#/maison/salon/compagnons', '#/voyage/tokyo']) {
+    for (const h of ['#/maison', '#/maison/coffre', '#/maison/chambre/amenager', '#/maison/salon/compagnons', '#/maison/rue/options', '#/maison/salon/autour', '#/voyage/tokyo']) {
       await page.goto('about:blank');
       await ouvrir(page, {}, h);
       if (theme === 'nuit') await expect(page.locator('html')).toHaveAttribute('data-theme', 'nuit');
@@ -222,39 +277,47 @@ test('maison et échoppe : axe de jour et de nuit, 320 px sans défilement horiz
   await page.setViewportSize({ width: 320, height: 800 });
   for (const h of ['#/maison', '#/maison/salon/amenager', '#/voyage/tokyo']) {
     await ouvrir(page, {}, h);
+    await page.waitForTimeout(200);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), h).toBeLessThanOrEqual(320);
   }
   if (CAPTURES) await page.screenshot({ path: `${CAPTURES}/echoppe-320.png`, fullPage: true });
 });
 
-test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit, la navette de l’aéroport, le plein écran', async ({ page }) => {
+test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit, la gare et la navette de l’aéroport, le plein écran', async ({ page }) => {
+  test.setTimeout(90_000);
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/salon');
   const cv = page.locator('canvas.mai-toile');
   await cliquer(page, 322, 90); // la porte d'entrée
-  await expect(page).toHaveURL(/#\/maison\/rue\//, { timeout: 10000 });
-  await expect(page.locator('.mai-lieux[data-groupe="quartier"] .mai-piece-lien[aria-current="page"]')).toHaveText('La rue du quartier');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  await expect(lieu(page)).toHaveText('La rue du quartier');
   await expect.poll(() => cv.getAttribute('data-avatar'), { timeout: 8000 }).toBe('30,166'); // arrivé devant la maison
   await expect(cv).not.toHaveAttribute('data-en-transition', '1', { timeout: 8000 });
   await cliquer(page, 106, 120); // la porte du cinéma
-  await expect(page).toHaveURL(/#\/maison\/cinema\//, { timeout: 10000 });
-  await page.locator('.mai-coin[data-coin="cinema"]').click();
-  await expect(page.locator('.mai-titre')).toHaveText('Cinéma');
+  await expect(page).toHaveURL(/#\/maison\/cinema$/, { timeout: 10000 });
+  await utiliser(page, 'dvd');
+  await expect(page.locator('.mai-titre')).toHaveText('Cinéma', { timeout: 8000 });
   await expect(page.locator('.mai-vide')).toContainText('premier carnet de films');
-  // la boîte de nuit, depuis la liste : on y va en taxi
-  await page.locator('.mai-piece-lien[data-piece="club"]').click();
-  await expect(page).toHaveURL(/#\/maison\/club\//);
+  // retour dans la rue, puis le taxi pour la boîte de nuit
+  await utiliser(page, 'porte-rue');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  await utiliser(page, 'taxi');
+  await expect(page).toHaveURL(/#\/maison\/club$/, { timeout: 10000 });
   await expect(cv).toHaveAttribute('data-transition', 'taxi');
-  // les départs : rien d'atteint sans progression ; la navette mène à l'aéroport en train
-  await page.locator('.mai-coin[data-coin="departs"]').click();
-  await expect(page).toHaveURL(/#\/maison\/gare\/departs$/);
+  await utiliser(page, 'taxi-retour');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  // la gare : le tableau des départs ; rien d'atteint sans progression ; la navette mène à l'aéroport en train
+  await utiliser(page, 'escalier-gare');
+  await expect(page).toHaveURL(/#\/maison\/gare$/, { timeout: 10000 });
+  await utiliser(page, 'panneau');
+  await expect(page).toHaveURL(/#\/maison\/gare\/departs$/, { timeout: 8000 });
   await expect(page.getByRole('button', { name: 'Kamakura' })).toBeDisabled();
   await page.getByRole('button', { name: 'Navette de l’aéroport' }).click();
-  await expect(page).toHaveURL(/#\/maison\/aeroport\//, { timeout: 10000 });
-  await expect(page.locator('.mai-lieux[data-groupe="escale"]')).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/maison\/aeroport$/, { timeout: 10000 });
   // on ne pose pas d'objets hors de la maison
-  await page.locator('.mai-coin[data-coin="amenager"]').click();
+  await sac(page, 'amenager');
   await expect(page.locator('.mai-vide')).toContainText('hors de la maison');
+  await fermer(page);
   // plein écran, et retour
   const plein = page.locator('[data-action="plein-ecran"]');
   await plein.click();
@@ -267,26 +330,33 @@ test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit,
 });
 
 test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons de la nature', async ({ page }) => {
+  test.setTimeout(90_000);
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/rue');
   const cv = page.locator('canvas.mai-toile'), sons = page.locator('[data-action="sons-nature"]');
-  await expect(sons).toBeHidden();
-  await page.locator('.mai-piece-lien[data-piece="foret"]').click();
-  await expect(page).toHaveURL(/#\/maison\/foret\//);
+  await utiliser(page, 'arret-bus');
+  await expect(page).toHaveURL(/#\/maison\/foret$/, { timeout: 10000 });
   await expect(cv).toHaveAttribute('data-transition', 'bus');
-  await expect(page.locator('.mai-lieux[data-groupe="excursion"] .mai-piece-lien[aria-current="page"]')).toHaveText('Le temple de la forêt');
+  await expect(lieu(page)).toHaveText('Le temple de la forêt');
+  await page.locator('[data-jeu="options"]').click();
   await expect(sons).toBeVisible();
   await sons.click();
   await expect(sons).toHaveAttribute('aria-pressed', 'false');
   await sons.click();
   await expect(sons).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('.mai-piece-lien[data-piece="onsen"]').click();
-  await expect(page).toHaveURL(/#\/maison\/onsen\//);
-  await page.locator('.mai-piece-lien[data-piece="port"]').click();
-  await expect(page).toHaveURL(/#\/maison\/port\//);
+  await utiliser(page, 'sentier-onsen');
+  await expect(page).toHaveURL(/#\/maison\/onsen$/, { timeout: 10000 });
+  await utiliser(page, 'sentier-temple');
+  await expect(page).toHaveURL(/#\/maison\/foret$/, { timeout: 10000 });
+  await utiliser(page, 'bus-retour');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  await utiliser(page, 'velo');
+  await expect(page).toHaveURL(/#\/maison\/port$/, { timeout: 10000 });
   await expect(cv).toHaveAttribute('data-transition', 'velo');
-  await page.locator('.mai-piece-lien[data-piece="salon"]').click();
-  await expect(page).toHaveURL(/#\/maison\/salon\//);
+  await utiliser(page, 'velo-retour');
+  await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
+  await fermer(page);
+  await page.locator('[data-jeu="options"]').click();
   await expect(sons).toBeHidden();
   expect(sansBruit(erreurs)).toEqual([]);
 });
@@ -294,11 +364,12 @@ test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons d
 test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregistre', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/rue');
-  await expect(page.locator('.mai-coin[data-coin="carnet"]')).toHaveCount(0);
+  const carnet = page.locator('[data-jeu="carnet"]');
+  await expect(carnet).toBeHidden();
   await cliquer(page, 64, 152);
-  await expect(page.locator('.mai-coin[data-coin="carnet"]')).toHaveCount(1, { timeout: 10000 });
+  await expect(carnet).toBeVisible({ timeout: 10000 });
   await expect.poll(async () => (await prefs(page))['maison.archive.i']).toBe(1);
-  await page.locator('.mai-coin[data-coin="carnet"]').click();
+  await carnet.click();
   await expect(page.locator('.mai-panneau details[data-cle="note-0"]')).toHaveCount(1);
   await expect(page.locator('[data-action="conclure"]')).toHaveCount(0);
   expect(sansBruit(erreurs)).toEqual([]);

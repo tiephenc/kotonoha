@@ -119,8 +119,8 @@ test('les pièces fermées ne sont pas des pièces inconnues', () => {
 
 test('passages : chaque escalier, échelle ou porte mène à un passage qui revient, et l’on peut aller partout depuis le salon', () => {
   for (const id of Object.keys(GEOMETRIE)) for (const m of passages(id)) {
-    const { vers, entree, sortie, sens, choix, retour: escale } = m.passage;
-    if (choix || escale) {
+    const { vers, entree, sortie, sens, choix, retour: escale, aller } = m.passage;
+    if (choix || escale || aller) {
       // départs au choix (train, avion) et retour d'escale : la vue les complète ; l'entrée visée existe bien
       assert.ok(GEOMETRIE[vers]?.meubles.some((x) => x.id === entree), `${id}.${m.id} : entrée ${entree}`);
       continue;
