@@ -16,7 +16,7 @@ import { DISQUES, DISQUE_PAR_DEFAUT, SECTIONS, section, tour, melodie, batterie,
 import { DESTINATIONS, LIEUX_ESCALE } from '../../src/ui/app/espaces/maison/voyages.js';
 import { PEINTRES } from '../../src/ui/app/espaces/maison/lieux.js';
 import { LIEU } from '../../src/ui/app/espaces/voyage/voyage-journal.js';
-import { SUJETS, CACHETTES, contenu, lireArchive, fouiller, nuitEnAttente, conclure, parole } from '../../src/ui/app/espaces/maison/archives.js';
+import { SUJETS, contenu, lireArchive, chercher, rendezVous, conclure, conclusion, jourDe, parole } from '../../src/ui/app/espaces/maison/archives.js';
 import { REPLIQUES } from '../../src/ui/app/espaces/maison/pnj.js';
 
 const SUJET = /^[a-z][a-z0-9._-]{0,63}$/, VALEUR = /^[a-z0-9][a-z0-9._-]{0,31}$/;
@@ -180,33 +180,107 @@ test('voyages : chaque destination est une étape du voyage, avec son paysage d�
   for (const p of PIECES) for (const f of ['ciel', 'fond', 'sol', 'eclairage', 'reflets']) assert.equal(typeof PEINTRES[p.id]?.[f], 'function', `${p.id}.${f}`);
 });
 
-test('carnet : cachettes du décor, préférences valides, logique des nuits et des fins', () => {
-  const ids = Object.keys(GEOMETRIE).flatMap((p) => GEOMETRIE[p].meubles.filter((m) => m.action === 'indice').map((m) => m.id));
-  assert.deepEqual([...ids].sort(), Object.keys(CACHETTES).sort());
-  for (const p of Object.keys(GEOMETRIE)) for (const m of GEOMETRIE[p].meubles.filter((x) => x.action === 'indice')) assert.equal(meubleEn(p, m.x + 1, m.y + 1)?.id, m.id, `${p}.${m.id} : cliquable`);
+const journalDe = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
+/** L'état du carnet (version 2) avec les notes `notes` et les rendez-vous `ev` (choix 1 à 3, par index). */
+const etatDe = (notes = [], ev = {}, autres = {}) => {
+  let bas = 0, haut = 0; for (const n of notes) { if (n < 30) bas |= 1 << n; else haut |= 1 << (n - 30); }
+  const c = Object.entries(ev).reduce((t, [i, k]) => t + k * 4 ** Number(i), 0);
+  return lireArchive(journalDe({ 'maison.archive.v': 2, 'maison.archive.i': bas, 'maison.archive.j': haut, 'maison.archive.c': c, ...autres }));
+};
+
+test('carnet : chaque papier a sa place dans le décor, ses préférences sont valides', () => {
   for (const s of Object.values(SUJETS)) assert.match(s, SUJET);
   const C = contenu();
-  assert.equal(C.indices.length, 17); assert.equal(C.fins.length, 8); assert.equal(C.evenements.length, 3);
-  const journal = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
-  const vierge = lireArchive(journal({}));
-  assert.equal(vierge.actif, false); assert.equal(vierge.nb, 0); assert.equal(nuitEnAttente(vierge), -1);
-  const r = fouiller(vierge, 'pied-distributeur', { nuit: false, lanterne: true });
-  assert.equal(r.nouveau, true); assert.equal(r.n, 0);
-  // tout le décor trouvé, les trois nuits choisies dans le bon sens : la vraie fin
-  const tout = (1 << 17) - 1, bons = 1 + 1 * 4 + 1 * 16;
-  const A = lireArchive(journal({ 'maison.archive.i': tout, 'maison.archive.c': bons }));
-  assert.equal(A.nb, 15); assert.equal(nuitEnAttente(A), -1);
-  assert.equal(conclure(A, C.solution).fin, 7);
-  // il manque une preuve gagnée dans la nuit : pas de vraie fin
-  assert.equal(conclure(lireArchive(journal({ 'maison.archive.i': tout & ~(1 << 14) })), C.solution).fin, 6);
-  assert.equal(conclure(A, { ...C.solution, qui: 'malediction' }).fin, 0);
-  // une lettre brûlée se rattrape au pied de la jetée
-  assert.equal(conclure(lireArchive(journal({ 'maison.archive.i': tout & ~(1 << 13), 'maison.archive.c': bons })), C.solution).fin, 7);
+  assert.equal(C.chapitres.length, 5); assert.equal(C.evenements.length, 9); assert.equal(C.fins.length, 10);
+  // chaque papier du décor est sur un meuble qui existe, dans sa pièce, et cliquable
+  C.indices.forEach((d, n) => {
+    assert.ok(d.titre && d.court && d.long, `indice ${n}`);
+    if (d.ev) return;
+    const m = GEOMETRIE[d.lieu]?.meubles.find((x) => x.id === d.m);
+    assert.ok(m, `indice ${n} : ${d.lieu}.${d.m}`);
+    assert.equal(meubleEn(d.lieu, m.x + 1, m.y + 1)?.id, m.id, `${d.lieu}.${m.id} : cliquable`);
+    if (d.quand || d.meteo || d.lanterne) assert.ok(d.pasEncore, `indice ${n} : un mot quand ce n’est pas l’heure`);
+    for (const a of d.apres ?? []) assert.ok(C.indices[a].ch <= d.ch, `indice ${n} : dépend d’un chapitre ouvert`);
+  });
+  // chaque cachette du décor sert l'histoire
+  const cachettes = Object.keys(GEOMETRIE).flatMap((p) => GEOMETRIE[p].meubles.filter((m) => m.action === 'indice').map((m) => `${p}.${m.id}`));
+  for (const c of cachettes) assert.ok(C.indices.some((d) => `${d.lieu}.${d.m}` === c), c);
+  // chaque papier de rendez-vous est donné par un seul choix
+  const dons = C.evenements.flatMap((e) => e.choix.map((k) => k.indice).filter((x) => x !== undefined));
+  assert.deepEqual([...dons].sort((a, b) => a - b), C.indices.map((d, n) => (d.ev ? n : null)).filter((n) => n !== null));
+  for (const e of C.evenements) { assert.ok(e.rappel && e.titre && e.texte, e.titre); assert.ok(e.choix.length >= 2 && e.choix.length <= 3, e.titre); }
   // les habitants : une réplique ordinaire pour chacun, rien de plus tant qu'on ne cherche pas
+  const vierge = lireArchive(journalDe({}));
   const pnj = Object.values(GEOMETRIE).flatMap((p) => p.meubles.filter((m) => m.action === 'pnj').map((m) => m.id));
   assert.deepEqual([...pnj].sort(), Object.keys(REPLIQUES).sort());
   for (const id of pnj) { assert.ok(REPLIQUES[id].length >= 3, id); assert.equal(parole(vierge, id, true), null); assert.ok(C.pnj[id].etapes.length && C.pnj[id].apres, id); }
-  for (const v of [tout, bons, 255]) assert.ok(Number.isSafeInteger(v));
+});
+
+test('carnet : on trouve à son heure, les chapitres s’ouvrent, rien ne se montre d’avance', () => {
+  const vierge = lireArchive(journalDe({}));
+  assert.equal(vierge.actif, false); assert.equal(vierge.nb, 0); assert.equal(vierge.ch, 0); assert.deepEqual(rendezVous(vierge), []);
+  const jour = { piece: 'rue', moment: 'jour', meteo: 'beau', lanterne: false, escale: null };
+  assert.equal(chercher(vierge, 'pied-distributeur', jour).n, 0);
+  // la latte du salon : pas de jour ; la nuit, oui
+  assert.ok(chercher(vierge, 'latte', { ...jour, piece: 'salon' }).attente);
+  assert.equal(chercher(vierge, 'latte', { ...jour, piece: 'salon', moment: 'nuit' }).n, 2);
+  // le chapitre 2 est fermé : sa cachette ne dit rien encore
+  assert.equal(chercher(vierge, 'siege-f13', { ...jour, piece: 'cinema' }), null);
+  // les carnets de l'ancienne histoire sont ignorés
+  assert.equal(lireArchive(journalDe({ 'maison.archive.i': 255 })).nb, 0);
+  // cinq notes du premier chapitre ouvrent le deuxième
+  const A = etatDe([0, 1, 2, 3, 4]);
+  assert.equal(A.ch, 1); assert.equal(chercher(A, 'siege-f13', { ...jour, piece: 'cinema' }).n, 9);
+  // les rendez-vous s'ouvrent quand l'histoire y mène, et une fois vécus ne reviennent pas
+  assert.deepEqual(rendezVous(A), [0, 1]);
+  assert.deepEqual(rendezVous(etatDe([0, 1, 2, 3, 4], { 0: 1, 1: 2 })), []);
+  // l'escale : seulement à Hakodate
+  const B = etatDe([...Array(34).keys()]);
+  assert.equal(B.ch, 3);
+  assert.equal(chercher(B, 'paysage', { ...jour, piece: 'escale', escale: 'kyoto' }), null);
+  assert.equal(chercher(B, 'paysage', { ...jour, piece: 'escale', escale: 'hakodate' }).n, 45);
+  // le jizō ne parle que sous la pluie ou dans la brume
+  const pluie = { ...jour, piece: 'foret', meteo: 'pluie' };
+  assert.ok(chercher(etatDe([...Array(21).keys()]), 'jizo', { ...pluie, meteo: 'beau' }).attente);
+  assert.equal(chercher(etatDe([...Array(21).keys()]), 'jizo', pluie).n, 28);
+});
+
+test('carnet : de la première note à la vraie fin, en jouant (aucun chemin bloqué)', () => {
+  const C = contenu();
+  const notes = new Set(), ev = {};
+  const MOMENTS = ['matin', 'jour', 'soir', 'nuit'], METEOS = ['beau', 'pluie'];
+  for (let tour = 0; tour < 40; tour++) {
+    const A = etatDe([...notes], ev);
+    // tout ce qu'on peut chercher, à toute heure et par tout temps
+    C.indices.forEach((d, n) => {
+      if (d.ev) return;
+      for (const moment of MOMENTS) for (const meteo of METEOS) {
+        const r = chercher(A, d.m, { piece: d.lieu, moment, meteo, lanterne: true, escale: d.escale ?? null });
+        if (r?.nouveau) notes.add(r.n);
+      }
+    });
+    // les rendez-vous ouverts : le premier choix qui donne un papier
+    for (const i of rendezVous(A)) { const k = C.evenements[i].choix.findIndex((c) => c.indice !== undefined); ev[i] = k + 1; notes.add(C.evenements[i].choix[k].indice); }
+  }
+  const A = etatDe([...notes], ev);
+  assert.equal(A.ch, 4); assert.equal(A.nb, C.indices.filter((d) => !d.ev).length + C.evenements.length, 'chaque rendez-vous donne un seul de ses papiers');
+  const r = { jetee: 'pere', feu: 'pere', hana: 'mori', kono: 'pere', carnet: 'mori' };
+  assert.equal(conclure(A, r).fin, 8);
+  // les fausses pistes
+  assert.equal(conclure(A, { ...r, jetee: 'mer' }).fin, 0);
+  assert.equal(conclure(A, { ...r, feu: 'haneda' }).fin, 1);
+  assert.equal(conclure(A, { ...r, kono: 'voisin' }).fin, 2);
+  assert.equal(conclure(A, { ...r, hana: 'noyee' }).fin, 3);
+  assert.equal(conclure(A, { ...r, carnet: 'ishida' }).fin, 4);
+  // sans le soir des lanternes, la preuve manque
+  const sansJetee = etatDe([...notes].filter((n) => n !== 48), { ...ev, 8: 3 });
+  assert.equal(conclure(sansJetee, r).fin, 7);
+  // refermer le carnet : le soir ou la nuit, une fois par jour, à partir du troisième chapitre
+  const t = Date.UTC(2026, 11, 7, 20);
+  assert.equal(conclusion(etatDe([0]), 'nuit', t).visible, false);
+  assert.equal(conclusion(A, 'jour', t).ok, false); assert.equal(conclusion(A, 'nuit', t).ok, true);
+  const deja = etatDe([...notes], ev, { 'maison.archive.d': jourDe(t) });
+  assert.equal(conclusion(deja, 'nuit', t).ok, false); assert.ok(conclusion(deja, 'nuit', t).raison);
 });
 
 test('le nom d’un compagnon est nettoyé : sans chevron ni contrôle, espaces resserrés, 20 caractères au plus', async () => {
@@ -218,14 +292,12 @@ test('le nom d’un compagnon est nettoyé : sans chevron ni contrôle, espaces 
   assert.equal(nettoyerNom(null), '');
 });
 
-test('les nuits du carnet ont leur lieu et leur moment', async () => {
-  const { nuitIciMaintenant, LIEUX_NUITS, MANQUEE } = await import('../../src/ui/app/espaces/maison/nuits.js');
+test('les rendez-vous du carnet ont leur lieu et leur moment', async () => {
+  const { nuitIciMaintenant, LIEUX_NUITS } = await import('../../src/ui/app/espaces/maison/nuits.js');
   assert.equal(LIEUX_NUITS.length, contenu().evenements.length);
-  assert.ok(nuitIciMaintenant(0, 'rue', 'nuit')); assert.ok(!nuitIciMaintenant(0, 'rue', 'jour')); assert.ok(!nuitIciMaintenant(0, 'salon', 'nuit'));
-  assert.ok(nuitIciMaintenant(1, 'salon', 'matin')); assert.ok(!nuitIciMaintenant(1, 'salon', 'nuit'));
+  assert.ok(nuitIciMaintenant(0, 'salon', 'matin')); assert.ok(!nuitIciMaintenant(0, 'salon', 'nuit'));
+  assert.ok(nuitIciMaintenant(1, 'rue', 'nuit')); assert.ok(!nuitIciMaintenant(1, 'rue', 'jour')); assert.ok(!nuitIciMaintenant(1, 'salon', 'nuit'));
   assert.ok(nuitIciMaintenant(2, 'jardin', 'soir')); assert.ok(!nuitIciMaintenant(2, 'club', 'nuit'));
-  // une nuit manquée n'est plus en attente, et la peur n'en tient pas compte
-  const journal = (prefs) => ({ view: { prefs: Object.fromEntries(Object.entries(prefs).map(([k, v]) => [k, { v }])) } });
-  const A = lireArchive(journal({ 'maison.archive.i': 7, 'maison.archive.c': MANQUEE }));
-  assert.equal(A.choix[0], MANQUEE); assert.equal(nuitEnAttente(A), -1); assert.equal(A.peur, 0);
+  assert.ok(nuitIciMaintenant(5, 'foret', 'soir')); assert.ok(!nuitIciMaintenant(5, 'foret', 'nuit'));
+  for (const l of LIEUX_NUITS) for (const p of l.pieces ?? []) assert.ok(GEOMETRIE[p], p);
 });

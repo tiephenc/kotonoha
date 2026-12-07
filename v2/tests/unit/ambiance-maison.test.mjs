@@ -30,3 +30,16 @@ test('les cigales du soir restent hors des ambiances générales', () => {
     if (nuit) assert.ok(!programme(p.id, nuit, saison).ev.some(([n]) => n === 'semi'), `${p.id} : cigale la nuit`);
   }
 });
+
+test('ambiances : la mer ne s’entend qu’au cap (aucun gonflement lent et profond ailleurs, le vent souffle en rafales)', () => {
+
+  for (const lieu of ['salon', 'chambre', 'jardin', 'toit', 'rue', 'cinema', 'bibliotheque', 'musee', 'gare', 'aeroport', 'club', 'escale', 'foret', 'onsen']) {
+    for (const nuit of [false, true]) for (const saison of ['printemps', 'ete', 'automne', 'hiver']) {
+      for (const n of programme(lieu, nuit, saison).nappes) {
+        const ressac = !n.vent && (n.lfo ?? 0.07) < 0.15 && (n.prof ?? 0.5) >= 0.5;
+        assert.ok(!ressac, `${lieu} (${nuit ? 'nuit' : 'jour'}, ${saison}) : une nappe qui sonne comme la mer`);
+      }
+    }
+  }
+  assert.ok(programme('port', false, 'ete').nappes.some((n) => (n.lfo ?? 0.07) < 0.15 && (n.prof ?? 0.5) >= 0.5));
+});
