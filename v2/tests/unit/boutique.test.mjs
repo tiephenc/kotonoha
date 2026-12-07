@@ -1,7 +1,7 @@
 // Boutique et maison : monnaie dérivée de l'XP, achats, et intégrité du catalogue et des images en pixel art (sans navigateur).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monGagnes, porteMonnaie, achatsDe, verifierAchat, possede, choixValide, sujetAchat, AUCUN, XP_PAR_MON } from '../../src/core/boutique.js';
+import { monGagnes, porteMonnaie, achatsDe, verifierAchat, possede, choixValide, sujetAchat, AUCUN, XP_PAR_MON, SUJET_REMISE, remiseDe } from '../../src/core/boutique.js';
 import { OBJETS, ECHOPPES, GRATUITS, TYPES, NOREN, SURFACES, surfaceDe } from '../../src/ui/app/espaces/maison/catalogue.js';
 import { imageObjet } from '../../src/ui/app/espaces/maison/etat.js';
 import { PALETTE, taille, superposer, teinter } from '../../src/ui/app/espaces/maison/pixel.js';
@@ -104,4 +104,14 @@ test('les images en pixel art sont rectangulaires et n’emploient que la palett
   for (const [k, im] of Object.entries(COMPAGNONS)) verifier(k, im, 16, 10);
   for (const t of Object.keys(TENUES)) for (const c of Object.keys(COIFFURES)) verifier(`${t}/${c}`, imageAvatar({ tenue: t, coiffure: c, coiffe: 'kitsune', accessoire: 'echarpe', peau: 'd', cheveux: 'r' }), 16, 24);
   assert.deepEqual(superposer(['ab', '..'], ['.c', 'd.']), ['ac', 'd.']);
+});
+
+test('remise à zéro de la maison : les pièces gagnées avant sont mises de côté, jamais un solde négatif', () => {
+  assert.equal(remiseDe({}), 0);
+  assert.equal(remiseDe({ [SUJET_REMISE]: pref(-3) }), 0);
+  assert.equal(remiseDe({ [SUJET_REMISE]: pref('abc') }), 0);
+  const p = { [SUJET_REMISE]: pref(120), [sujetAchat('furin')]: pref(0) };
+  assert.deepEqual(porteMonnaie(1200, p), { gagnes: 0, depenses: 0, solde: 0, achats: new Map() });
+  assert.equal(porteMonnaie(1500, p).solde, 30); // on regagne en étudiant
+  assert.equal(porteMonnaie(500, p).solde, 0); // XP plus basse (sauvegarde restaurée) : zéro, pas de dette
 });

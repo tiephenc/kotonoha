@@ -141,13 +141,20 @@ test('maison : porter une tenue achetée, lire une fiche, regarder un carnet', a
   const livre = page.locator('[data-livre="fiche-train"]');
   await livre.locator('summary').click();
   await expect(livre).toContainText('dernier train');
-  // le livre en 3D : Échap ferme la vue en 3D, pas la fenêtre
+  // le livre : Échap ferme le livre, pas la fenêtre
   await page.locator('[data-action="b3-fiche-train"]').click();
   const voile = page.locator('.b3-voile');
-  await expect(voile.locator('.b3-objet')).toBeFocused();
-  await page.keyboard.press('ArrowLeft');
-  await voile.locator('[data-action="b3-ouvrir"]').click();
-  await expect(voile.locator('.b3-objet')).toHaveClass(/ouvert/);
+  // le livre se lit dedans : la couverture s'ouvre, les pages se tournent (bouton, flèches)
+  await expect(voile.locator('.lv-livre')).toBeFocused();
+  await expect(voile.locator('.lv-folio')).toHaveText('Couverture');
+  await page.keyboard.press('ArrowRight');
+  await expect(voile.locator('.lv-folio')).toHaveText('Page de titre');
+  await voile.locator('[data-action="lv-suiv"]').click();
+  await expect(voile.locator('.lv-folio')).toContainText('Page');
+  await expect(voile.locator('.lv-cote .lv-p').first()).toBeVisible();
+  await voile.locator('[data-action="lv-prec"]').click();
+  await expect(voile.locator('.lv-folio')).toHaveText('Page de titre');
+  await voile.locator('.lv-livre').focus();
   await page.keyboard.press('Escape');
   await expect(voile).toHaveCount(0);
   await expect(page.locator('dialog.mai-fenetre')).toBeVisible();
@@ -442,4 +449,34 @@ test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêc
   await page.keyboard.press('Space');
   await expect(f.locator('#mj-kg-etat')).toContainText('poi restantes');
   expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('maison : recommencer la maison remet la bourse à zéro et efface achats, objets et archives, sans toucher à l’apprentissage', async ({ page }) => {
+  await ouvrir(page, {}, '#/voyage/tokyo');
+  await terminer(page, 4);
+  await recharger(page, '#/voyage/tokyo');
+  const ech = page.locator('[data-echoppe="tokyo"]');
+  await ech.locator('[data-objet="manekineko"]').getByRole('button', { name: 'Acheter' }).click();
+  await expect(ech.locator('[data-objet="manekineko"] .ech-possede')).toBeVisible();
+  await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'maison.archive.i', { v: 1 }); localStorage.setItem('kotonoha.maison.quiz', '{"record":7}'); });
+  await recharger(page, '#/maison');
+  await page.locator('[data-jeu="options"]').click();
+  await page.locator('[data-action="raz-demander"]').click();
+  await expect(page.locator('[data-action="raz-annuler"]')).toBeFocused();
+  await page.locator('[data-action="raz-annuler"]').click();
+  await expect(page.locator('[data-action="raz-demander"]')).toBeFocused();
+  await page.locator('[data-action="raz-demander"]').click();
+  await page.locator('[data-action="raz-confirmer"]').click();
+  await expect(page.locator('[data-action="raz-demander"]')).toBeFocused();
+  const p = await prefs(page);
+  expect(p['boutique.manekineko']).toBe(0);
+  expect(p['maison.archive.i']).toBeNull();
+  expect(p['maison.remise']).toBeGreaterThan(0);
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha.maison.quiz'))).toBeNull();
+  // l'apprentissage reste : les leçons sont toujours terminées
+  expect(await page.evaluate(async () => { const { journal } = await window.kxApp; return journal.view.prefs['etude.l1']?.v; })).toBe(true);
+  await fermer(page);
+  await recharger(page, '#/voyage/tokyo');
+  expect(await solde(ech)).toBe(0);
+  await expect(ech.locator('[data-objet="manekineko"]').getByRole('button', { name: /Acheter|Il manque/ })).toBeVisible();
 });
