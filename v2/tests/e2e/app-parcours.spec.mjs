@@ -27,7 +27,7 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   await expect(page.getByText('Niveau estimé N4').first()).toBeVisible();
   await expect(page.locator('ruby').first()).toBeAttached();
   // sections dans l'ordre V1 : introduction, grammaire, exercices, vocabulaire, kanji, lecture, écoute
-  await expect(page.locator('.section > h2')).toHaveText(['Introduction', 'Grammaire', 'Exercices', 'Vocabulaire', 'Kanji', 'Lecture', 'Écoute', 'Test de fin d’unité', 'Prolonger la leçon']);
+  await expect(page.locator('.section > h2')).toHaveText(['Introduction', 'Grammaire', 'Exercices', 'Vocabulaire', 'Kanji', 'Lecture', 'Écoute', 'Révision espacée', 'Test de fin d’unité', 'Prolonger la leçon']);
   await expect(page.getByRole('progressbar', { name: 'Sections étudiées' })).toHaveAttribute('aria-valuetext', 'Sections étudiées 0 sur 6');
   // une section étudiée : une opération pref, confirmée par une notification
   await page.getByRole('checkbox', { name: 'Section étudiée' }).first().check();
@@ -46,7 +46,7 @@ test('accueil, parcours, leçon 1, section étudiée, retour : l’état survit 
   // toute la leçon marquée : terminée
   await page.goto('/v2/index.html#/lecon/1');
   await page.getByRole('button', { name: 'Marquer toute la leçon comme étudiée' }).click();
-  await expect(page.locator('.etat-lecon')).toHaveText('Leçon terminée (marquée comme étudiée dans son ensemble).');
+  await expect(page.locator('.etat-lecon')).toHaveText('Leçon terminée (marquée comme étudiée dans son ensemble). Révision espacée : à consolider.');
   await page.goto('/v2/index.html#/parcours');
   await expect(page.locator('.lecon-ligne[data-etat="terminee"]')).toHaveCount(1);
   expect(erreurs).toEqual([]);
