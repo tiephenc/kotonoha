@@ -329,11 +329,11 @@ test('quartier : la porte d’entrée, le cinéma, le taxi de la boîte de nuit,
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
-test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons de la nature', async ({ page }) => {
+test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons d’ambiance', async ({ page }) => {
   test.setTimeout(90_000);
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/rue');
-  const cv = page.locator('canvas.mai-toile'), sons = page.locator('[data-action="sons-nature"]');
+  const cv = page.locator('canvas.mai-toile'), sons = page.locator('[data-action="sons-ambiance"]');
   await utiliser(page, 'arret-bus');
   await expect(page).toHaveURL(/#\/maison\/foret$/, { timeout: 10000 });
   await expect(cv).toHaveAttribute('data-transition', 'bus');
@@ -357,7 +357,8 @@ test('excursions : le bus du temple et de l’onsen, le vélo du cap, les sons d
   await expect(page).toHaveURL(/#\/maison\/rue$/, { timeout: 10000 });
   await fermer(page);
   await page.locator('[data-jeu="options"]').click();
-  await expect(sons).toBeHidden();
+  await expect(sons).toBeVisible();
+  await expect(page.locator('[data-action="volume-ambiance"]')).toBeVisible();
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
