@@ -95,8 +95,10 @@ test('tableau du jour, quatre notes et échéance contre le moteur, raccourcis, 
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1', { timeout: 60_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Fiches' })).toBeVisible();
   await expect(page).toHaveTitle('Fiches · KOTONOHA');
-  // Rubrique « Fiches » de l'onglet Pratiquer ; « Paquets Anki » accessible d'ici.
+  // Rubrique « Fiches » de l'onglet Apprendre, juste après le parcours ; « Paquets Anki » accessible d'ici.
   await expect(page.locator('#sous-nav a[aria-current="page"]')).toHaveText('Fiches');
+  await expect(page.locator('#nav-principale a[aria-current="page"]')).toContainText('Apprendre');
+  await expect(page.locator('#sous-nav li > a').nth(1)).toHaveText('Fiches');
   await expect(page.getByRole('link', { name: 'Importer vos fiches Anki' })).toHaveAttribute('href', '#/anki');
   for (const p of ['fiches', 'fiches.vocabulaire', 'fiches.kanji', 'fiches.grammaire']) expect(await compteursAffiches(page, p)).toEqual(await compteursDomaine(page, p));
   expect(await compteursAffiches(page, 'fiches.vocabulaire')).toEqual({ nouvelles: 20, apprentissage: 0, aRevoir: 0 });
@@ -508,4 +510,52 @@ test('gros paquet Anki : tranches de 500 notes visibles sous le paquet, chacune 
   await expect(page.locator('.pq-fil')).toContainText('Core 2k');
   await expect(page.locator('.pq-tete').locator('..')).toContainText(/500.cartes/);
   expect(sansBruit(erreurs)).toEqual([]);
+});
+
+test('vocalisation des fiches : Écouter dit la lecture en kana, lecture automatique en option ; l’accueil met les fiches en avant', async ({ page }) => {
+  test.setTimeout(180_000);
+  const erreurs = surveillerConsole(page);
+  // Synthèse vocale simulée (le navigateur de test n'a pas de voix japonaise) : on garde ce qui est dit.
+  await page.addInitScript(() => {
+    window.__dits = [];
+    const voix = [{ name: 'Essai', lang: 'ja-JP' }];
+    Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+      getVoices: () => voix, cancel() {}, addEventListener() {}, removeEventListener() {},
+      speak(u) { window.__dits.push({ texte: u.text, vitesse: u.rate }); setTimeout(() => u.onend?.(), 0); },
+    } });
+    window.SpeechSynthesisUtterance = class { constructor(t) { this.text = t; } };
+  });
+  // Accueil : les fiches de révision sont une étape du jour, avec leur bouton
+  await ouvrir(page, {}, '#/');
+  const etape = page.locator('#acc-jour-anki');
+  await expect(etape.locator('h3')).toHaveText('Fiches de révision');
+  await expect(etape).toContainText('nouvelles à découvrir', { timeout: 60_000 });
+  await etape.getByRole('link', { name: 'Découvrir de nouvelles fiches' }).click();
+  await expect(page).toHaveURL(/#\/fiches$/);
+  await aller(page, '#/fiches/jour');
+  await page.locator('button[data-paquet="fiches.vocabulaire"]').click();
+  await reveler(page);
+  const sujet = await page.locator('.fi-carte').getAttribute('data-sujet');
+  const lecture = await page.evaluate(async (s) => {
+    const { ctx } = await window.kxApp; const D = await (await import('/v2/src/ui/app/espaces/fiches/donnees.js')).charger(ctx);
+    const c = D.parSujet.get(s); return c.fiches[(c.etat.repetitions || 0) % c.fiches.length].donnees.lecture;
+  }, sujet);
+  await page.getByRole('button', { name: 'Écouter en japonais' }).click();
+  await expect.poll(() => page.evaluate(() => window.__dits.map((d) => d.texte)[0])).toBe(lecture);
+  await page.getByRole('button', { name: 'Plus lentement' }).click();
+  await expect.poll(() => page.evaluate(() => window.__dits.at(-1).vitesse)).toBeLessThan(1);
+  // Option : lire à voix haute en affichant la réponse (mémorisée sur l'appareil)
+  await page.getByLabel('Lire à voix haute en affichant la réponse').check();
+  const avant = await page.evaluate(() => window.__dits.length);
+  await page.locator('.fi-note[data-note="3"]').click();
+  await expect.poll(async () => (await ops(page, 'answer')).length).toBe(1);
+  await reveler(page);
+  await expect.poll(() => page.evaluate(() => window.__dits.length)).toBeGreaterThan(avant);
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.fiches.voixAuto'))).toBe('1');
+  // Raccourci V
+  const n = await page.evaluate(() => window.__dits.length);
+  await page.locator('.fi-note[data-note="3"]').focus();
+  await page.keyboard.press('v');
+  await expect.poll(() => page.evaluate(() => window.__dits.length)).toBeGreaterThan(n);
+  expect(erreurs).toEqual([]);
 });

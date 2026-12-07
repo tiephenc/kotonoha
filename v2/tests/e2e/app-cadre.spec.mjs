@@ -119,8 +119,30 @@ test('en-tête : bouton Focus avec compte à rebours, pastille hors de l’écra
   await expect(pastille).toContainText(/2[45]:\d\d/);
   await expect(page.locator('.seance-renard')).toHaveAttribute('data-pose', 'focus', { timeout: 20_000 });
   expect(await axe(page)).toEqual([]);
+  // La pastille ouvre le minuteur dans une bulle, sans quitter la page ; Échap la ferme et rend le focus au bouton de l'en-tête.
   await pastille.click();
+  const bulle = page.locator('#focus-bulle');
+  await expect(bulle).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(bulle.getByRole('heading', { name: 'Minuteur de concentration' })).toBeFocused();
+  await expect(bulle.locator('#bul-temps')).toHaveText(/^2[45]:\d\d$/);
+  await expect(pastille).toBeHidden();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  expect(await axe(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(bulle).toBeHidden();
+  await expect(btn).toBeFocused();
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(pastille).toBeVisible();
+  // Le bouton de l'en-tête ouvre et ferme la bulle ; le lien du pied mène à l'écran Focus complet (un seul minuteur monté).
+  await btn.click();
+  await expect(bulle).toBeVisible();
+  await btn.click();
+  await expect(bulle).toBeHidden();
+  await btn.click();
+  await bulle.getByRole('link', { name: /écran Focus/ }).click();
   await expect(page).toHaveURL(/#\/focus$/);
+  await expect(page.locator('#focus-bulle')).toHaveCount(0);
   await expect(pastille).toBeHidden();
   await expect(page.locator('.focus-renard')).toHaveAttribute('data-pose', 'focus');
   // bloc arrêté depuis l'écran Focus : l'en-tête revient au repos
