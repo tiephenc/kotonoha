@@ -412,6 +412,21 @@ test('maison : une vieille trouvaille du décor ouvre le carnet, et s’enregist
   expect(sansBruit(erreurs)).toEqual([]);
 });
 
+test('maison : le film de la première nuit se regarde au cinéma, sur l’écran', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/maison/salon');
+  await page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('pref', 'maison.archive.i', { v: 7 }); });
+  await recharger(page, '#/maison/salon');
+  await page.locator('[data-jeu="carnet"]').click();
+  await page.locator('[data-action="nuit-0-0"]').click();
+  await expect(page.locator('dialog.mai-fenetre')).toBeHidden();
+  await expect(page).toHaveURL(/#\/maison\/cinema$/, { timeout: 10000 });
+  await expect(page.locator('.mai-annonce')).toHaveText('La salle est vide.', { timeout: 10000 });
+  await expect.poll(async () => (await prefs(page))['maison.archive.c']).toBe(1);
+  await expect(page.locator('.mai-annonce')).toContainText('mer', { timeout: 10000 });
+  expect(sansBruit(erreurs)).toEqual([]);
+});
+
 test('jeux de la maison : l’enquête se joue et se reprend, le quiz et la pêche aux poissons rouges', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/maison/salon/jouer');
