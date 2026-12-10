@@ -6,7 +6,7 @@
 //  - `vocab` : [mot avec furigana, sens en français] ; la lecture lue à voix haute est tirée des furigana ;
 //  - `sources` : clés de SOURCES avec lesquelles le chapitre a été recoupé.
 // Comment actualiser : corriger le chapitre, garder les symboles cohérents, mettre à jour META.misAJour.
-export const META = Object.freeze({ misAJour: '2026-12-09' });
+export const META = Object.freeze({ misAJour: '2026-12-10' });
 
 export const SYMBOLES = Object.freeze({
   '◇': 'Date ou bornes discutées : les sources ne donnent pas les mêmes.',
