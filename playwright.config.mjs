@@ -5,7 +5,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: 'tests/e2e',
+  testDir: 'tests/e2e', testIgnore: /hors-ligne-publie\.spec\.mjs$/, // service workers autorisés : playwright.hors-ligne.config.mjs
   timeout: 120_000,
   fullyParallel: false,
   workers: 1,
