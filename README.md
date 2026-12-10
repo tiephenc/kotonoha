@@ -8,7 +8,7 @@ Il comprend :
 - des fiches à répétition espacée (FSRS) et l'import de paquets Anki ;
 - l'écriture des kana et des kanji, l'écoute, la lecture et un atelier d'expression ;
 - des examens d'entraînement, un défi, des quêtes et un profil de compétences ;
-- un voyage au Japon, des kamon documentés, un calendrier culturel et un espace Histoire du Japon ;
+- un voyage au Japon, des kamon documentés, un calendrier culturel et un espace Histoire du Japon (32 chapitres, fiches de personnages, de lieux et de récits, carte interactive époque par époque) ;
 - un minuteur Focus et une salle de détente.
 
 Le site s'installe comme une application et fonctionne hors connexion. La progression reste dans le navigateur ; un compte facultatif la synchronise entre appareils. Une progression de la première version de KOTONOHA se reprend dans « Réglages », « Venir de la première version de KOTONOHA ».
@@ -36,7 +36,7 @@ npm test               # Playwright (chromium, firefox, mobile ; WEBKIT=1 pour W
 
 ## Publication
 
-`npm run publier` construit le site dans `../kotonoha-publication`, copie de travail de la branche `publication`, que GitHub Pages sert. Commit et push de cette branche, puis vérifier `VERSION.json` en ligne.
+`npm run publier` construit le site dans `../kotonoha-pub`, copie de travail de la branche `publication`, que GitHub Pages sert. Commit et push de cette branche, puis vérifier `VERSION.json` en ligne.
 
 ## Licences
 

@@ -8,7 +8,7 @@
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium",
     "test:unit": "node --test \"tests/unit/*.test.mjs\"",
-    "publier": "node tools/publication.mjs ../kotonoha-publication"
+    "publier": "node tools/publication.mjs ../kotonoha-pub"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

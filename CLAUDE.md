@@ -26,4 +26,4 @@ Documents de référence : [LISEZMOI.md](LISEZMOI.md) (persistance), [SYNCHRONIS
 - `npm run test:unit` : tests Node (dont intégrité du catalogue, corrections, migration).
 - `npm test` : Playwright (chromium, firefox, mobile ; `WEBKIT=1` pour WebKit, instable sous Windows). Serveur lancé par la configuration (`tools/serve.mjs`, port 8766). Pour un autre port, une copie non suivie de la configuration et `KX_ORIGINE`.
 - Servir localement : `npm run serve`. Ne pas utiliser `python -m http.server`, qui expose `.git`.
-- Publication : `npm run publier`, commit et push de `../kotonoha-publication` (branche `publication`), puis vérifier `https://tiephenc.github.io/kotonoha/VERSION.json`.
+- Publication : `npm run publier`, commit et push de `../kotonoha-pub` (branche `publication`), puis vérifier `https://tiephenc.github.io/kotonoha/VERSION.json`.
