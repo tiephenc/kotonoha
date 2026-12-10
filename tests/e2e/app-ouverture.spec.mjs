@@ -127,8 +127,8 @@ test('Réglages : ouverture et son désactivables par appareil, « Revoir l’ou
 test('Réglages : choix de l’animation (une saison fixe, ou selon la saison du site)', async ({ page }) => {
   await ouvrir(page, null, '#/reglages');
   const groupe = page.getByRole('group', { name: 'Animation d’ouverture' });
-  await expect(groupe.getByRole('radio')).toHaveCount(5);
-  await expect(groupe.getByRole('radio', { name: 'Selon la saison du site' })).toBeChecked();
+  await expect(groupe.getByRole('radio')).toHaveCount(6);
+  await expect(groupe.getByRole('radio', { name: /^Selon la saison du site/ })).toBeChecked();
   await groupe.getByText('Été', { exact: false }).click();
   await expect(groupe.getByRole('radio', { name: /^Été/ })).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBe('ete');
@@ -141,7 +141,7 @@ test('Réglages : choix de l’animation (une saison fixe, ou selon la saison du
   await expect(page.locator('.ouv-svg.ouv-ete')).toHaveCount(1); // au lancement aussi
   await passer(page).click();
   await page.goto('/index.html#/reglages');
-  await page.getByRole('group', { name: 'Animation d’ouverture' }).getByText('Selon la saison du site').click();
+  await page.getByRole('group', { name: 'Animation d’ouverture' }).getByText(/^Selon la saison du site/).click();
   expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBeNull();
 });
 
@@ -163,6 +163,7 @@ test('quatre scènes : ?ouverture=<saison> force la saison ; les couleurs suiven
     await expect(page.locator(`.ouv-svg.ouv-${saison}`)).toHaveCount(1);
     await expect(page.locator('.ouv-lettre')).toHaveCount(8);
     formes.add(await page.evaluate(() => document.querySelector('.ouv-lettre').getAttribute('class')));
+    await page.evaluate(() => { delete document.documentElement.dataset.theme; }); // le thème peut suivre l'heure : on fixe le jour
     const c = await couleurs(ATTENDU[saison]);
     expect(c.lettre).toBe(c.attendu);
     await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
@@ -173,4 +174,49 @@ test('quatre scènes : ?ouverture=<saison> force la saison ; les couleurs suiven
     await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
   }
   expect(formes.size).toBe(4); // un lettrage différent par saison
+});
+
+test('Réglages : « Au hasard », volume de la musique, aperçu de chaque saison', async ({ page }) => {
+  await ouvrir(page, null, '#/reglages');
+  await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
+  const groupe = page.getByRole('group', { name: 'Animation d’ouverture' });
+  await groupe.getByText(/^Au hasard/).click();
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBe('hasard');
+  const vol = page.getByRole('slider', { name: 'Volume de la musique d’ouverture' });
+  await expect(vol).toHaveValue('100');
+  await vol.fill('40');
+  await expect(page.locator('#reg-ouverture-volume-val')).toHaveText(/^40\u00A0%$/);
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-volume'))).toBe('40');
+  for (const [saison, nom] of [['printemps', 'du printemps'], ['ete', 'de l’été'], ['automne', 'de l’automne'], ['hiver', 'de l’hiver']]) {
+    await page.getByRole('button', { name: `Voir l’ouverture ${nom}` }).click();
+    await expect(page.locator(`.ouv-svg.ouv-${saison}`)).toHaveCount(1);
+    await passer(page).click();
+    await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
+  }
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBe('hasard'); // l'aperçu ne change pas le choix
+  await vol.fill('100');
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-volume'))).toBeNull();
+});
+
+test('jours de fête : décor posé sur la scène de leur saison (?fete=…)', async ({ page }) => {
+  await ouvrir(page, null, '#/');
+  await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
+  for (const [fete, saison, ja] of [['nouvel-an', 'hiver', '謹賀新年'], ['tanabata', 'ete', '七夕'], ['obon', 'ete', 'お盆']]) {
+    await page.goto(`/index.html?ouverture=${saison}&fete=${fete}#/`);
+    await expect(page.locator(`.ouv-svg.ouv-${saison}`)).toHaveAttribute('data-fete', fete);
+    expect(await page.locator('.ouv-fete-nom').textContent()).toBe(ja);
+    await passer(page).click();
+    await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
+  }
+  await page.goto('/index.html?ouverture=printemps&fete=tanabata#/'); // pas la saison de la fête : pas de décor
+  await expect(page.locator('.ouv-svg.ouv-printemps')).not.toHaveAttribute('data-fete', /.*/);
+});
+
+test('accueil : frise aux motifs de la saison du site, décorative', async ({ page }) => {
+  await ouvrir(page, null, '#/');
+  const frise = page.locator('.accueil-tete .frise-saison');
+  await expect(frise).toHaveCount(1);
+  await expect(frise).toHaveAttribute('aria-hidden', 'true');
+  const saison = await page.evaluate(() => document.documentElement.dataset.saison);
+  if (['printemps', 'ete', 'automne', 'hiver'].includes(saison)) await expect(frise).toHaveAttribute('data-saison', saison);
 });

@@ -79,7 +79,7 @@ export function sectionTestUnite(ctx, l) {
 
 /** « Prolonger la leçon » : liens vers les espaces qui prolongent la leçon (rien n'est bloqué). */
 export function sectionProlonger(l) {
-  return h('section', { class: 'section prolonger', id: 's-prolonger', 'aria-labelledby': 't-prolonger' },
+  const section = h('section', { class: 'section prolonger', id: 's-prolonger', 'aria-labelledby': 't-prolonger', 'data-sans-citation': '' },
     h('h2', { id: 't-prolonger' }, 'Prolonger la leçon'),
     h('p', { class: 'aide-courte' }, `Pratiquer la leçon ${l.numero} autrement. Rien n’est verrouillé : choisissez ce qui vous aide.`),
     h('ul', { class: 'lieux-liste' }, ...liensProlonger(l).map((x) => h('li', { class: 'lieu' },
@@ -87,4 +87,16 @@ export function sectionProlonger(l) {
         h('span', { class: 'lieu-k', lang: 'ja', 'aria-hidden': 'true' }, x.k),
         h('span', { class: 'lieu-titre' }, x.titre),
         h('span', { class: 'lieu-nom' }, x.desc))))));
+  // fiches Histoire des lieux et personnages cités dans la leçon affichée (exemples compris) : chargées à part, l'espace
+  // Histoire est lourd ; le texte est lu une fois la leçon dans la page
+  Promise.all([import('./espaces/histoire/citations.js'), new Promise((ok) => setTimeout(ok, 300))]).then(([{ fichesCitees, texteSansLectures }]) => {
+    const liste = section.querySelector('.lieux-liste'), lecon = section.closest('.vue-lecon');
+    if (!lecon) return;
+    for (const f of fichesCitees(texteSansLectures(lecon))) liste.append(h('li', { class: 'lieu', 'data-histoire': f.id },
+      h('a', { href: f.hash, class: 'lieu-lien' },
+        h('span', { class: 'lieu-k', lang: 'ja', 'aria-hidden': 'true' }, '史'),
+        h('span', { class: 'lieu-titre' }, f.nom),
+        h('span', { class: 'lieu-nom' }, `Histoire du Japon${NB}: ${f.famille === 'lieux' ? 'le lieu' : 'le personnage'}, cité dans la leçon`))));
+  }).catch(() => { /* sans l'espace Histoire : la liste reste celle de la leçon */ });
+  return section;
 }

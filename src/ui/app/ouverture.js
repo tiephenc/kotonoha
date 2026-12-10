@@ -17,11 +17,13 @@ import { printemps } from './ouverture/printemps.js';
 import { ete } from './ouverture/ete.js';
 import { automne } from './ouverture/automne.js';
 import { hiver } from './ouverture/hiver.js';
+import { FETES, decorFete } from './ouverture/fetes.js';
 
 export const CLE_ACTIVE = 'kotonoha2.ouverture'; // « non » : désactivée sur cet appareil
 export const CLE_SON = 'kotonoha2.ouverture-son'; // « non » : sans le son
 export const CLE_VUE = 'kotonoha2.ouverture-vue'; // session : déjà jouée dans cet onglet
-export const CLE_CHOIX = 'kotonoha2.ouverture-choix'; // « printemps », « ete », « automne », « hiver » ; absent : selon la saison
+export const CLE_CHOIX = 'kotonoha2.ouverture-choix'; // « printemps », « ete », « automne », « hiver », « hasard » ; absent : selon la saison
+export const CLE_VOLUME = 'kotonoha2.ouverture-volume'; // 0 à 100 ; absent : 100
 export const DUREE = 6.4; // secondes, effacement compris
 export const DUREE_REDUITE = 1.7;
 const SORTIE = 5.85;
@@ -34,16 +36,33 @@ export const ouvertureActive = () => lire(CLE_ACTIVE) !== 'non';
 export const reglerOuverture = (on) => ecrire(CLE_ACTIVE, on);
 export const sonActif = () => lire(CLE_SON) !== 'non';
 export const reglerSon = (on) => ecrire(CLE_SON, on);
-/** Ouverture choisie dans les Réglages : une saison, ou « saison » (celle du site). */
-export const choixOuverture = () => { const v = lire(CLE_CHOIX); return SAISONS.includes(v) ? v : 'saison'; };
-export const reglerChoix = (v) => { try { if (SAISONS.includes(v)) localStorage.setItem(CLE_CHOIX, v); else localStorage.removeItem(CLE_CHOIX); return true; } catch { return false; } };
+/** Ouverture choisie dans les Réglages : une saison, « hasard », ou « saison » (celle du site). */
+const CHOIX = [...SAISONS, 'hasard'];
+export const choixOuverture = () => { const v = lire(CLE_CHOIX); return CHOIX.includes(v) ? v : 'saison'; };
+export const reglerChoix = (v) => { try { if (CHOIX.includes(v)) localStorage.setItem(CLE_CHOIX, v); else localStorage.removeItem(CLE_CHOIX); return true; } catch { return false; } };
+/** Volume de la musique d'ouverture, de 0 à 100. */
+export const volumeOuverture = () => { const v = Number.parseInt(lire(CLE_VOLUME) ?? '', 10); return Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 100; };
+export const reglerVolume = (v) => { try { if (v >= 100) localStorage.removeItem(CLE_VOLUME); else localStorage.setItem(CLE_VOLUME, String(Math.max(0, Math.round(v)))); return true; } catch { return false; } };
 
-/** Saison de l'image : `?ouverture=hiver` dans l'adresse, sinon le choix des Réglages, sinon celle du site (ou de la date). */
+/**
+ * Fête du jour (Nouvel An, Tanabata, Obon) : `?fete=tanabata` dans l'adresse, sinon la date, mais seulement quand l'ouverture
+ * suit la saison du site (un choix fixe ou « au hasard » dans les Réglages est respecté).
+ */
+export function feteDuJour(date = new Date()) {
+  const m = /[?&]fete=([a-z-]+)/.exec(location.search);
+  if (m) return FETES.find((f) => f.id === m[1]) ?? null;
+  if (choixOuverture() !== 'saison') return null;
+  return FETES.find((f) => f.jours(date.getMonth() + 1, date.getDate())) ?? null;
+}
+
+/** Saison de l'image : `?ouverture=hiver` dans l'adresse, sinon le choix des Réglages, sinon la fête du jour, sinon la saison du site (ou de la date). */
 export function saisonDemandee() {
   const m = /[?&]ouverture=([a-z]+)/.exec(location.search);
   if (m && SAISONS.includes(m[1])) return m[1];
   const choix = choixOuverture();
-  return choix === 'saison' ? saisonOuverture() : choix;
+  if (choix === 'hasard') return SAISONS[Math.floor(Math.random() * SAISONS.length)];
+  if (choix === 'saison') return feteDuJour()?.saison ?? saisonOuverture();
+  return choix;
 }
 
 const SCENES = { printemps, ete, automne, hiver };
@@ -53,6 +72,9 @@ export function scene(paysage, saison = saisonDemandee()) {
   const W = paysage ? 1600 : 900, H = paysage ? 900 : 1600;
   const outils = atelier();
   const { defs, contenu } = SCENES[saison]({ W, H, paysage, outils });
+  // décor de la fête du jour, s'il y en a une pour cette saison
+  const fete = feteDuJour();
+  const decor = fete?.saison === saison ? decorFete(fete.id, { W, H, paysage, outils }) : null;
   // ambiance de la saison (particules en boucle, sous tout le reste)
   const couche = s('g', { class: 'ouv-ambiance' });
   const ambiances = ambiance(saison, { W, H, couche });
@@ -62,7 +84,8 @@ export function scene(paysage, saison = saisonDemandee()) {
         s('feGaussianBlur', { stdDeviation: 3.5, result: 'flou' }),
         s('feMerge', {}, s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'SourceGraphic' }))),
       defs),
-    couche, contenu);
+    couche, decor?.fond, contenu, decor?.devant);
+  if (decor) svg.dataset.fete = fete.id;
   return { svg, anims: outils.anims, ambiances, saison };
 }
 
@@ -120,7 +143,7 @@ export function jouerOuverture({ son = sonActif(), geste = false, saison = saiso
     btnSon.setAttribute('aria-pressed', joue ? 'true' : 'false');
   };
   let bandeP = null; // une seule bande, même si la porte et le bouton se croisent
-  const preparerSon = () => (bandeP ??= import('./ouverture-son.js').then((m) => { bande = m.creerBande({ reduit, saison }); }));
+  const preparerSon = () => (bandeP ??= import('./ouverture-son.js').then((m) => { bande = m.creerBande({ reduit, saison, volume: volumeOuverture() / 100 }); }));
   const lancerSon = async (geste) => {
     try {
       if (!bande) await preparerSon(); // déjà prête après la porte : resume() part dans le geste lui-même (iOS)

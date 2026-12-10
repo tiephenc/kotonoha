@@ -108,3 +108,15 @@ for (const theme of ['jour', 'nuit']) {
     }
   });
 }
+
+test('leçon : « Prolonger la leçon » propose les fiches Histoire des lieux cités', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, null, '#/lecon/3');
+  const lien = page.locator('#s-prolonger [data-histoire="kyoto"] a');
+  await expect(lien).toHaveAttribute('href', '#/histoire/lieu/kyoto');
+  await expect(lien).toContainText('Histoire du Japon');
+  await lien.click();
+  await expect(page).toHaveURL(/#\/histoire\/lieu\/kyoto$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Kyōto');
+  expect(erreurs).toEqual([]);
+});

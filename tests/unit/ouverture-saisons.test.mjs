@@ -36,3 +36,23 @@ test('une musique propre à chaque saison, calée entre 0 et 6,4 s', () => {
     assert.ok(joues.size >= 5, `${s} : ${[...joues]}`);
   }
 });
+
+test('jours de fête : Nouvel An (1er-3 janv.), Tanabata (7 juil.), Obon (13-16 août)', async () => {
+  const { FETES } = await import('../../src/ui/app/ouverture/fetes.js');
+  const du = (m, j) => FETES.filter((f) => f.jours(m, j)).map((f) => f.id);
+  assert.deepEqual(du(1, 1), ['nouvel-an']); assert.deepEqual(du(1, 3), ['nouvel-an']); assert.deepEqual(du(1, 4), []);
+  assert.deepEqual(du(7, 7), ['tanabata']); assert.deepEqual(du(7, 8), []);
+  assert.deepEqual(du(8, 13), ['obon']); assert.deepEqual(du(8, 16), ['obon']); assert.deepEqual(du(8, 17), []);
+  for (const f of FETES) assert.ok(SAISONS.includes(f.saison));
+});
+
+test('fiches Histoire citées : japonais sans furigana, français sans diacritiques, pas de faux amis', async () => {
+  const { fichesCitees } = await import('../../src/ui/app/espaces/histoire/citations.js');
+  const ids = (t) => fichesCitees(t).map((f) => f.id);
+  assert.deepEqual(ids('京{きょう}都{と}へ行{い}きます。'), ['kyoto']);
+  assert.deepEqual(ids('Je vais à Kyoto, puis à Osaka.'), ['kyoto', 'osaka']);
+  assert.ok(ids('東京{とうきょう}に住{す}んでいます。').includes('edo'));
+  assert.deepEqual(ids('日光{にっこう}を浴{あ}びる。'), []); // 日光 : aussi « lumière du soleil »
+  assert.deepEqual(ids('Les Osakaïens'), []); // mot entier seulement
+  assert.equal(fichesCitees('京都 大阪 富士山 東京 奈良', 2).length, 2);
+});

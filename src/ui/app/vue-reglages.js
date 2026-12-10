@@ -16,7 +16,7 @@ import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
 import { carteInstallation } from './installation.js';
 import { choixFurigana } from './choix-furigana.js';
-import { jouerOuverture, ouvertureActive, reglerOuverture, sonActif, reglerSon, choixOuverture, reglerChoix } from './ouverture.js';
+import { jouerOuverture, ouvertureActive, reglerOuverture, sonActif, reglerSon, choixOuverture, reglerChoix, volumeOuverture, reglerVolume } from './ouverture.js';
 
 const NB = ' ';
 const fmt = (n) => new Intl.NumberFormat('fr-FR').format(n);
@@ -43,13 +43,13 @@ export function vueReglages(ctx) {
     else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swSonOuv.regler(!on); }
   });
   // Quelle ouverture : celle de la saison du site, ou toujours la même (réglage de l'appareil, comme les deux interrupteurs).
-  const LIB_OUV = { saison: 'Selon la saison du site', printemps: 'Printemps : le badge du cerisier', ete: 'Été : matsuri néon', automne: 'Automne : rayons et rayures', hiver: 'Hiver : cristal' };
+  const LIB_OUV = { saison: 'Selon la saison du site (et les jours de fête)', printemps: 'Printemps : le badge du cerisier', ete: 'Été : matsuri néon', automne: 'Automne : rayons et rayures', hiver: 'Hiver : cristal', hasard: 'Au hasard, une saison à chaque lancement' };
   const radiosOuv = Object.keys(LIB_OUV).map((v) => {
     const input = h('input', { type: 'radio', name: 'reg-ouverture-choix', id: `reg-ouverture-${v}`, value: v, class: 'chk-input' });
     input.checked = choixOuverture() === v;
     input.addEventListener('change', () => {
       if (!input.checked) return;
-      if (reglerChoix(v)) ctx.notifier(v === 'saison' ? 'L’ouverture suivra la saison du site.' : `L’ouverture « ${LIB_OUV[v].split(' : ')[1]} » sera jouée à chaque lancement.`, 'succes');
+      if (reglerChoix(v)) ctx.notifier(v === 'saison' ? 'L’ouverture suivra la saison du site.' : v === 'hasard' ? 'L’ouverture changera de saison au hasard à chaque lancement.' : `L’ouverture « ${LIB_OUV[v].split(' : ')[1]} » sera jouée à chaque lancement.`, 'succes');
       else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); for (const r of radiosOuv) r.checked = r.value === choixOuverture(); }
     });
     return input;
@@ -58,6 +58,22 @@ export function vueReglages(ctx) {
     ...radiosOuv.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_OUV[r.value]))));
   const btnOuv = bouton('Revoir l’ouverture', 'btn-secondaire', () => jouerOuverture({ son: sonActif(), geste: true }));
   btnOuv.id = 'reg-revoir-ouverture';
+  // aperçu de chaque scène, sans changer le choix
+  const NOMS_OUV = { printemps: ['Printemps', 'du printemps'], ete: ['Été', 'de l’été'], automne: ['Automne', 'de l’automne'], hiver: ['Hiver', 'de l’hiver'] };
+  const apercus = h('p', { class: 'reg-apercus' }, h('span', { id: 'reg-apercu-libelle' }, `Voir : `),
+    ...Object.entries(NOMS_OUV).map(([v, [nom, de]]) => {
+      const b = bouton(nom, 'btn-discret', () => jouerOuverture({ son: sonActif(), geste: true, saison: v }));
+      b.setAttribute('aria-label', `Voir l’ouverture ${de}`);
+      b.dataset.apercu = v;
+      return b;
+    }));
+  // volume de la musique d'ouverture (réglage de l'appareil)
+  const volume = h('input', { type: 'range', id: 'reg-ouverture-volume', min: '0', max: '100', step: '5', class: 'reg-curseur' });
+  volume.value = String(volumeOuverture());
+  const volTexte = h('output', { for: 'reg-ouverture-volume', id: 'reg-ouverture-volume-val' }, `${volume.value} %`);
+  volume.addEventListener('input', () => { volTexte.textContent = `${volume.value} %`; });
+  volume.addEventListener('change', () => { if (!reglerVolume(Number(volume.value))) ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); });
+  const blocVolume = h('p', { class: 'reg-volume' }, h('label', { for: 'reg-ouverture-volume' }, 'Volume de la musique d’ouverture'), volume, volTexte);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
   const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
@@ -253,7 +269,7 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
       choixTheme, choixSaison,
-      h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, choixOuv,
+      h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, blocVolume, choixOuv, apercus,
       h('p', {}, btnOuv)),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),

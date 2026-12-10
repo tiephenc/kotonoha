@@ -1,5 +1,6 @@
 // KOTONOHA · vues Accueil et Parcours N4, N3, N2 (PX-01, PX-02 ; ET-01, ET-05). L'état de chaque leçon vient du journal.
 // N4, N3 et N2 viennent du corpus V1 (210 unités) ; N5 et N1 sont rédigés pour la V2 (12 leçons chacun). Le niveau reste une estimation (Q-12), jamais un classement JLPT.
+import { friseSaison } from './art/frise-saison.js';
 import { h } from './dom.js';
 import { rappelExport, dernierExport } from '../../app/sauvegarde-auto.js';
 import { barre, lien, note } from './composants-app.js';
@@ -246,7 +247,7 @@ export function vueAccueil(ctx) {
   // L'affiche d'ouverture de la première version : champ teint semé de kamon, salut du moment, KOTONOHA monumental, grand Kitsune (décor).
   const sc = momentDe(ctx.maintenant());
   racine.dataset.moment = sc.moment;
-  racine.append(zoneBienvenue, h('header', { class: 'accueil-tete' },
+  racine.append(zoneBienvenue, h('header', { class: 'accueil-tete' }, friseSaison(),
       h('p', { class: 'affiche-kana', lang: 'ja', 'aria-hidden': 'true' }, sc.salut.ja),
       h('span', { class: 'affiche-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
       h('div', { class: 'tete-noren' }, titre,
