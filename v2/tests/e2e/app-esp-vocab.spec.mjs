@@ -7,7 +7,7 @@ import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib
 const VOC = JSON.parse(readFileSync(new URL('../../donnees/catalogue-v1/v1-vocabulaire.json', import.meta.url), 'utf8'));
 const SENS = new Map(VOC.map((x) => [x.valeur[0], x.valeur[2]]));
 const LECT = new Map(VOC.map((x) => [x.valeur[0], x.valeur[1]]));
-const nbsp = (t) => t.replace(/[  ]/g, ' ');
+const nbsp = (t) => t.replace(/[  ]/g, ' ').replace(/’/g, "'"); // fr() affiche les apostrophes typographiques
 // Firefox signale l'abandon d'un téléchargement de police quand on change de page pendant le chargement : bruit sans effet, pas une erreur du site.
 const sansBruitPolices = (e) => !/downloadable font: download failed/.test(e);
 const nuit = (page) => page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
