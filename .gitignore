@@ -4,3 +4,6 @@ playwright-report/
 .playwright-mcp/
 backups/
 .impeccable/
+.claude/
+CLAUDE.md
+playwright.local*.config.mjs

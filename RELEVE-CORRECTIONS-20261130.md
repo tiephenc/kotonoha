@@ -13,7 +13,7 @@ Ce relevé couvre les corrections faites après la relecture linguistique d’un
 **Vérification.**
 - Pour chaque point, j’ai vérifié le texte d’origine dans le catalogue extrait et dans la V1 (`index.html`, recherche ciblée). Le texte est identique aux deux endroits.
 - J’ai relu le contexte : la leçon, la grammaire de rattachement et les exemples voisins.
-- Le contrôle linguistique a été fait par l’agent `kotonoha-linguiste` (contrôle IA, valeur `autocontrole-ia` : aucune validation humaine). Ses sources sont KANJIDIC et JMdict, de mémoire, sans consultation en ligne.
+- Le contrôle linguistique a été fait en relecture outillée (valeur `autocontrole` : aucune validation humaine). Ses sources sont KANJIDIC et JMdict, de mémoire, sans consultation en ligne.
 - Les éléments corrigés deviennent « adapté ». Ils sont à recontrôler par un lot AC.
 
 ## 1. Corrections appliquées

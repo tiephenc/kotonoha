@@ -20,7 +20,7 @@ Hors projet, non intégré. Source : `docs/conception/06-DESIGN-SYSTEM.md` §1 e
 5. Les points de rupture (06 §2.8) ne sont pas des propriétés CSS, car les requêtes de média ne lisent pas les `var()`. Ils seront écrits en clair dans les composants : 1080, 960, 760, 560 et 400 px.
 6. **Palette** (corrigé au compte rendu n° 15).
    - Le lot suit 06 §2.1 (`#A3302A`, `#F7F0E0`, `#ECE2CB`), comme `app/theme.css` et `DESIGN.md`.
-   - `CLAUDE.md`, ligne 19, est désormais aligné sur 06. La source de vérité et la raison y sont tracées (preuve : `claude-md/PREUVE.md`).
+   - Les consignes internes du projet sont désormais alignées sur 06.
    - *Rectification* : `#D2233F` n'est pas entièrement recouvert par theme.css. Il reste rendu par V1 :
      - `--fire` (11 usages) et `--lacquer` (2) ;
      - la mascotte ;

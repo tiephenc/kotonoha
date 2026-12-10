@@ -1,6 +1,6 @@
 // KOTONOHA · espace ATELIER (#/atelier) : l'écritoire. Routes : #/atelier (accueil), #/atelier/ecrire/<sujet> (rédaction ; `libre`,
 // `unite-<n>`), #/atelier/production/<id> (reprendre une production), #/atelier/scene/<situation> (conversation).
-// Aucune correction par IA : aucun service n'est connecté (point d'extension `correcteurExterne` dans correction.js).
+// Aucune correction par un service externe : aucun service n'est connecté (point d'extension `correcteurExterne` dans correction.js).
 import { h, brut, NB } from '../../dom.js';
 import { bouton, lien } from '../../composants-app.js';
 import { ecritoire } from './decor.js';

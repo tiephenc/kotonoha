@@ -12,7 +12,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm', '.md': 'text/plain; charset=utf-8',
 };
-const DENY = /(^|[\\/])(\.git|\.claude|node_modules|backups|tools|tests|test-results|playwright-report)([\\/]|$)|(^|[\\/])\.[^\\/]+$/i; // insensible à la casse (NTFS)
+const DENY = /(^|[\\/])(\.[^\\/]+|node_modules|backups|tools|tests|test-results|playwright-report)([\\/]|$)|(^|[\\/])\.[^\\/]+$/i; // insensible à la casse (NTFS)
 
 createServer(async (req, res) => {
   // Hôte vérifié : protège contre le rebinding DNS.

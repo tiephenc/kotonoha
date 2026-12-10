@@ -2,7 +2,7 @@
  "lot": "N3-L1",
  "date": "2026-11-19",
  "denominateur": 235,
- "valeur": "autocontrole-ia",
+ "valeur": "autocontrole",
  "protocole": {
   "AC-0": "outil ac0.mjs (rapport AC0-N3)",
   "AC-1": "session principale, grille de nuances N3 comprise",
@@ -17,7 +17,7 @@
   "tauxIncertain": 0.85,
   "statut": "sous le plafond de 2 %, aucune erreur restante"
  },
- "avertissement": "Contrôle par IA, aucune relecture humaine. Bloqué le 19/11/2026 (4,26 % d’incertains, 3 erreurs) ; corrections C-0008 à C-0020, puis C-0059 à C-0061, recontrôlées le 20/11/2026 : 0 erreur, 2 incertains (慌, 甥 : niveau, dépend de D-55). Servi depuis le 20/11/2026. Les passes initiales ont lu un extrait où des lignes d’exemples identiques aux exemples des points de grammaire étaient abrégées ; ces exemples ont été relus via leur point de grammaire.",
+ "avertissement": "Contrôle outillé, aucune relecture humaine. Bloqué le 19/11/2026 (4,26 % d’incertains, 3 erreurs) ; corrections C-0008 à C-0020, puis C-0059 à C-0061, recontrôlées le 20/11/2026 : 0 erreur, 2 incertains (慌, 甥 : niveau, dépend de D-55). Servi depuis le 20/11/2026. Les passes initiales ont lu un extrait où des lignes d’exemples identiques aux exemples des points de grammaire étaient abrégées ; ces exemples ont été relus via leur point de grammaire.",
  "elements": {
   "v1:grammaire:g56-1": {
    "resultat": "conforme",

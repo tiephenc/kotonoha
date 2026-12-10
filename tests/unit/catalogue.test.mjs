@@ -39,7 +39,7 @@ test('furigana : segmentation, et refus des formes mal construites (QC-02)', () 
 
 test('surcouche de validation : ajout seul, résultat borné, double contrôle refusé, défaut « sans contrôle »', () => {
   const t = tableValidation([{ lot: 'L', date: '2026-11-15', elements: { 'v1:quiz:1#0': { resultat: 'conforme', passes: ['AC-0', 'AC-1'] } } }]);
-  assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole-ia');
+  assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole');
   assert.equal(t.de('v1:quiz:1#1'), SANS_CONTROLE);
   assert.throws(() => tableValidation([{ lot: 'L', date: 'd', elements: { a: { resultat: 'validé par un humain', passes: [] } } }]), /résultat inconnu/);
   const s = { lot: 'L', date: 'd', elements: { a: { resultat: 'conforme', passes: ['AC-0'] } } };
@@ -130,7 +130,7 @@ test('surcouche AC-N4-L1 : couvre exactement le lot figé, se charge, plafond de
   // recontrôlé le 20/11/2026 après C-0001 : l'ancienne erreur est corrigée et couverte explicitement
   assert.equal(t.de('v1:exemple:g3-3#2').resultat, 'conforme'); assert.deepEqual([...t.de('v1:exemple:g3-3#2').apresCorrection], ['C-0001']);
   assert.equal(s.bilan.erreur, 0);
-  assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole-ia');
+  assert.equal(t.de('v1:quiz:1#0').valeur, 'autocontrole');
 });
 
 test('surcouche AC-N3-L1 : couvre exactement le lot figé, recontrôlée après correction, 0 erreur, plafond de 2 % respecté', async () => {

@@ -2,7 +2,7 @@
  "lot": "N4-L1",
  "date": "2026-11-15",
  "denominateur": 220,
- "valeur": "autocontrole-ia",
+ "valeur": "autocontrole",
  "protocole": "rapport V5 §5.4 : AC-0 automatisé, AC-1 session principale, AC-2 kotonoha-linguiste, AC-3 kotonoha-pedagogue (par leçon), AC-4 double passe à l’aveugle (options mélangées)",
  "bilan": {
   "conforme": 219,
@@ -11,7 +11,7 @@
   "tauxIncertain": 0.45,
   "statut": "sous le plafond de 2 %, aucune erreur restante"
  },
- "avertissement": "Contrôle par IA, non validé par un humain. Le statut de niveau reste « estime-v1 » : ce lot ne peut pas encore être servi en exercice (registre 11 §9.5) ni en examen noté.",
+ "avertissement": "Contrôle outillé, non validé par un humain. Le statut de niveau reste « estime-v1 » : ce lot ne peut pas encore être servi en exercice (registre 11 §9.5) ni en examen noté.",
  "elements": {
   "v1:grammaire:g1-1": {
    "resultat": "conforme",

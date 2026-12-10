@@ -1,6 +1,6 @@
 // Espace Atelier (#/atelier) : accueil (sujets par niveau, situations), rédaction (compteur, enregistrement, persistance après rechargement,
 // vérifications de forme, comparaison avec des exemples des leçons, grille), historique, corbeille, conflit simulé, scène de conversation,
-// absence de correction par IA, axe jour et nuit, 320 px.
+// absence de correction par un service externe, axe jour et nuit, 320 px.
 import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib/app-aide.mjs';
 

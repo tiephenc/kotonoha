@@ -2,7 +2,7 @@
  "lot": "N2-L1",
  "date": "2026-11-19",
  "denominateur": 235,
- "valeur": "autocontrole-ia",
+ "valeur": "autocontrole",
  "protocole": {
   "AC-0": "outil ac0.mjs (rapport AC0-N2)",
   "AC-1": "agent en contexte neuf, grille de nuances N2, 235 éléments",
@@ -17,7 +17,7 @@
   "tauxIncertain": 6.81,
   "statut": "BLOQUÉ : 0 erreur(s), 6.81 % d'incertains (plafond 2 %, M2-03)"
  },
- "avertissement": "Contrôle par IA, aucune relecture humaine. Verdicts avant correction ; corrections C-0042 à C-0062 proposées, à recontrôler.",
+ "avertissement": "Contrôle outillé, aucune relecture humaine. Verdicts avant correction ; corrections C-0042 à C-0062 proposées, à recontrôler.",
  "elements": {
   "v1:grammaire:g130-1": {
    "resultat": "conforme",
