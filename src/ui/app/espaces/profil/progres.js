@@ -12,6 +12,7 @@ import { NIVEAUX_OUVERTS, etiquetteLecon } from '../../routeur.js';
 import { questionsDuParcours, etatRevision } from '../../revision-banque.js';
 import { niveauCourant } from '../../vue-parcours.js';
 import { entete, remplir, svg, graphiqueSemaines, duree, jourCourt, jourComplet, heureInstant, pluriel, chargement } from './commun.js';
+import { sectionJalons } from './jalons-section.js';
 import { mesures, totaux, taux, evolution, suiviComplet, COMPETENCES, carteJours, revisionsPrevues } from './calculs.js';
 
 let compteur = 0;
@@ -33,7 +34,7 @@ export function vue(ctx) {
   const livre = h('div', { class: 'livre' }, h('div', { class: 'livre-dos', 'aria-hidden': 'true' }), h('div', { class: 'livre-pages' }, chargement('Ouverture du registre…')));
   racine.append(entete('progres', { titre: 'Progrès', kanji: '帳簿', chapeau: 'Le registre de ce que vous avez fait : par niveau, par compétence, semaine après semaine. Il décrit votre activité ; il ne note pas votre japonais.' }), livre);
   const pages = livre.querySelector('.livre-pages');
-  let actif = true, tour = 0;
+  let actif = true, tour = 0, bilanOuvert = null;
 
   function dessiner() {
     const num = ++tour;
@@ -129,7 +130,9 @@ export function vue(ctx) {
       remplir(zoneRev, e.dues > 0 ? h('span', {}, `${pluriel(e.dues, 'révision')} ${e.dues > 1 ? 'vous attendent' : 'vous attend'}, sans retard compté. `) : h('span', {}, 'Aucune révision à faire pour l’instant. '), e.dues > 0 ? lien('#/revision', 'Réviser') : null);
     }, () => { if (actif && num === tour) zoneRev.remove(); });
 
-    pages.replaceChildren(ensemble, suite, parNiveau, parComp, graphes, jours, historique);
+    let jalons = null;
+    try { jalons = sectionJalons(ctx, { ouvert: bilanOuvert, surOuvrir: (id) => { bilanOuvert = id; } }); } catch { /* la liste des jalons est une aide : le registre reste affiché */ }
+    pages.replaceChildren(...[ensemble, suite, jalons, parNiveau, parComp, graphes, jours, historique].filter(Boolean));
   }
 
   const ouvrir = () => {

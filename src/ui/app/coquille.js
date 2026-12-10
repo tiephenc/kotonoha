@@ -38,6 +38,7 @@ import { installerRecherche } from './recherche.js';
 import { installerCadre } from './cadre.js';
 import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
 import { installerTempsEtude } from './temps-etude.js';
+import { installerJalons } from './jalons.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -115,6 +116,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   // réglages de l'ouverture faits sur cet appareil avant qu'ils suivent le compte : envoyés une fois au journal
   for (const [sujet, v] of prefsOuvertureAEnvoyer(journal.view.prefs)) reglerPref(journal, sujet, v).catch(() => { /* lecture seule : restent locaux */ });
   appliquerPrefs();
+  ctx.jalons = installerJalons(ctx); // jalons de maîtrise : détection différée après les enregistrements, scène du renard
 
   // ——— Alertes du journal (tampon, lecture seule, éviction, schéma) ———
   const alertesJournal = () => {
@@ -226,6 +228,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
       ctx.modules = [...await chargerModules(), ...ctx.cat.modulesSupplement];
       ctx.validation = await chargerValidation(BASE_DONNEES);
       cat.statut = 'pret';
+      ctx.jalons?.planifier();
     } catch (e) { cat.statut = 'erreur'; cat.erreur = e; }
     if (!discret || besoinCatalogue()) rendre({ focus: false });
   }

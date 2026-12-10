@@ -80,6 +80,8 @@ export function vueReglages(ctx) {
   volume.addEventListener('change', () => { if (reglerVolume(Number(volume.value))) versCompte('ouverture.volume', Number(volume.value)); else ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); });
   const blocVolume = h('p', { class: 'reg-volume' }, h('label', { for: 'reg-ouverture-volume' }, 'Volume de la musique d’ouverture'), volume, volTexte);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
+  const swJalons = bascule('reg-jalons', 'Afficher les jalons', 'jalon.actif', true, ['Jalons affichés.', 'Jalons masqués : rien ne s’affichera de lui-même.']);
+  const swScenes = bascule('reg-jalons-scenes', 'Afficher les scènes de jalons', 'jalon.scene', true, ['Scènes de jalons affichées.', 'Scènes de jalons masquées.']);
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
   const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
   const radiosTheme = THEMES.map((v) => {
@@ -279,6 +281,8 @@ export function vueReglages(ctx) {
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de la première version de KOTONOHA, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels et leur niveau n’est pas certifié. Les examens d’entraînement puisent aussi dans le corpus de la première version : ce ne sont pas des épreuves officielles du JLPT.`), swPerso.element),
+    h('section', { class: 'carte', 'aria-labelledby': 'reg-jalons-titre' }, h('h2', { id: 'reg-jalons-titre' }, 'Jalons'),
+      h('p', { class: 'aide-courte' }, 'Un jalon marque une maîtrise prouvée dans la durée, jamais l’activité. Désactivés, les jalons ne s’affichent plus d’eux-mêmes ; la liste reste consultable dans Progrès.'), swJalons.element, swScenes.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-anki' }, h('h2', { id: 'reg-anki' }, 'Fiches Anki'),
       h('p', {}, 'Importer votre collection Anki avec sa progression (cartes maîtrisées, en cours, échéances, historique), puis la réviser ici. Les fiches importées font partie de la sauvegarde.'),
@@ -302,5 +306,5 @@ export function vueReglages(ctx) {
   }
   const finVoix = surVoix(majVoix);
   const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swJalons.regler(lirePref(j, 'jalon.actif', true)); swScenes.regler(lirePref(j, 'jalon.scene', true)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
 }
