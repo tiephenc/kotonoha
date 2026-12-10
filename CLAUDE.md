@@ -1,31 +1,29 @@
 # KOTONOHA · 言の葉 — consignes pour Claude Code
 
-Site gratuit de préparation au JLPT (N4 → N2) en français. PWA hors connexion, publiée sur GitHub Pages (`main`, racine).
-**Pour reprendre le travail : lire d'abord [KOTONOHA_REPRISE.md](KOTONOHA_REPRISE.md).** Architecture : [KOTONOHA_ARCHITECTURE.md](KOTONOHA_ARCHITECTURE.md). Outils : [KOTONOHA_OUTILS_ET_ENVIRONNEMENT.md](KOTONOHA_OUTILS_ET_ENVIRONNEMENT.md).
+Site gratuit de préparation au JLPT (N5 → N1) en français. PWA hors connexion, publiée sur GitHub Pages : <https://tiephenc.github.io/kotonoha/> (branche `publication`, construite par `tools/publication.mjs`).
+Documents de référence : [LISEZMOI.md](LISEZMOI.md) (persistance), [SYNCHRONISATION.md](SYNCHRONISATION.md), [FORMAT-SAUVEGARDE.md](FORMAT-SAUVEGARDE.md), [LISEZMOI-DESIGN-SYSTEM.md](LISEZMOI-DESIGN-SYSTEM.md), [MIGRATION-V1.md](MIGRATION-V1.md).
 
-## Architecture (à connaître avant toute modification)
+## Architecture
 
-- **Site monofichier** : `index.html` (~5,7 Mo, ~11 700 lignes) contient le HTML, le CSS, **un seul `<script>` classique** (à partir de la ligne ~923, pas de module, pas de bundler) et toutes les données.
-- `index.html` était généré (`build.py`), mais le générateur est introuvable : il est **désormais modifié directement**. Modifications minimes ; les nouvelles fonctionnalités vont dans `app/*.js` (registre `KX.view` / `KX.on`, voir KOTONOHA_ARCHITECTURE.md).
-- Le site n'a aucune dépendance npm. `package.json` ne sert qu'aux outils de développement (Playwright, axe-core). Pas de TypeScript, pas de Python.
-- Très grosses lignes de données : `const SORT` (~200 ko, l. ~9119), `window.JMV` (JMdict, ~1,7 Mo, l. ~9513), `const KVG` (KanjiVG, ~1,6 Mo, l. ~9523). **Ne jamais lire `index.html` en entier** : utiliser Grep, puis Read avec `offset`/`limit`.
-- Hors ligne : `sw.js` (constante `VERSION` à changer à chaque publication pour invalider le cache), `manifest.webmanifest`, `icon-*.png`.
-- Comptes : Firebase (Auth + Firestore via REST, règles dans `firebase/firestore.rules`) ou Supabase en option (`supabase/schema.sql`). Les clés Firebase/Supabase côté client sont publiques par conception ; la sécurité repose sur les règles.
-- `vendor/sql-wasm.*` : sql.js pour lire les paquets Anki. `sons/` : ambiances du minuteur Focus.
+- Modules ES natifs, JavaScript annoté en JSDoc, aucune dépendance d'exécution, aucune construction. `package.json` ne sert qu'aux outils de développement (Playwright, axe-core).
+- Couches : `src/core` (domaine pur, sans DOM ni réseau), `src/app` (commandes, journal d'opérations), `src/infra` (IndexedDB, Firebase, import Anki, catalogue), `src/ui` (interface ; `src/ui/app/espaces/*` pour chaque espace).
+- Données : `donnees/` ; les fichiers du corpus ont des empreintes SHA-256 figées, vérifiées au chargement. Ne jamais les réécrire : les corrections passent par `donnees/corrections/CORRECTIONS.json` (surcouche, autorisation datée et citée), les ordres alternatifs des phrases à ordonner par `donnees/ordonner/VARIANTES.json`.
+- Stockage : IndexedDB `kotonoha2-*`, clés `localStorage` `kotonoha2.*`, caches `k2v2-*`. **Ne jamais renommer ces préfixes** : la progression des utilisateurs en dépend. La progression de la première version (`kotonoha.progress.v1`) n'est que lue, par « Venir de la première version de KOTONOHA ».
+- Politique de sécurité du contenu stricte : aucun style ni script en ligne (animations par l'API Web Animations).
+- La première version (site monofichier) reste dans l'historique : étiquettes `v1-finale` et `v1-finale-sources`.
 
 ## Règles
 
-- **Données pédagogiques** (unités, exercices, vocabulaire, lectures, sens, tracés) : ne rien modifier sans demande explicite. Voir la skill `kotonoha-contenu-japonais`.
-- Respecter la direction artistique existante (rouge `#D2233F`, papier `#F2E8D8`, Shippori Mincho / Zen Kaku Gothic New). Pas de refonte non demandée.
+- **Données pédagogiques** : ne rien modifier sans demande explicite ; tout contenu japonais passe par la relecture de l'agent `kotonoha-linguiste`. Voir la skill `kotonoha-contenu-japonais`.
+- Direction artistique : garance `#A3302A`, papier `#F7F0E0`, fond `#ECE2CB`, Shippori Mincho B1 / Zen Kaku Gothic New ; renard comme mascotte. Pas de refonte non demandée.
 - Interface en français : typographie française (espace insécable avant `: ; ? !`, guillemets « »), ton sobre.
-- Licences : JMV reste CC BY-SA 4.0, KVG reste CC BY-SA 3.0 ; conserver les mentions.
-- Pas de commit, push, ni déploiement sans accord explicite (les commandes git sensibles demandent confirmation).
-- Aucun secret dans le dépôt.
+- Licences : JMdict CC BY-SA 4.0, KanjiVG CC BY-SA 3.0, kamon de Wikimedia Commons ; conserver les mentions.
+- Pas de commit, push ni déploiement sans accord explicite.
+- Aucun secret dans le dépôt (la configuration Firebase côté client est publique par conception ; la sécurité repose sur `firebase/firestore.rules`).
 
 ## Vérifier
 
-- Un hook vérifie après chaque modification que le JavaScript de `index.html` compile encore.
-- `npm run check` : syntaxe (index.html, app/, sw.js) et intégrité des données (`tools/data-integrity.mjs`, référence `tools/data-baseline.json` : ne la réécrire qu'après validation explicite).
-- `npm test` : tests Playwright (Chromium, Firefox, Chrome, Edge, mobile, tablette). WebKit sous Windows est instable : `WEBKIT=1` pour le lancer.
-- Servir localement : `npm run serve` (`tools/serve.mjs`, 127.0.0.1:8765). Ne pas utiliser `python -m http.server`, qui expose `.git` et les sauvegardes.
-- Publication : changer `VERSION` dans `sw.js`.
+- `npm run test:unit` : tests Node (dont intégrité du catalogue, corrections, migration).
+- `npm test` : Playwright (chromium, firefox, mobile ; `WEBKIT=1` pour WebKit, instable sous Windows). Serveur lancé par la configuration (`tools/serve.mjs`, port 8766). Pour un autre port, une copie non suivie de la configuration et `KX_ORIGINE`.
+- Servir localement : `npm run serve`. Ne pas utiliser `python -m http.server`, qui expose `.git`.
+- Publication : `npm run publier`, commit et push de `../kotonoha-publication` (branche `publication`), puis vérifier `https://tiephenc.github.io/kotonoha/VERSION.json`.

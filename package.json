@@ -4,11 +4,11 @@
   "description": "Outils de développement de KOTONOHA (le site lui-même n'a aucune dépendance npm).",
   "type": "module",
   "scripts": {
-    "serve": "node tools/serve.mjs 8765",
+    "serve": "node tools/serve.mjs 8766",
     "test": "playwright test",
     "test:chromium": "playwright test --project=chromium",
-    "check": "node tools/check.mjs",
-    "test:unit": "node --test \"v2/tests/unit/*.test.mjs\""
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "publier": "node tools/publication.mjs ../kotonoha-publication"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",
