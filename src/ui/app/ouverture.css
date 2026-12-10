@@ -1,0 +1,80 @@
+/* KOTONOHA · ouverture animée « Le renard de 1984 » (ouverture.js). Scène SVG plein écran animée par l'API Web Animations ; ici
+   le rideau, la porte (carton, bouton), les boutons, les lignes de balayage cathodiques, l'extinction et le mouvement réduit. */
+
+/* Avant que le rideau soit posé (theme-tot.js → ouverture.js) : écran noir, rien de la page. */
+html[data-ouverture] body { background: #0B0807; }
+html[data-ouverture] body > * { visibility: hidden; }
+html:has(> body > .ouv) { overflow: hidden; }
+
+.ouv {
+  position: fixed; inset: 0; z-index: 2147483000;
+  background: #0B0807; color: #F7F0E0; overflow: hidden; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.ouv-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* lignes de balayage, léger voile cathodique, vignette */
+.ouv::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 240, 220, .05) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, .7) 100%); }
+.ouv-jp { fill: #FFE07A; font: 800 50px "Shippori Mincho B1", "Yu Mincho", serif; letter-spacing: 14px; }
+
+/* boutons : discrets, lisibles, cibles de 44 px */
+.ouv-actions { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between;
+  gap: 12px; padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); z-index: 2;
+  animation: ouv-fondu .4s ease-out .5s both; }
+.ouv-btn { min-height: 44px; min-width: 44px; padding: 0 18px; border: 1px solid rgba(247, 240, 224, .45); border-radius: 999px;
+  background: rgba(11, 8, 7, .6); color: #F7F0E0; font: 600 15px "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: .04em; cursor: pointer; }
+.ouv-btn-passer { margin-left: auto; }
+.ouv-btn:hover { border-color: #F2C14E; color: #FFE07A; }
+.ouv-btn:focus-visible { outline: 3px solid #F2C14E; outline-offset: 3px; }
+
+/* ——— porte : carton de la série « … had logos in 1984 », point rouge en veille, bouton à lettrage étendu rayé ——— */
+.ouv-carton { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); z-index: 1; margin: 0; width: min(88vw, 30em);
+  text-align: center; color: #FFFFFF; font: 500 clamp(15px, 2.1vw, 19px)/1.35 system-ui, -apple-system, "Segoe UI", "Helvetica Neue", sans-serif;
+  letter-spacing: .01em; text-wrap: balance; animation: ouv-fondu .6s ease-out .2s both; }
+.ouv-commencer { position: absolute; left: 50%; top: 72%; transform: translate(-50%, -50%); z-index: 1;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding: 16px clamp(14px, 4vw, 34px);
+  border: 0; border-radius: 6px; background: transparent; cursor: pointer; white-space: nowrap;
+  font: 400 clamp(11px, 2.9vw, 21px)/1 "Michroma", "Eurostile", "Arial Black", sans-serif; letter-spacing: .18em; text-transform: uppercase; max-width: 94vw;
+  color: #FFE07A;
+  /* lettres rayées : dégradé chaud coupé de fines lignes, comme les lettrages de 1984 */
+  background-image: repeating-linear-gradient(to bottom, transparent 0 .62em, rgba(11, 8, 7, .9) .62em .7em),
+    linear-gradient(to bottom, #FFF6E0 0%, #FFE07A 38%, #F2C14E 60%, #E8A33D 80%, #D9542B 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  /* double cadre néon : or dedans, framboise décalée dehors */
+  box-shadow: inset 0 0 0 2px #F2C14E, 0 0 14px rgba(242, 193, 78, .5), 6px 6px 0 0 #0B0807, 6px 6px 0 2px #FF3D8B, 6px 6px 20px 2px rgba(255, 61, 139, .5);
+  filter: drop-shadow(0 0 6px rgba(255, 224, 122, .55));
+  animation: ouv-fondu .5s ease-out .5s both, ouv-pouls 1.6s ease-in-out 1s infinite; }
+.ouv-commencer::before { content: "▶"; margin-right: .9em; font-size: .8em; -webkit-text-fill-color: #E8342C; color: #E8342C;
+  animation: ouv-clignote 1.1s steps(1) infinite; }
+.ouv-commencer:hover { box-shadow: inset 0 0 0 2px #FFE07A, 0 0 26px rgba(255, 224, 122, .75), 5px 5px 0 0 #0B0807, 5px 5px 0 2px #FF3D8B, 5px 5px 24px 2px rgba(255, 61, 139, .6); }
+.ouv-commencer:focus-visible { outline: 2px dashed rgba(255, 224, 122, .7); outline-offset: 12px; }
+.ouv-commencer-souris { display: none; }
+@media (hover: hover) and (pointer: fine) { .ouv-commencer-tactile { display: none; } .ouv-commencer-souris { display: inline; } }
+.ouv-veille { filter: drop-shadow(0 0 10px #E8342C) drop-shadow(0 0 22px rgba(232, 52, 44, .6)); }
+.ouv-conseil { position: absolute; left: 50%; top: calc(72% + 58px); transform: translateX(-50%); z-index: 1; margin: 0;
+  color: rgba(247, 240, 224, .72); font: 400 13px/1 "Michroma", "Eurostile", sans-serif; letter-spacing: .24em; text-transform: uppercase;
+  animation: ouv-fondu .6s ease-out .9s both; }
+@keyframes ouv-pouls { 50% { filter: drop-shadow(0 0 12px rgba(255, 224, 122, .9)); } }
+@keyframes ouv-clignote { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ouv-commencer, .ouv-commencer::before { animation: ouv-fondu .3s ease-out both; } }
+.ouv-reduite .ouv-commencer, .ouv-reduite .ouv-commencer::before { animation: ouv-fondu .3s ease-out both; }
+.ouv-porte.ouv-reduite .ouv-svg { visibility: hidden; }
+
+/* ——— extinction cathodique : l'image s'écrase en une ligne, puis en un point, et le rideau s'efface sur la page ——— */
+.ouv-fin { animation: ouv-sortie .55s linear forwards; pointer-events: none; }
+.ouv-fin .ouv-svg { animation: ouv-eteint .55s cubic-bezier(.7,0,.3,1) forwards; transform-origin: 50% 50%; }
+@keyframes ouv-sortie { 0%, 72% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ouv-eteint {
+  0% { transform: scale(1, 1); filter: brightness(1); }
+  40% { transform: scale(1, .006); filter: brightness(3); }
+  70% { transform: scale(.0, .006); filter: brightness(4); }
+  100% { transform: scale(0, 0); filter: brightness(0); }
+}
+@keyframes ouv-fondu { from { opacity: 0; } to { opacity: 1; } }
+
+/* mouvement réduit : scène fixe dans son état final, simple fondu */
+.ouv-reduite .ouv-svg { animation: ouv-fondu .3s ease-out both; }
+.ouv-reduite.ouv-fin { animation: ouv-fondu-sortie .5s ease-in forwards; }
+.ouv-reduite.ouv-fin .ouv-svg { animation: ouv-fondu-sortie .5s ease-in forwards; }
+@keyframes ouv-fondu-sortie { to { opacity: 0; } }

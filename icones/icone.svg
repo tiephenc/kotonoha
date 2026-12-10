@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>KOTONOHA · 言の葉</title>
+  <!-- Emblème « le renard de 1984 » de l'ouverture (src/ui/app/ouverture-logo.js) : soleil rayé, anneau néon, masque de kitsune.
+       Généré depuis ouverture-logo.js ; les PNG en dérivent : node tools/icones.mjs -->
+  <defs>
+    <radialGradient id="fond" cx=".5" cy=".45" r=".7">
+      <stop offset="0" stop-color="#211915"/>
+      <stop offset="1" stop-color="#0B0807"/>
+    </radialGradient>
+    <clipPath id="clip-soleil"><circle cx="200" cy="214" r="150"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#fond)"/>
+  <g id="embleme">
+   <g transform="translate(256 262) scale(1.08) translate(-200 -214)">
+    <circle cx="200" cy="214" r="176" fill="none" stroke="#F2C14E" stroke-width="9"/>
+    <g clip-path="url(#clip-soleil)">
+      <rect x="50" y="64.0" width="300" height="48.0" fill="#FFE07A"/>
+      <rect x="50" y="118.0" width="300" height="39.0" fill="#F2C14E"/>
+      <rect x="50" y="163.0" width="300" height="36.0" fill="#E8A33D"/>
+      <rect x="50" y="206.5" width="300" height="30.0" fill="#D9542B"/>
+      <rect x="50" y="247.0" width="300" height="24.0" fill="#C2334D"/>
+      <rect x="50" y="284.5" width="300" height="19.5" fill="#A3302A"/>
+      <rect x="50" y="319.0" width="300" height="13.5" fill="#7A2A6B"/>
+      <rect x="50" y="347.5" width="300" height="16.5" fill="#7A2A6B"/>
+    </g>
+    <g stroke-linejoin="round">
+      <path d="M70 28L178 168L52 206Z" fill="#F7F0E0"/><path d="M330 28L222 168L348 206Z" fill="#F7F0E0"/>
+      <path d="M84 64L150 160L74 184Z" fill="#241A13"/><path d="M316 64L250 160L326 184Z" fill="#241A13"/>
+      <path d="M48 168L8 264L92 270Z" fill="#F7F0E0"/><path d="M352 168L392 264L308 270Z" fill="#F7F0E0"/>
+      <path d="M44 166L356 166L332 250L262 334L200 404L138 334L68 250Z" fill="#F7F0E0"/>
+      <path d="M144 300L256 300L200 382Z" fill="#EFDFC6"/>
+      <path d="M200 180C216 200 216 222 200 244C184 222 184 200 200 180Z" fill="#E0473F"/>
+      <path d="M98 232L178 214M302 232L222 214" fill="none" stroke="#E0473F" stroke-width="9" stroke-linecap="round"/>
+      <path d="M184 368L216 368L200 388Z" fill="#241A13"/>
+      <path d="M116 248L180 232L170 262Z" fill="#241A13"/><path d="M284 248L220 232L230 262Z" fill="#241A13"/>
+    </g>
+   </g>
+  </g>
+</svg>
