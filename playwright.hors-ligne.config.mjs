@@ -15,5 +15,10 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    // HORS_LIGNE_TOUS=1 : aussi Firefox et WebKit (moteur de Safari, iPhone et iPad)
+    ...(process.env.HORS_LIGNE_TOUS ? [
+      { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+      { name: 'iphone', use: { ...devices['iPhone 14'] } },
+    ] : []),
   ],
 });

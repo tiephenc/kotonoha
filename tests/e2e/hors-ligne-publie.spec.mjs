@@ -46,13 +46,36 @@ test.afterAll(async () => {
   if (dossier && existsSync(dossier)) rmSync(dossier, { recursive: true, force: true });
 });
 
+/**
+ * Coupe ou rétablit le réseau. Chromium et WebKit : émulation hors ligne du navigateur. Firefox : l'émulation de Playwright y bloque
+ * la navigation avant le service worker (limite de l'outil, pas du site) ; on arrête donc vraiment le serveur, comme une coupure réelle.
+ */
+async function reseau(context, browserName, actif) {
+  if (browserName !== 'firefox') return context.setOffline(!actif);
+  if (!actif) {
+    await new Promise((ok) => serveur.close(ok)); serveur.closeAllConnections?.();
+  } else if (!serveur.listening) {
+    serveur = await servirDossier(dossier, PORT);
+    serveur.on('request', () => { requetesServeur++; });
+  }
+}
+/**
+ * Messages de console sans conséquence propres à WebKit (moteur de Safari) :
+ * - la clé de viewport « interactive-widget », qu'il ne connaît pas et ignore ;
+ * - la création d'une liste déroulante (`<select>`) : son arbre interne porte un style que WebKit signale à la politique de sécurité
+ *   (directive style-src-attr, échantillon vide, source dom.js à document.createElement) alors qu'aucun style du site n'est refusé ;
+ *   relevé le 10/12/2026 par l'événement securitypolicyviolation, la liste fonctionne normalement.
+ */
+const benin = (e, moteur) => /Viewport argument key "interactive-widget" not recognized/.test(e)
+  || (moteur === 'webkit' && e === "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy.");
+
 /** Contexte avec service workers, réseau externe refusé et compté, erreurs de console et requêtes échouées collectées. */
 async function nouveauContexte(browser, use) {
   const context = await browser.newContext({ ...use, serviceWorkers: 'allow', baseURL: ORIGINE });
   const suivi = { externes: [], erreurs: [], echecs: [] };
   await context.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => { suivi.externes.push(r.request().url()); return r.abort(); });
   const surveiller = (page) => {
-    page.on('console', (m) => { if (m.type() === 'error') suivi.erreurs.push(m.text()); });
+    page.on('console', (m) => { if (m.type() === 'error' && !benin(m.text(), browser.browserType().name())) suivi.erreurs.push(m.text()); });
     page.on('pageerror', (e) => suivi.erreurs.push(String(e)));
     page.on('requestfailed', (r) => suivi.echecs.push(`${r.url()} : ${r.failure()?.errorText}`));
   };
@@ -113,7 +136,7 @@ async function repondreSerie(page, n, { derniereOuverte = false } = {}) {
 
 const echecsBloquants = (suivi) => suivi.echecs.filter((e) => !/\.woff2\b|\/sons\//.test(e)); // polices du titre et sons : à la demande, repli prévu
 
-test('installation : le service worker prend le contrôle, le cache contient index.html et les modules', async ({ browser }, info) => {
+test('installation : le service worker prend le contrôle, le cache contient index.html et les modules', async ({ browser, browserName }, info) => {
   const { context, suivi } = await nouveauContexte(browser, info.project.use);
   const page = await context.newPage();
   await ouvrirPublie(page);
@@ -141,20 +164,20 @@ test('installation : le service worker prend le contrôle, le cache contient ind
   await context.close();
 });
 
-test('hors connexion : accueil rechargé, leçon, révision et Histoire s’ouvrent sans erreur ni requête', async ({ browser }, info) => {
+test('hors connexion : accueil rechargé, leçon, révision et Histoire s’ouvrent sans erreur ni requête', async ({ browser, browserName }, info) => {
   const { context, suivi } = await nouveauContexte(browser, info.project.use);
   const page = await context.newPage();
   await ouvrirPublie(page);
   await attendreInstalle(page);
   // pages visitées une fois en ligne (le contenu est dans le cache de la version, pas seulement la coquille)
-  await context.setOffline(true);
+  await reseau(context, browserName, false);
   const avant = requetesServeur;
   suivi.erreurs.length = 0; suivi.echecs.length = 0;
 
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
   await expect(page.locator('h1').first()).toBeVisible();
-  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+  if (browserName !== 'firefox') expect(await page.evaluate(() => navigator.onLine)).toBe(false);
 
   await ouvrirPublie(page, '#/lecon/1');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Les verbes et leurs groupes');
@@ -179,13 +202,16 @@ test('hors connexion : accueil rechargé, leçon, révision et Histoire s’ouvr
 
   expect(requetesServeur, 'aucune requête n’a atteint le serveur hors connexion (hors polices du titre)').toBeLessThanOrEqual(avant);
   expect(echecsBloquants(suivi), 'requêtes échouées hors polices du titre / sons').toEqual([]);
-  expect(suivi.erreurs.filter((e) => !/\.woff2|Failed to load resource/.test(e)), 'erreurs de console').toEqual([]);
+  // WebKit annonce les polices du titre non mises en cache sans leur adresse : toléré seulement si tous les échecs sont ces polices
+  const policesSeules = suivi.echecs.every((e) => /\.woff2 :/.test(e));
+  const muet = (e) => policesSeules && /^(Response served by service worker is an error|Cannot load \.)$/.test(e);
+  expect(suivi.erreurs.filter((e) => !/\.woff2|Failed to load resource/.test(e) && !muet(e)), 'erreurs de console').toEqual([]);
   expect(suivi.externes).toEqual([]);
-  await context.setOffline(false);
+  await reseau(context, browserName, true);
   await context.close();
 });
 
-test('reprise : réponses conservées après coupure du réseau et fermeture de la page ; retour en ligne sans perte', async ({ browser }, info) => {
+test('reprise : réponses conservées après coupure du réseau et fermeture de la page ; retour en ligne sans perte', async ({ browser, browserName }, info) => {
   const { context, suivi } = await nouveauContexte(browser, info.project.use);
   const page = await context.newPage();
   await ouvrirPublie(page, '#/lecon/1');
@@ -194,7 +220,7 @@ test('reprise : réponses conservées après coupure du réseau et fermeture de 
   await expect.poll(() => reponsesIdb(page)).toBe(3);
 
   // coupure brutale : réseau coupé, page fermée sans passer par « suivante » ni déchargement propre
-  await context.setOffline(true);
+  await reseau(context, browserName, false);
   await page.close({ runBeforeUnload: false });
 
   const page2 = await context.newPage();
@@ -209,7 +235,7 @@ test('reprise : réponses conservées après coupure du réseau et fermeture de 
   await expect(page2.getByRole('heading', { level: 1 })).toHaveText('Révisions');
 
   // retour en ligne : rechargement, rien n'est perdu, rien n'est dupliqué, aucun envoi externe
-  await context.setOffline(false);
+  await reseau(context, browserName, true);
   await page2.reload();
   await expect(page2.locator('html')).toHaveAttribute('data-pret', '1');
   expect(await reponsesIdb(page2)).toBe(5);
@@ -221,7 +247,7 @@ test('reprise : réponses conservées après coupure du réseau et fermeture de 
   await context.close();
 });
 
-test('mise à jour : proposée sans rien imposer pendant une activité, appliquée après acceptation', async ({ browser }, info) => {
+test('mise à jour : proposée sans rien imposer pendant une activité, appliquée après acceptation', async ({ browser, browserName }, info) => {
   const { context, suivi } = await nouveauContexte(browser, info.project.use);
   const page = await context.newPage();
   await ouvrirPublie(page, '#/lecon/1');
@@ -265,10 +291,10 @@ test('mise à jour : proposée sans rien imposer pendant une activité, appliqu�
   expect(await reponsesIdb(page)).toBe(1);
 
   // et la nouvelle version fonctionne hors ligne
-  await context.setOffline(true);
+  await reseau(context, browserName, false);
   await ouvrirPublie(page, '#/histoire');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Histoire du Japon');
-  await context.setOffline(false);
+  await reseau(context, browserName, true);
   expect(suivi.externes).toEqual([]);
   await context.close();
 });
