@@ -1,6 +1,6 @@
 // KOTONOHA · génère les icônes PNG depuis icones/icone.svg (Chromium de Playwright) : node tools/icones.mjs [--apercu <fichier.png>]
 // - icone-32 et icone-192/512 (« any ») : le carré arrondi du SVG, fond transparent autour ;
-// - icone-180 (Apple) et icone-masquable-512 : fond plein jusqu'aux bords (le système découpe lui-même la forme), feuille réduite
+// - icone-180 (Apple) et icone-masquable-512 : fond plein jusqu'aux bords (le système découpe lui-même la forme), emblème réduit
 //   dans la zone sûre des icônes masquables (cercle de 80 %).
 import { chromium } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const ICONES = join(dirname(fileURLToPath(import.meta.url)), '..', 'icones');
 const svg = readFileSync(join(ICONES, 'icone.svg'), 'utf8');
-// Variante pleine : rectangle sans arrondi, feuille ramenée à 78 % autour du centre.
-const plein = svg.replace(/rx="116"/, 'rx="0"').replace('<g id="feuille">', '<g id="feuille" transform="translate(256 256) scale(.78) translate(-256 -256)">');
+// Variante pleine : rectangle sans arrondi, emblème ramené à 78 % autour du centre.
+const plein = svg.replace(/rx="116"/, 'rx="0"').replace('<g id="embleme">', '<g id="embleme" transform="translate(256 256) scale(.78) translate(-256 -256)">');
 const SORTIES = [['icone-32.png', 32, svg], ['icone-192.png', 192, svg], ['icone-512.png', 512, svg], ['icone-180.png', 180, plein], ['icone-masquable-512.png', 512, plein]];
 
 const navigateur = await chromium.launch();

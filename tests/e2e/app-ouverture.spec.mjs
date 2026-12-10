@@ -1,5 +1,5 @@
-// OUVERTURE ANIMÉE (ouverture.js) « La feuille et le soleil levant » : porte « Toucher pour commencer » quand le son est actif (le
-// geste lance image et musique), scène néon de 6,4 s, passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le
+// OUVERTURE ANIMÉE (ouverture.js) « Le renard de 1984 » : porte « Toucher pour commencer » quand le son est actif (carton, point
+// rouge en veille, image posée et arrêtée ; le geste lance image et musique), scène néon de 6,4 s, passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le
 // son », mouvement réduit, réglages par appareil (sans son : pas de porte), « Revoir l'ouverture » ; absente en navigation pilotée
 // sans « ?ouverture ».
 import { test, expect } from '@playwright/test';
@@ -8,7 +8,9 @@ import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
 const rideau = (page) => page.locator('.ouv');
 const passer = (page) => page.getByRole('button', { name: 'Passer', exact: true });
 const commencer = (page) => page.locator('.ouv-commencer');
-const animationsScene = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.ouv-svg')).length);
+// animations de la scène qui tournent (la porte les pose à l'arrêt ; le point en veille n'en fait pas partie)
+const animationsScene = (page) => page.evaluate(() => document.getAnimations()
+  .filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.ouv-svg') && !a.effect.target.matches('.ouv-veille')).length);
 
 test('absente par défaut en navigation pilotée (tests)', async ({ page }) => {
   await ouvrir(page, null, '#/');
@@ -25,12 +27,15 @@ test('se joue au moins 5 s puis disparaît d’elle-même ; la page est prête d
   await expect(commencer(page)).toHaveAccessibleName(/(Toucher|Cliquer) pour commencer/);
   expect((await commencer(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1'); // la page se prépare pendant l'attente
+  await expect(page.locator('.ouv-carton')).toHaveText('Et si KOTONOHA avait eu son générique en 1984…');
+  await expect(page.locator('.ouv-veille')).toHaveCount(1);
   await page.waitForTimeout(700);
   expect(await animationsScene(page)).toBe(0); // rien ne joue avant le geste
   expect(await axe(page)).toEqual([]);
   await commencer(page).click();
   const debut = Date.now(); // chronomètre dès le geste
   await expect(commencer(page)).toHaveCount(0);
+  await expect(page.locator('.ouv-carton, .ouv-veille')).toHaveCount(0);
   await expect(page.locator('.ouv-lettre')).toHaveCount(8);
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.ouv')).length)).toBeGreaterThan(20);
   for (const b of await page.locator('.ouv-btn').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);

@@ -90,7 +90,7 @@ if (erreurs.length) { console.error(erreurs.join('\n')); process.exit(1); }
 
 const fichier = {
   format: 'kotonoha-catalogue-supplement/1',
-  niveau: NIVEAU.lv, origine: 'produit pour KOTONOHA (rédaction originale, 20/11/2026)',
+  niveau: NIVEAU.lv, origine: 'produit pour KOTONOHA 2.0 (rédaction originale, 20/11/2026)',
   table: { lv: NIVEAU.lv, n: LECONS.length, from: PREMIER_NUMERO, to: PREMIER_NUMERO + LECONS.length - 1, bilans: [CONF.bilan, CONF.bilan + BILANS.length - 1], phase: CONF.phase, title: NIVEAU.title, goal: NIVEAU.goal },
   modules: MODULES.map(([de, a, nom, lv, x]) => [PREMIER_NUMERO + de, PREMIER_NUMERO + a, nom, lv, x]),
   ...d,
