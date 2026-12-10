@@ -11,7 +11,8 @@ import { MANIFESTE } from '../../core/catalogue.js';
 import { modeFurigana, attributFurigana, kanjiConnus } from '../../core/furigana-niveau.js';
 import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
-import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
+import { lirePref, reglerPref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
+import { recopierPrefsOuverture, prefsOuvertureAEnvoyer } from './ouverture.js';
 import { h, fr, definirKanjiConnus } from './dom.js';
 import { note } from './composants-app.js';
 import { chargerValidation } from './validation.js';
@@ -109,7 +110,10 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     try { if (reduit) localStorage.setItem('kotonoha2.mouvement', 'reduit'); else localStorage.removeItem('kotonoha2.mouvement'); } catch { /* stockage refusé */ }
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
     appliquerSaison(lirePref(journal, 'affichage.saison', SAISON_DEFAUT));
+    recopierPrefsOuverture(journal.view.prefs); // réglages de l'ouverture venus du compte : copie pour le prochain lancement
   };
+  // réglages de l'ouverture faits sur cet appareil avant qu'ils suivent le compte : envoyés une fois au journal
+  for (const [sujet, v] of prefsOuvertureAEnvoyer(journal.view.prefs)) reglerPref(journal, sujet, v).catch(() => { /* lecture seule : restent locaux */ });
   appliquerPrefs();
 
   // ——— Alertes du journal (tampon, lecture seule, éviction, schéma) ———

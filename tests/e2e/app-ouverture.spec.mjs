@@ -220,3 +220,15 @@ test('accueil : frise aux motifs de la saison du site, décorative', async ({ pa
   const saison = await page.evaluate(() => document.documentElement.dataset.saison);
   if (['printemps', 'ete', 'automne', 'hiver'].includes(saison)) await expect(frise).toHaveAttribute('data-saison', saison);
 });
+
+test('réglages de l’ouverture gardés dans le journal (ils suivent le compte) et recopiés pour le lancement', async ({ page }) => {
+  await ouvrir(page, null, '#/reglages');
+  await page.getByRole('group', { name: 'Animation d’ouverture' }).getByText(/^Hiver/).click();
+  await page.getByRole('switch', { name: 'Son de l’ouverture' }).click();
+  await expect(page.getByRole('switch', { name: 'Son de l’ouverture' })).not.toBeChecked();
+  // un autre appareil : stockage local vierge, même journal → les réglages reviennent du journal
+  await page.evaluate(() => { localStorage.removeItem('kotonoha2.ouverture-choix'); localStorage.removeItem('kotonoha2.ouverture-son'); });
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('kotonoha2.ouverture-choix'), localStorage.getItem('kotonoha2.ouverture-son')])).toEqual(['hiver', 'non']);
+});

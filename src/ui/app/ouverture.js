@@ -45,6 +45,25 @@ export const volumeOuverture = () => { const v = Number.parseInt(lire(CLE_VOLUME
 export const reglerVolume = (v) => { try { if (v >= 100) localStorage.removeItem(CLE_VOLUME); else localStorage.setItem(CLE_VOLUME, String(Math.max(0, Math.round(v)))); return true; } catch { return false; } };
 
 /**
+ * Réglages de l'ouverture dans le journal : ils suivent le compte d'un appareil à l'autre. Le stockage local en reste la copie,
+ * seule lisible au lancement (theme-tot.js décide avant l'ouverture du journal).
+ */
+export const PREFS_OUVERTURE = Object.freeze({
+  'ouverture.active': { lire: ouvertureActive, poser: (v) => reglerOuverture(v !== false), defaut: true },
+  'ouverture.son': { lire: sonActif, poser: (v) => reglerSon(v !== false), defaut: true },
+  'ouverture.choix': { lire: choixOuverture, poser: (v) => reglerChoix(v), defaut: 'saison' },
+  'ouverture.volume': { lire: volumeOuverture, poser: (v) => reglerVolume(Number.isFinite(v) ? v : 100), defaut: 100 },
+});
+/** Recopie dans le stockage local les réglages présents dans le journal (`prefs` : vue du journal). */
+export function recopierPrefsOuverture(prefs) {
+  for (const [sujet, r] of Object.entries(PREFS_OUVERTURE)) if (prefs?.[sujet] && prefs[sujet].v !== r.lire()) r.poser(prefs[sujet].v);
+}
+/** Réglages locaux que le journal n'a pas encore (appareil réglé avant la synchronisation) : [sujet, valeur] à enregistrer. */
+export function prefsOuvertureAEnvoyer(prefs) {
+  return Object.entries(PREFS_OUVERTURE).filter(([sujet, r]) => !prefs?.[sujet] && r.lire() !== r.defaut).map(([sujet, r]) => [sujet, r.lire()]);
+}
+
+/**
  * Fête du jour (Nouvel An, Tanabata, Obon) : `?fete=tanabata` dans l'adresse, sinon la date, mais seulement quand l'ouverture
  * suit la saison du site (un choix fixe ou « au hasard » dans les Réglages est respecté).
  */
