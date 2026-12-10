@@ -1,0 +1,115 @@
+▶ règles Firestore et adaptateur REST (emulateur)
+  ✖ V-REG-03 · horodatage serveur par commit + REQUEST_TIME, accepté par la règle receivedAt == request.time (537.9114ms)
+  ✖ V-REG-01 · lot : recréation, modification, suppression, horodatage fourni, champ en trop : tout est refusé (39.1221ms)
+  ✖ T-SEC-RULES · B ne lit, ne liste ni n’écrit chez A ; sans jeton, aucun accès (26.6825ms)
+  ✖ V-REG-05 · suppression d’un objet : refusée sans marqueur, refusée avant T + M avec marqueur ; un autre compte ne supprime rien (23.5054ms)
+  ✖ V-REG-07 · marqueur erased/ : accepté pour un objet listé, refusé pour un objet non listé ou un lot inconnu (119.6512ms)
+  ✖ V-REG-07 · unerase/ : accepté avant T ; ensuite plus de lot, plus de marqueur ; remplacement du marqueur permis ; objet recréable (20.7225ms)
+  ✔ V-REG-07 · unerase/ avant le lot : le lot ne peut plus être créé (42.2546ms)
+  ✔ V-REG-07 · lot d’effacement : liste de 0 ou de plus de 1 000 objets, champ en trop, createdAt fourni : refusés (110.7757ms)
+  ✔ V-REG-02a · deletion/{uid} : création avec requestedAt serveur, refus de l’heure du client, de la modification, annulation avant le terme (57.1386ms)
+  ﹣ V-REG-02b à d · après T : annulation de la suppression et de l’effacement refusées ; après T + M : suppressions permises (0.2986ms) # l’émulateur et le projet ne permettent pas d’avancer l’heure : exige 73 h réelles (tools/verif-fournisseur.mjs --phase=2)
+  ﹣ V-REG-05 (limites) · nombre d’appels get()/exists() par écriture groupée, 500 écritures par commit, repli unitaire (0.0886ms) # mesure à constater, sans assertion possible ici : tools/verif-fournisseur.mjs (V-REG-05, V-REG-07 partie client)
+  ﹣ V-REG-04 · ordre de visibilité des écritures concurrentes (recouvrement de lecture) (0.0625ms) # mesure sur le service réel seulement : tools/verif-fournisseur.mjs (V-REG-04)
+  ﹣ V-REG-06 · sauvegardes du fournisseur : récupération à un instant donné, délais de purge (0.0544ms) # se constate dans la console du projet, non automatisable
+  ﹣ V-AUTH-01 · un mot de passe de 14 caractères est refusé PAR LE SERVEUR (0.0711ms) # émulateur : non représentatif (politique de mot de passe, comptes, délais) ; à constater sur le projet de test
+  ﹣ V-AUTH-02 · changement de mot de passe : les autres sessions perdent leur jeton ; suppression du compte par le port supprimerCompteAuth (0.0592ms) # émulateur : non représentatif (politique de mot de passe, comptes, délais) ; à constater sur le projet de test
+  ﹣ V-AUTH-03 · région des données d’authentification (0.0434ms) # se constate dans la console du projet, non automatisable
+✖ règles Firestore et adaptateur REST (emulateur) (2048.9238ms)
+ℹ tests 16
+ℹ suites 1
+ℹ pass 3
+ℹ fail 6
+ℹ cancelled 0
+ℹ skipped 7
+ℹ todo 0
+ℹ duration_ms 2172.6499
+
+✖ failing tests:
+
+test at v2\tests\firebase\regles.test.mjs:89:3
+✖ V-REG-03 · horodatage serveur par commit + REQUEST_TIME, accepté par la règle receivedAt == request.time (537.9114ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:91:15)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Promise.all (index 0)
+      at async Suite.run (node:internal/test_runner/test:1905:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }
+
+test at v2\tests\firebase\regles.test.mjs:95:3
+✖ V-REG-01 · lot : recréation, modification, suppression, horodatage fourni, champ en trop : tout est refusé (39.1221ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:98:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }
+
+test at v2\tests\firebase\regles.test.mjs:110:3
+✖ T-SEC-RULES · B ne lit, ne liste ni n’écrit chez A ; sans jeton, aucun accès (26.6825ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:113:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }
+
+test at v2\tests\firebase\regles.test.mjs:124:3
+✖ V-REG-05 · suppression d’un objet : refusée sans marqueur, refusée avant T + M avec marqueur ; un autre compte ne supprime rien (23.5054ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:126:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }
+
+test at v2\tests\firebase\regles.test.mjs:135:3
+✖ V-REG-07 · marqueur erased/ : accepté pour un objet listé, refusé pour un objet non listé ou un lot inconnu (119.6512ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async Object.createErased (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:151:47)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:139:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }
+
+test at v2\tests\firebase\regles.test.mjs:145:3
+✖ V-REG-07 · unerase/ : accepté avant T ; ensuite plus de lot, plus de marqueur ; remplacement du marqueur permis ; objet recréable (20.7225ms)
+  Error: refusé par les règles
+      at err (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:10:53)
+      at call (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:40:64)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async create (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/src/infra/remote-firestore.js:50:17)
+      at async TestContext.<anonymous> (file:///C:/Users/tieph/Documents/DEV/KOTONOHA/kotonoha-wt-ph1-emul/v2/tests/firebase/regles.test.mjs:147:5)
+      at async Test.run (node:internal/test_runner/test:1409:7)
+      at async Suite.processPendingSubtests (node:internal/test_runner/test:974:7) {
+    code: 'denied',
+    status: 'PERMISSION_DENIED'
+  }

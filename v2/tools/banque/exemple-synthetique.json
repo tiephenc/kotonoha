@@ -1,0 +1,1220 @@
+{
+ "format": "kotonoha-banque-items",
+ "version": 1,
+ "synthetique": true,
+ "avertissement": "DONNEES SYNTHETIQUES D ESSAI : aucun contenu pedagogique, ne jamais servir a un apprenant.",
+ "items": [
+  {
+   "version": 1,
+   "id": "SYNTH-0001",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 1",
+   "options": [
+    "[SYNTH] 1-a",
+    "[SYNTH] 1-b",
+    "[SYNTH] 1-c",
+    "[SYNTH] 1-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0002",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 2",
+   "options": [
+    "[SYNTH] 2-a",
+    "[SYNTH] 2-b",
+    "[SYNTH] 2-c",
+    "[SYNTH] 2-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0003",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 3",
+   "options": [
+    "[SYNTH] 3-a",
+    "[SYNTH] 3-b",
+    "[SYNTH] 3-c",
+    "[SYNTH] 3-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0004",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 4",
+   "options": [
+    "[SYNTH] 4-a",
+    "[SYNTH] 4-b",
+    "[SYNTH] 4-c",
+    "[SYNTH] 4-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0005",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 5",
+   "options": [
+    "[SYNTH] 5-a",
+    "[SYNTH] 5-b",
+    "[SYNTH] 5-c",
+    "[SYNTH] 5-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0006",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 6",
+   "options": [
+    "[SYNTH] 6-a",
+    "[SYNTH] 6-b",
+    "[SYNTH] 6-c",
+    "[SYNTH] 6-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0007",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 7",
+   "options": [
+    "[SYNTH] 7-a",
+    "[SYNTH] 7-b",
+    "[SYNTH] 7-c",
+    "[SYNTH] 7-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0008",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 8",
+   "options": [
+    "[SYNTH] 8-a",
+    "[SYNTH] 8-b",
+    "[SYNTH] 8-c",
+    "[SYNTH] 8-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0009",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 9",
+   "options": [
+    "[SYNTH] 9-a",
+    "[SYNTH] 9-b",
+    "[SYNTH] 9-c",
+    "[SYNTH] 9-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0010",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 10",
+   "options": [
+    "[SYNTH] 10-a",
+    "[SYNTH] 10-b",
+    "[SYNTH] 10-c",
+    "[SYNTH] 10-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0011",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 11",
+   "options": [
+    "[SYNTH] 11-a",
+    "[SYNTH] 11-b",
+    "[SYNTH] 11-c",
+    "[SYNTH] 11-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": true,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0012",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 12",
+   "options": [
+    "[SYNTH] 12-a",
+    "[SYNTH] 12-b",
+    "[SYNTH] 12-c",
+    "[SYNTH] 12-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0013",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 13",
+   "options": [
+    "[SYNTH] 13-a",
+    "[SYNTH] 13-b",
+    "[SYNTH] 13-c",
+    "[SYNTH] 13-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0014",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 14",
+   "options": [
+    "[SYNTH] 14-a",
+    "[SYNTH] 14-b",
+    "[SYNTH] 14-c",
+    "[SYNTH] 14-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0015",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 15",
+   "options": [
+    "[SYNTH] 15-a",
+    "[SYNTH] 15-b",
+    "[SYNTH] 15-c",
+    "[SYNTH] 15-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0016",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 16",
+   "options": [
+    "[SYNTH] 16-a",
+    "[SYNTH] 16-b",
+    "[SYNTH] 16-c",
+    "[SYNTH] 16-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0017",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 17",
+   "options": [
+    "[SYNTH] 17-a",
+    "[SYNTH] 17-b",
+    "[SYNTH] 17-c",
+    "[SYNTH] 17-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0018",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 18",
+   "options": [
+    "[SYNTH] 18-a",
+    "[SYNTH] 18-b",
+    "[SYNTH] 18-c",
+    "[SYNTH] 18-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0019",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 19",
+   "options": [
+    "[SYNTH] 19-a",
+    "[SYNTH] 19-b",
+    "[SYNTH] 19-c",
+    "[SYNTH] 19-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0020",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 20",
+   "options": [
+    "[SYNTH] 20-a",
+    "[SYNTH] 20-b",
+    "[SYNTH] 20-c",
+    "[SYNTH] 20-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0021",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 21",
+   "options": [
+    "[SYNTH] 21-a",
+    "[SYNTH] 21-b",
+    "[SYNTH] 21-c",
+    "[SYNTH] 21-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0022",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 22",
+   "options": [
+    "[SYNTH] 22-a",
+    "[SYNTH] 22-b",
+    "[SYNTH] 22-c",
+    "[SYNTH] 22-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0023",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 23",
+   "options": [
+    "[SYNTH] 23-a",
+    "[SYNTH] 23-b",
+    "[SYNTH] 23-c",
+    "[SYNTH] 23-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0024",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 24",
+   "options": [
+    "[SYNTH] 24-a",
+    "[SYNTH] 24-b",
+    "[SYNTH] 24-c",
+    "[SYNTH] 24-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0025",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 25",
+   "options": [
+    "[SYNTH] 25-a",
+    "[SYNTH] 25-b",
+    "[SYNTH] 25-c",
+    "[SYNTH] 25-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0026",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 26",
+   "options": [
+    "[SYNTH] 26-a",
+    "[SYNTH] 26-b",
+    "[SYNTH] 26-c",
+    "[SYNTH] 26-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0027",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 27",
+   "options": [
+    "[SYNTH] 27-a",
+    "[SYNTH] 27-b",
+    "[SYNTH] 27-c",
+    "[SYNTH] 27-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0028",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 28",
+   "options": [
+    "[SYNTH] 28-a",
+    "[SYNTH] 28-b",
+    "[SYNTH] 28-c",
+    "[SYNTH] 28-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0029",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 29",
+   "options": [
+    "[SYNTH] 29-a",
+    "[SYNTH] 29-b",
+    "[SYNTH] 29-c",
+    "[SYNTH] 29-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0030",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 30",
+   "options": [
+    "[SYNTH] 30-a",
+    "[SYNTH] 30-b",
+    "[SYNTH] 30-c",
+    "[SYNTH] 30-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0031",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 31",
+   "options": [
+    "[SYNTH] 31-a",
+    "[SYNTH] 31-b",
+    "[SYNTH] 31-c",
+    "[SYNTH] 31-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0032",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 32",
+   "options": [
+    "[SYNTH] 32-a",
+    "[SYNTH] 32-b",
+    "[SYNTH] 32-c",
+    "[SYNTH] 32-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0033",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 33",
+   "options": [
+    "[SYNTH] 33-a",
+    "[SYNTH] 33-b",
+    "[SYNTH] 33-c",
+    "[SYNTH] 33-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0034",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 34",
+   "options": [
+    "[SYNTH] 34-a",
+    "[SYNTH] 34-b",
+    "[SYNTH] 34-c",
+    "[SYNTH] 34-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0035",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 35",
+   "options": [
+    "[SYNTH] 35-a",
+    "[SYNTH] 35-b",
+    "[SYNTH] 35-c",
+    "[SYNTH] 35-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0036",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 36",
+   "options": [
+    "[SYNTH] 36-a",
+    "[SYNTH] 36-b",
+    "[SYNTH] 36-c",
+    "[SYNTH] 36-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0037",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 37",
+   "options": [
+    "[SYNTH] 37-a",
+    "[SYNTH] 37-b",
+    "[SYNTH] 37-c",
+    "[SYNTH] 37-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0038",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 38",
+   "options": [
+    "[SYNTH] 38-a",
+    "[SYNTH] 38-b",
+    "[SYNTH] 38-c",
+    "[SYNTH] 38-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0039",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 39",
+   "options": [
+    "[SYNTH] 39-a",
+    "[SYNTH] 39-b",
+    "[SYNTH] 39-c",
+    "[SYNTH] 39-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0040",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 40",
+   "options": [
+    "[SYNTH] 40-a",
+    "[SYNTH] 40-b",
+    "[SYNTH] 40-c",
+    "[SYNTH] 40-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0041",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 41",
+   "options": [
+    "[SYNTH] 41-a",
+    "[SYNTH] 41-b",
+    "[SYNTH] 41-c",
+    "[SYNTH] 41-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0042",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 42",
+   "options": [
+    "[SYNTH] 42-a",
+    "[SYNTH] 42-b",
+    "[SYNTH] 42-c",
+    "[SYNTH] 42-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0043",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 43",
+   "options": [
+    "[SYNTH] 43-a",
+    "[SYNTH] 43-b",
+    "[SYNTH] 43-c",
+    "[SYNTH] 43-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0044",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 44",
+   "options": [
+    "[SYNTH] 44-a",
+    "[SYNTH] 44-b",
+    "[SYNTH] 44-c",
+    "[SYNTH] 44-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0045",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 45",
+   "options": [
+    "[SYNTH] 45-a",
+    "[SYNTH] 45-b",
+    "[SYNTH] 45-c",
+    "[SYNTH] 45-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0046",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 46",
+   "options": [
+    "[SYNTH] 46-a",
+    "[SYNTH] 46-b",
+    "[SYNTH] 46-c",
+    "[SYNTH] 46-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "non-relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0047",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "読解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 47",
+   "options": [
+    "[SYNTH] 47-a",
+    "[SYNTH] 47-b",
+    "[SYNTH] 47-c",
+    "[SYNTH] 47-d"
+   ],
+   "reponse": 2,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0048",
+   "niveau": "N3",
+   "statut": "estime-v1",
+   "section": "聴解",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 48",
+   "options": [
+    "[SYNTH] 48-a",
+    "[SYNTH] 48-b",
+    "[SYNTH] 48-c",
+    "[SYNTH] 48-d"
+   ],
+   "reponse": 3,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true,
+   "audio": "[SYNTH] audio-factice"
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0049",
+   "niveau": "N5",
+   "statut": "estime-v1",
+   "section": "文字語彙",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 49",
+   "options": [
+    "[SYNTH] 49-a",
+    "[SYNTH] 49-b",
+    "[SYNTH] 49-c",
+    "[SYNTH] 49-d"
+   ],
+   "reponse": 0,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": true,
+   "incertain": false,
+   "synthetique": true
+  },
+  {
+   "version": 1,
+   "id": "SYNTH-0050",
+   "niveau": "N4",
+   "statut": "estime-v1",
+   "section": "文法",
+   "type": "qcm",
+   "consigne": "[SYNTHETIQUE] consigne d'essai 50",
+   "options": [
+    "[SYNTH] 50-a",
+    "[SYNTH] 50-b",
+    "[SYNTH] 50-c",
+    "[SYNTH] 50-d"
+   ],
+   "reponse": 1,
+   "provenance": {
+    "source": "donnees-synthetiques-outil-de-test"
+   },
+   "licence": "proprietaire_kotonoha",
+   "relecture": "relue",
+   "inedit": false,
+   "incertain": false,
+   "synthetique": true
+  }
+ ]
+}
