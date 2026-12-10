@@ -1,11 +1,11 @@
-// KOTONOHA · bande sonore de l'ouverture (« Le renard de 1984 »), synthétisée en direct (Web Audio, aucun fichier), dans l'esprit
+// KOTONOHA · bande sonore de l'ouverture, synthétisée en direct (Web Audio, aucun fichier), dans l'esprit
 // des génériques synthétiques des années 80, calée sur l'image (ouverture.js, 6,4 s) :
-//  0,0 s  mise sous tension (balayage montant, déclic) ; 0,3 s le point rouge : coup de grosse caisse ;
+//  0,0 s  ouverture (balayage montant, déclic) ; 0,3 s la graine du soleil : coup de grosse caisse ;
 //  0,55 s une note brève par bande du soleil, en montant ; arpège en doubles croches (gamme miyako-bushi : ré, mi♭, sol, la, si♭)
 //         sur une basse dont le filtre s'ouvre ; 0,9 s souffle des anneaux ; 1,4 s nappe qui monte pendant le tracé du renard ;
-//  2,72 s le renard s'allume : accord frappé, caisse claire ; 3,2 s une note pincée par lettre ; 3,85 s glissando des ombres ;
-//  4,0 s  la frappe : grosse caisse, caisse claire, cymbale, accord tenu ; 4,35 s cloche FM (言の葉) ; 4,6 s scintillements ;
-//  5,85 s extinction (balayage descendant).
+//  2,72 s le renard s'allume : accord frappé, caisse claire ; 3,2 s une note pincée par lettre ; 3,85 s glissando ;
+//  4,0 s  le mot se pose : grosse caisse, caisse claire, cymbale, accord tenu ; 4,35 s cloche FM (言の葉) ; 4,6 s bouquet de la saison ;
+//  5,85 s effacement (balayage descendant).
 // Peut démarrer en cours de route (après la porte, ou bouton « ♪ Activer le son ») : les évènements passés sont sautés, les nappes
 // reprennent en fondu.
 const HZ = (midi) => 440 * 2 ** ((midi - 69) / 12);
