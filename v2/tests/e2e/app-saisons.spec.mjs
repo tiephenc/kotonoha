@@ -9,6 +9,8 @@ const regler = (page, sujet, v) => page.evaluate(async ([s, x]) => { const { jou
 
 test('choix de la saison dans les Réglages : appliqué, enregistré, repris au rechargement ; classique sans saison', async ({ page }) => {
   const erreurs = surveillerConsole(page);
+  // Le thème par défaut suit l'heure : midi, pour que les couleurs attendues soient celles du jour quelle que soit l'heure du test.
+  await page.clock.setFixedTime(new Date(2026, 6, 15, 12, 0, 0));
   await ouvrir(page, {}, '#/reglages');
   const html = page.locator('html');
   // Par défaut : selon la date (décembre à février : hiver, etc.).

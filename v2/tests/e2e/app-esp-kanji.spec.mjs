@@ -38,9 +38,10 @@ test('écritoire : kanji du jour animé, entrées, tableau d’état, licence Ka
   await expect(page.locator('#kj-licence')).toContainText('KanjiVG');
   await expect(page.locator('#kj-licence')).toContainText('CC BY-SA 3.0');
   await expect(page.locator('.kj-vedette-trace .zt-apercu')).toBeVisible();
-  await expect(page.locator('.kj-vedette-trace .zt-trait')).toHaveCount(traitsDe('起').length);
-  await expect(page.locator('.kj-vedette-sens')).toContainText('起');
-  await expect(page.locator('.kj-vedette-sens')).toContainText('se lever');
+  // premier kanji du parcours (leçon N5-1), et non le premier par numéro de leçon (起, N4)
+  await expect(page.locator('.kj-vedette-trace .zt-trait')).toHaveCount(traitsDe('人').length);
+  await expect(page.locator('.kj-vedette-sens')).toContainText('人');
+  await expect(page.locator('.kj-vedette-sens')).toContainText('personne');
   expect(await page.locator('.kj-table tbody tr').count()).toBeGreaterThanOrEqual(2);
   await expect(page.locator('.kj-table tbody tr').last()).toContainText('Tous');
   expect(await axe(page)).toEqual([]);
@@ -53,6 +54,8 @@ test('parcourir : niveaux, leçons, liste filtrable par état, fiche d’un kanj
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/kanji/parcourir');
   await expect(page.getByRole('heading', { level: 1, name: 'Parcourir' })).toBeVisible();
+  await expect(page.locator('.kj-niveau[aria-current="true"]')).toHaveText('N5'); // premier niveau du parcours
+  await page.locator('.kj-niveau', { hasText: 'N4' }).click();
   await expect(page.locator('.kj-niveau[aria-current="true"]')).toHaveText('N4');
   expect(await page.locator('.kj-lecon').count()).toBeGreaterThan(5);
   await expect(page.locator('.kj-lecon').first()).toContainText('起');

@@ -85,7 +85,7 @@ test('leçons : niveaux, registre d’une leçon, fiche avec exemples, écoute i
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/vocab/lecons');
   await expect(page.locator('.vo-niveau')).toHaveCount(5);
-  await expect(page.locator('.vo-niveau[aria-current="true"]')).toHaveText('N4');
+  await expect(page.locator('.vo-niveau[aria-current="true"]')).toHaveText('N5'); // premier niveau du parcours
   await page.locator('.vo-niveau', { hasText: 'N5' }).click();
   await expect(page).toHaveURL(/lecons\/n5$/);
   await page.goto('/v2/index.html#/vocab/lecon/1');

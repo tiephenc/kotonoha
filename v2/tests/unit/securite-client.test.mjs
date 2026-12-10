@@ -29,6 +29,8 @@ test('chaque page HTML de v2 déclare une CSP sans unsafe-inline ni unsafe-eval,
 test('index.html : connect-src limité à l’origine et aux trois hôtes Firebase ; service worker seulement dans le dossier publié, confiné à sa portée', () => {
   const t = readFileSync(join(v2, 'index.html'), 'utf8');
   assert.match(t, /connect-src 'self' https:\/\/firestore\.googleapis\.com https:\/\/identitytoolkit\.googleapis\.com https:\/\/securetoken\.googleapis\.com;/);
+  // les prises du shadowing (enregistreur.js) se relisent depuis une adresse blob: ; sans media-src, default-src 'self' les bloque
+  assert.match(t, /media-src 'self' blob:;/);
   // dépôt : aucun sw.js, hors ligne désactivé ; un seul point d'enregistrement, gardé par l'interrupteur
   assert.ok(!existsSync(join(v2, 'sw.js')));
   assert.match(readFileSync(join(v2, 'src/app/hors-ligne-config.js'), 'utf8'), /export const HORS_LIGNE_ACTIF = false;/);
