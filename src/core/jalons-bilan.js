@@ -117,7 +117,7 @@ export function bilanJalon(id, e) {
   const suite = aReviser !== undefined
     ? { texte: `Réviser la leçon ${etiq(aReviser)}${lecon(aReviser)?.titre ? `${NB}: ${lecon(aReviser).titre}` : ''}.`, href: `#/lecon/${aReviser}` }
     : e.prochaine ? { texte: `Étudier la leçon suivante${NB}: ${etiq(e.prochaine.numero)}${e.prochaine.titre ? ` · ${e.prochaine.titre}` : ''}.`, href: `#/lecon/${e.prochaine.numero}` }
-      : { texte: 'Toutes les leçons sont étudiées : les révisions du jour gardent vos acquis.', href: '#/revision' };
+      : { texte: `Toutes les leçons sont étudiées${NB}: les révisions du jour gardent vos acquis.`, href: '#/revision' };
 
   // 4. Une activité de consolidation
   const activite = genre === 'niveau'

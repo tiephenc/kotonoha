@@ -255,7 +255,7 @@ html[data-mouvement="reduit"] .esp-perso *, html[data-mouvement="reduit"] .esp-p
 .jalons .jalon-liste { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
 .jalons .jalon-ligne { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--filet-encre, #c9bda3); }
 .jalons .jalon-ligne-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.jalons .jalon-bilan { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--filet-encre, #c9bda3); border-left: 4px solid var(--garance-pan, #A3302A); border-radius: 6px; }
+.jalons .jalon-bilan { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--filet-encre, #c9bda3); border-radius: 6px; }
 .jalons .jalon-bilan h3 { margin-top: 0; }
 .jalons .jalon-bilan h4 { margin: 12px 0 4px; }
 .jalons .jalon-bilan-liste { margin: 0; padding-left: 1.2em; }
