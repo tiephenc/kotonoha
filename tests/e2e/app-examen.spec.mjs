@@ -68,7 +68,7 @@ test('examen N3 : arrêt en cours, seules les questions abordées sont comptées
   await zone.getByRole('button', { name: 'Arrêter l’examen' }).click();
   await expect(zone.locator('.ex-score')).toHaveText(/sur 2 /);
   await expect(zone).toContainText(/questions non abordées : elles ne sont pas comptées/);
-  await expect(zone.locator('.examen-corrige li')).toHaveCount(2);
+  await expect(zone.locator('.examen-corrige li.corrige-q')).toHaveCount(2);
 });
 
 test('examen blanc V1 (unité 54) : l’examen noté reste indisponible, l’examen d’entraînement N4 est proposé', async ({ page }) => {

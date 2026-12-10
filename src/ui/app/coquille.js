@@ -309,6 +309,15 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     document.title = `${v.titre} · KOTONOHA`;
     marquerNavigation(r);
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
+    if (r.vue === 'lecon' && r.section) allerASection(v.element, r.section);
+  }
+  /** `#/lecon/<n>/<clé>` : défilement vers la section `s-<clé>` et focus sur son titre. Une clé absente de la leçon laisse la page en haut. */
+  function allerASection(racine, cle) {
+    const s = racine.querySelector(`#s-${CSS.escape(cle)}`), t = s?.querySelector('h2');
+    if (!s || !t) return;
+    t.setAttribute('tabindex', '-1');
+    s.scrollIntoView({ behavior: 'auto', block: 'start' });
+    t.focus({ preventScroll: true });
   }
   // temps d'étude actif : une séance s'ouvre sur les écrans d'étude et s'écrit au journal quand on les quitte
   const tempsEtude = installerTempsEtude({ vueDe: () => analyser(location.hash).vue, ecrire: (sujet, p) => journal.record('session', sujet, p), maintenant: ctx.maintenant });

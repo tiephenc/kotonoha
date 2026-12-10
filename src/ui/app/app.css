@@ -262,9 +262,28 @@ dialog.dlg h2 { margin: 0; }
 .examen-a-revoir, .examen-corrige { margin-top: var(--space-5, 20px); }
 .corrige-partie { margin-top: var(--space-3); }
 .corrige-partie > summary { cursor: pointer; min-height: 24px; font-weight: 700; }
-.corrige-partie ol { display: grid; gap: var(--space-4); padding-left: 1.4em; }
-.corrige-partie li { padding-left: var(--space-2); border-left: 3px solid var(--color-border); }
-.corrige-partie li.corrige-faux { border-left-color: var(--color-border-strong); }
+/* Corrigé façon manuel : une question par bloc, rubriques courtes, rien ne dépasse de la colonne (mobile 375 px). */
+.corrige-liste { display: grid; gap: var(--space-4); padding-left: 1.4em; margin: var(--space-3) 0; }
+.corrige-liste li.corrige-q { padding-left: var(--space-3); border-left: 3px solid var(--color-border); min-width: 0; overflow-wrap: anywhere; }
+.corrige-liste li.corrige-faux { border-left-color: var(--color-border-strong); }
+.corrige-liste li.corrige-lente { border-left-style: dashed; }
+.corrige-justes { margin-top: var(--space-3); }
+.corrige-justes > summary { cursor: pointer; min-height: 24px; font-weight: 700; color: var(--color-text-2); }
+.corrige-bloc { margin-top: var(--space-3); }
+.corrige-rubrique { margin: 0 0 var(--space-1, 4px); font: var(--type-meta); font-weight: 700; color: var(--color-text-2); }
+.corrige-reponses { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1, 4px) var(--space-3); margin: var(--space-3) 0 0; }
+.corrige-reponses dt { font-weight: 700; color: var(--color-text-2); }
+.corrige-reponses dd { margin: 0; min-width: 0; }
+.corrige-ordre { display: flex; flex-wrap: wrap; gap: var(--space-1, 4px) var(--space-2); list-style: none; margin: 0; padding: 0; }
+.corrige-seg { padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.corrige-seg-mal { border-color: var(--color-error); text-decoration: underline wavy var(--color-error); text-underline-offset: 4px; font-weight: 700; }
+.corrige-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.corrige-choix-cite { border-left: 3px solid var(--color-error); padding-left: var(--space-3); }
+.corrige-exemples, .fiche-types, .fiche-modules, .fiche-modules ul, .fiche-priorites, .corrige-points ul { margin: 0; padding-left: 1.2em; }
+.corrige-points > summary { cursor: pointer; min-height: 24px; font-weight: 700; color: var(--color-text-2); }
+.corrige-fiche { margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm); background: var(--color-surface-2); }
+.corrige-fiche h4 { margin: 0 0 var(--space-2); }
+.corrige-renvoi { margin-top: var(--space-3); }
 .consigne { font-weight: 700; max-width: var(--measure-fr); }
 .gram-complement { margin-top: var(--space-5, 20px); }
 

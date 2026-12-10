@@ -32,8 +32,10 @@ export const ADRESSES_V1 = Object.freeze({ aujourdhui: '#/', entrainer: '#/revis
   paquets: '#/anki', chemin: '#/parcours', 'detente-jeux': '#/jeux', detente: '#/maison', soutenir: '#/apropos/soutenir', mentions: '#/apropos/mentions', export: '#/reglages' });
 /** Segment d'adresse d'un espace : jeton court, jamais de texte libre. */
 export const SEGMENT = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+/** Clé d'une section de leçon dans l'adresse (`#/lecon/12/grammar`) : jeton court, jamais de texte libre. */
+const SECTION_LECON = /^[a-z][a-z0-9-]{0,23}$/;
 
-/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'erreurs'|'anki'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'examen'|'introuvable', numero?: number, niveau?: string, groupe?: string}} */
+/** @param {string} hash @returns {{vue: 'accueil'|'parcours'|'lecon'|'revision'|'erreurs'|'anki'|'positionnement'|'compte'|'reglages'|'focus'|'pause'|'effacement'|'kana'|'examen'|'introuvable', numero?: number, niveau?: string, groupe?: string, section?: string}} */
 export function analyser(hash) {
   const h = String(hash ?? '').replace(/^#\/?/, '').replace(/\/+$/, '');
   if (h === '') return { vue: 'accueil' };
@@ -53,9 +55,10 @@ export function analyser(hash) {
   // Espaces (Vocabulaire, Lire, Atelier, Voyage, Détente, Profil…) : premier segment connu, puis au plus trois segments courts.
   if (ESPACES.includes(p[0]) && p.length <= 4 && p.slice(1).every((x) => SEGMENT.test(x))) return { vue: p[0], args: p.slice(1) };
   if (p.length === 1 && p[0] === 'examens') return { vue: 'examens' };
-  if (p.length === 2 && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1])) {
+  // `#/lecon/<n>` ou `#/lecon/<n>/<clé de section>` (grammar, reading, listen, vocab, kanji, quiz… : les id `s-<clé>` de la leçon)
+  if ((p.length === 2 || p.length === 3) && p[0] === 'lecon' && /^[1-9]\d{0,2}$/.test(p[1]) && (p.length === 2 || SECTION_LECON.test(p[2]))) {
     const numero = Number(p[1]);
-    if (numero <= DERNIERE_UNITE) return { vue: 'lecon', numero };
+    if (numero <= DERNIERE_UNITE) return p.length === 3 ? { vue: 'lecon', numero, section: p[2] } : { vue: 'lecon', numero };
   }
   return { vue: 'introuvable' };
 }
@@ -64,7 +67,7 @@ export function analyser(hash) {
 export const hashEcriture = (groupe) => (groupe ? `#/kana/ecrire/${groupe}` : '#/kana/ecrire');
 
 /** Adresse (hash) d'une vue. @param {string} vue @param {number|string} [numero] (pour `kana` : identifiant du groupe) */
-export function hashPour(vue, numero) {
+export function hashPour(vue, numero, section) {
   switch (vue) {
     case 'accueil': return '#/';
     // un niveau nommé est toujours explicite : « #/parcours » seul ouvre le niveau en cours de l'apprenant
@@ -80,7 +83,7 @@ export function hashPour(vue, numero) {
     case 'focus': return '#/focus';
     case 'pause': return '#/pause';
     case 'effacement': return '#/effacement';
-    case 'lecon': return `#/lecon/${numero}`;
+    case 'lecon': return section && SECTION_LECON.test(section) ? `#/lecon/${numero}/${section}` : `#/lecon/${numero}`;
     case 'examens': return '#/examens';
     default:
       if (!ESPACES.includes(vue)) throw new RangeError(`vue inconnue : ${vue}`);

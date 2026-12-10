@@ -232,7 +232,7 @@ main { padding-top: calc(var(--space-7) + 4px); }
 /* Notes : cadre fin et fond teint de leur couleur, plus de filet coloré épais à gauche ; idem pour les encadrés de l'écran. */
 .note { border: 1px solid color-mix(in srgb, var(--note-couleur) 45%, transparent); background: color-mix(in srgb, var(--note-couleur) 7%, var(--color-surface)); }
 .fiche-mot, .prod-modele, .eff-demande { border: 1px solid var(--filet-encre); border-radius: var(--radius-sm); background: var(--color-surface-2); padding: var(--space-3) var(--space-4); }
-.exemples li, .corrige-partie li { border-left-width: 1px; }
+.exemples li, .corrige-partie li.corrige-q { border-left-width: 1px; }
 .corrige-partie li.corrige-faux { border-left-color: var(--color-error); }
 /* Texte d'aide lisible pendant de longues séances */
 .aide-courte { font-size: 14.5px; }
