@@ -1,16 +1,17 @@
-// OUVERTURE ANIMÉE (ouverture.js) « Le renard de 1984 » : porte « Toucher pour commencer » quand le son est actif (carton, point
-// rouge en veille, image posée et arrêtée ; le geste lance image et musique), scène néon de 6,4 s, passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le
-// son », mouvement réduit, réglages par appareil (sans son : pas de porte), « Revoir l'ouverture » ; absente en navigation pilotée
-// sans « ?ouverture ».
+// OUVERTURE ANIMÉE (ouverture.js, ouverture-saisons.js) : porte quand le son est actif (scène vide et arrêtée, particules de la
+// saison, un seul bouton ensō « Entrer » ; le geste lance image et musique), scène de 6,4 s propre à la saison et aux couleurs du
+// thème, passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le son », mouvement réduit, réglages par appareil
+// (sans son : pas de porte), « Revoir l'ouverture » ; absente en navigation pilotée sans « ?ouverture ».
 import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
 
 const rideau = (page) => page.locator('.ouv');
 const passer = (page) => page.getByRole('button', { name: 'Passer', exact: true });
 const commencer = (page) => page.locator('.ouv-commencer');
-// animations de la scène qui tournent (la porte les pose à l'arrêt ; le point en veille n'en fait pas partie)
+// animations de la scène qui tournent (la porte les pose à l'arrêt ; les particules de la saison n'en font pas partie)
 const animationsScene = (page) => page.evaluate(() => document.getAnimations()
-  .filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.ouv-svg') && !a.effect.target.matches('.ouv-veille')).length);
+  .filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.ouv-svg') && !a.effect.target.closest('.ouv-ambiance')).length);
+const particules = (page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest?.('.ouv-ambiance')).length);
 
 test('absente par défaut en navigation pilotée (tests)', async ({ page }) => {
   await ouvrir(page, null, '#/');
@@ -24,18 +25,17 @@ test('se joue au moins 5 s puis disparaît d’elle-même ; la page est prête d
   await expect(rideau(page)).toHaveAttribute('data-ouverture', 'porte');
   await expect(commencer(page)).toBeVisible();
   await expect(commencer(page)).toBeFocused();
-  await expect(commencer(page)).toHaveAccessibleName(/(Toucher|Cliquer) pour commencer/);
+  await expect(commencer(page)).toHaveAccessibleName('Entrer');
   expect((await commencer(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('html')).toHaveAttribute('data-pret', '1'); // la page se prépare pendant l'attente
-  await expect(page.locator('.ouv-carton')).toHaveText('Et si KOTONOHA avait eu son générique en 1984…');
-  await expect(page.locator('.ouv-veille')).toHaveCount(1);
+  await expect(page.locator('.ouv-carton')).toHaveCount(0); // plus de carton : le bouton seul
   await page.waitForTimeout(700);
-  expect(await animationsScene(page)).toBe(0); // rien ne joue avant le geste
+  expect(await animationsScene(page)).toBe(0); // rien ne joue avant le geste…
+  expect(await particules(page)).toBeGreaterThan(10); // …sauf les particules de la saison
   expect(await axe(page)).toEqual([]);
   await commencer(page).click();
   const debut = Date.now(); // chronomètre dès le geste
   await expect(commencer(page)).toHaveCount(0);
-  await expect(page.locator('.ouv-carton, .ouv-veille')).toHaveCount(0);
   await expect(page.locator('.ouv-lettre')).toHaveCount(8);
   expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.ouv')).length)).toBeGreaterThan(20);
   for (const b of await page.locator('.ouv-btn').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -122,4 +122,31 @@ test('Réglages : ouverture et son désactivables par appareil, « Revoir l’ou
   await expect(sw).toBeChecked();
   await expect(swSon).toBeChecked();
   expect(await page.evaluate(() => [localStorage.getItem('kotonoha2.ouverture'), localStorage.getItem('kotonoha2.ouverture-son')])).toEqual([null, null]);
+});
+
+test('saison et thème : ?ouverture=<saison> force la saison ; les couleurs suivent le thème jour ou nuit', async ({ page }) => {
+  await ouvrir(page, null, '#/');
+  await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
+  const couleurs = async () => page.evaluate(() => {
+    const l = document.querySelector('.ouv-lettre'), r = getComputedStyle(document.documentElement);
+    const sonde = Object.assign(document.createElement('span'), { className: 'kds-masque' }); // --color-text résolue en rgb()
+    sonde.style.setProperty('color', r.getPropertyValue('--color-text')); document.body.append(sonde);
+    const attendu = getComputedStyle(sonde).color; sonde.remove();
+    return { lettre: getComputedStyle(l).fill, attendu, fond: getComputedStyle(document.querySelector('.ouv')).backgroundColor };
+  });
+  for (const saison of ['printemps', 'ete', 'automne', 'hiver']) {
+    await page.goto(`/index.html?ouverture=${saison}#/`);
+    await expect(page.locator(`.ouv-svg.ouv-${saison}`)).toHaveCount(1);
+    await expect(page.locator('.ouv-lettre')).toHaveCount(8);
+    const c = await couleurs(page);
+    expect(c.lettre).toBe(c.attendu);
+    if (saison === 'hiver') {
+      await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
+      const n = await couleurs(page);
+      expect(n.lettre).toBe(n.attendu);
+      expect(n.fond).not.toBe(c.fond); // fond du thème nuit
+    }
+    await passer(page).click();
+    await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
+  }
 });

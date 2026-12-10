@@ -1,21 +1,23 @@
-// KOTONOHA · ouverture animée « Le renard de 1984 » (générique néon façon logos des années 80), jouée pendant le vrai chargement
-// (6,4 s) :
-//  0,0 s  mise sous tension cathodique (une ligne blanche s'ouvre) ; 0,3 s un point rouge s'allume au centre ;
-//  0,55 s le soleil se construit bande par bande depuis le centre (jaune → prune) ; 0,9 s trois anneaux néon se tracent ;
-//  1,4 s  le masque de renard se trace au néon, trait après trait ; 2,75 s il s'allume (remplissage, éclat) ;
-//  3,2 s  KOTONOHA arrive lettre par lettre, étiré, avec des fantômes cyan et magenta qui se rejoignent ; 3,85 s les ombres
-//         empilées glissent en place ; 4,0 s le mot frappe ; 4,2 s filets, 言の葉 s'allume en grésillant ;
-//  4,6 s  reflet sur les lettres, étincelles ; 5,2 s scintillement ; 5,85 s extinction cathodique.
-// - Décision avant le premier rendu (theme-tot.js) : une fois par session d'onglet, sauf si désactivée (Réglages) ; `?ouverture` la force.
-// - Porte « Toucher pour commencer » quand le son est actif : les navigateurs n'autorisent le son qu'après un geste. Carton
-//   « Et si KOTONOHA avait eu son générique en 1984… », point rouge en veille à l'endroit où l'image démarre ; le geste (clic,
-//   toucher, Entrée, Espace) lance image et musique ensemble ; Échap ou « Passer » ferment sans jouer.
+// KOTONOHA · ouverture animée, jouée pendant le vrai chargement (6,4 s). Elle change avec la saison et prend les couleurs du
+// thème en cours (jour ou nuit, palette de la saison) : chaque forme porte une classe de ouverture.css qui lit les jetons du site.
+// Ce qui dépend de la saison (formation du soleil, particules, entrée des lettres, bouquet final) est dans ouverture-saisons.js.
+//  0,0 s  un trait d'horizon s'ouvre ; 0,3 s la graine du soleil (ou, l'été, une fusée) ; 0,55 s le soleil se construit bande
+//         par bande ; 0,9 s anneaux (tracés, ondes sur l'eau ou ensō selon la saison) ;
+//  1,4 s  le masque de renard se trace d'un trait d'encre ; 2,72 s il se remplit ;
+//  3,2 s  KOTONOHA (Shippori Mincho, capitales espacées) arrive lettre par lettre, à la manière de la saison ; 4,0 s le mot se pose ;
+//  4,2 s  filets, 言の葉 ; 4,6 s bouquet de la saison ; 5,85 s l'image s'efface.
+// - Décision avant le premier rendu (theme-tot.js) : une fois par session d'onglet, sauf si désactivée (Réglages) ; `?ouverture` la
+//   force, `?ouverture=hiver` (ou printemps, ete, automne) force aussi la saison.
+// - Porte quand le son est actif (les navigateurs n'autorisent le son qu'après un geste) : la scène vide, ses particules de saison,
+//   et un seul bouton, un ensō marqué 始 « Entrer » ; le geste (clic, toucher, Entrée, Espace) lance image et musique ensemble ;
+//   Échap ou « Passer » ferment sans jouer.
 // - Passable : bouton « Passer », Échap, clic ou toucher hors des boutons.
-// - Mouvement réduit (système ou Réglages) : logo fixe, fondu, 1,7 s.
+// - Mouvement réduit (système ou Réglages) : image fixe, sans particules, fondu, 1,7 s.
 // - Son (ouverture-son.js) : lancé par le geste de la porte ; si le navigateur le refuse quand même, l'image continue et le
 //   bouton « ♪ Activer le son » le relance, calé sur l'image en cours. Désactivable dans les Réglages (pas de porte alors).
 // Tout est construit par le DOM et animé par l'API Web Animations : aucun style en ligne, conforme à la politique de sécurité.
-import { NOIR, COULEURS as C, CENTRE, SOLEIL, BANDES, ANNEAUX, RENARD, TRACE, LETTRES, LARGEUR_MOT, HAUTEUR_MOT, OMBRES, STRIES } from './ouverture-logo.js';
+import { CENTRE, SOLEIL, BANDES, ANNEAUX, RENARD, TRACE } from './ouverture-logo.js';
+import { SAISONS, saisonOuverture, ambiance, formation, entreeLettre, bouquet } from './ouverture-saisons.js';
 
 export const CLE_ACTIVE = 'kotonoha2.ouverture'; // « non » : désactivée sur cet appareil
 export const CLE_SON = 'kotonoha2.ouverture-son'; // « non » : sans le son
@@ -23,7 +25,7 @@ export const CLE_VUE = 'kotonoha2.ouverture-vue'; // session : déjà jouée dan
 export const DUREE = 6.4; // secondes, effacement compris
 export const DUREE_REDUITE = 1.7;
 const SORTIE = 5.85;
-const ATTENTE = 0.27; // instant où l'image s'arrête pendant la porte : écran allumé, point rouge pas encore paru
+const MOT = 'KOTONOHA';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (nom, attrs = {}, ...enfants) => {
@@ -42,116 +44,100 @@ export const reglerOuverture = (on) => ecrire(CLE_ACTIVE, on);
 export const sonActif = () => lire(CLE_SON) !== 'non';
 export const reglerSon = (on) => ecrire(CLE_SON, on);
 
+/** Saison de l'image : `?ouverture=hiver` dans l'adresse, sinon celle du site (ou de la date). */
+export function saisonDemandee() {
+  const m = /[?&]ouverture=([a-z]+)/.exec(location.search);
+  return m && SAISONS.includes(m[1]) ? m[1] : saisonOuverture();
+}
 
 /** Mise en page selon l'orientation : repère 1600 × 900 (paysage) ou 900 × 1600 (portrait). */
 export function mise(paysage) {
   const W = paysage ? 1600 : 900, H = paysage ? 900 : 1600;
-  const ex = W / 2, ey = paysage ? 282 : 560, es = paysage ? 0.98 : 1.24;
-  const sm = paysage ? 0.9 : 0.76, ym = paysage ? 548 : 944;
-  return { W, H, ex, ey, es, sm, ym, xm: W / 2 - (LARGEUR_MOT * sm) / 2 + 8 * sm, yJp: ym + HAUTEUR_MOT * sm + (paysage ? 70 : 96) };
+  const ex = W / 2, ey = paysage ? 296 : 590, es = paysage ? 1 : 1.25;
+  const lm = paysage ? 1080 : 800, taille = paysage ? 112 : 86, ym = paysage ? 650 : 1040;
+  return { W, H, ex, ey, es, lm, taille, ym, xm: W / 2 - lm / 2, yJp: ym + (paysage ? 104 : 100) };
 }
 
-/** Étoile à quatre branches (étincelle). */
-const etoile = (x, y, r) => `M${x} ${y - r}Q${x + r * 0.16} ${y - r * 0.16} ${x + r} ${y}Q${x + r * 0.16} ${y + r * 0.16} ${x} ${y + r}Q${x - r * 0.16} ${y + r * 0.16} ${x - r} ${y}Q${x - r * 0.16} ${y - r * 0.16} ${x} ${y - r}Z`;
-
 /** Construit la scène (SVG) et la liste de ses animations, sans les démarrer. Les attributs donnent l'état final (mouvement réduit). */
-export function scene(paysage) {
-  const m = mise(paysage), { W, H, ex, ey, es, sm, ym, xm } = m;
+export function scene(paysage, saison = saisonDemandee()) {
+  const m = mise(paysage), { W, H, ex, ey, es, lm, taille, ym, xm } = m;
   const anims = [];
   const an = (el, images, debut, duree, easing = 'cubic-bezier(.2,.7,.2,1)', fill = 'both') => { anims.push([el, images, { delay: debut * 1000, duration: duree * 1000, fill, easing }]); return el; };
   const centre = (el, origine = 'center') => { el.style.transformBox = 'fill-box'; el.style.transformOrigin = origine; return el; };
   const [cx, cy] = CENTRE, R = SOLEIL;
-  const trait = (d, couleur, largeur, extra = {}) => s('path', { d, fill: 'none', stroke: couleur, 'stroke-width': largeur, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...extra });
+  const trait = (d, classe, extra = {}) => s('path', { d, class: classe, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', ...extra });
   const dessin = (el, debut, duree, easing = 'cubic-bezier(.5,0,.3,1)') => an(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], debut, duree, easing);
-  const allumage = (el, debut, duree = 0.5, fin = 1) => an(el, [{ opacity: 0 }, { opacity: 0.75 * fin, offset: 0.18 }, { opacity: 0.1, offset: 0.32 }, { opacity: fin, offset: 0.5 }, { opacity: 0.45 * fin, offset: 0.62 }, { opacity: fin }], debut, duree, 'linear');
+  const fondu = (el, debut, duree, de = 0) => an(el, [{ opacity: de }, { opacity: 1 }], debut, duree, 'ease-out');
 
-  // ——— mise sous tension : une ligne blanche s'étire puis s'ouvre en halo ———
-  const ligne = centre(s('rect', { x: 0, y: H / 2 - 2, width: W, height: 4, fill: C.blanc, opacity: 0 }));
-  an(ligne, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1) scaleY(1)', opacity: 1, offset: 0.45 }, { transform: 'scaleX(1) scaleY(70)', opacity: 0 }], 0, 0.26, 'cubic-bezier(.6,0,.4,1)', 'none');
+  // ——— ambiance de la saison (particules en boucle, sous tout le reste) ———
+  const couche = s('g', { class: 'ouv-ambiance' });
+  const ambiances = ambiance(saison, { s, W, H, couche });
 
-  // ——— soleil : point rouge, puis bandes depuis le centre ———
-  const point = centre(s('circle', { cx, cy, r: 26, fill: '#E8342C', opacity: 0 }));
-  an(point, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.3)', offset: 0.12 }, { opacity: 1, transform: 'scale(1)', offset: 0.25 },
-    { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: `scale(${R / 26})` }], 0.3, 1.0, 'cubic-bezier(.3,.6,.3,1)');
-  const bandes = BANDES.map(([a, b, c], i) => an(centre(s('rect', { x: cx - R, y: cy - R + a * 2 * R, width: 2 * R, height: (b - a) * 2 * R, fill: c })),
-    [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.06)', offset: 0.7 }, { transform: 'scaleX(1)' }], 0.55 + 0.075 * i, 0.42, 'cubic-bezier(.2,.8,.3,1)'));
-  const halo = an(s('circle', { cx, cy, r: R * 1.02, fill: 'url(#ouv-halo)' }), [{ opacity: 0 }, { opacity: 1 }], 0.7, 0.9, 'ease-out');
-  const anneaux = ANNEAUX.map(([r, c], i) => dessin(s('circle', { cx, cy, r, fill: 'none', stroke: c, 'stroke-width': 5, pathLength: 1, 'stroke-dasharray': '1 1', transform: `rotate(-90 ${cx} ${cy})` }), 0.9 + 0.14 * i, 0.7));
+  // ——— horizon : un trait fin s'ouvre depuis le centre, puis s'efface ———
+  const horizon = centre(s('rect', { class: 'ouv-horizon', x: W * 0.15, y: ey + 196 * es + 24, width: W * 0.7, height: 2, opacity: 0 }));
+  an(horizon, [{ transform: 'scaleX(0)', opacity: 1 }, { transform: 'scaleX(1)', opacity: 0.8, offset: 0.4 }, { transform: 'scaleX(1)', opacity: 0 }], 0, 1.2, 'cubic-bezier(.6,0,.3,1)', 'none');
 
-  // ——— renard : tracé au néon, puis allumage ———
-  const traces = TRACE.map((d, i) => dessin(trait(d, C.creme, 5, { pathLength: 1, 'stroke-dasharray': '1 1' }), 1.4 + 0.17 * i, 0.55));
-  const pleins = allumage(s('g', {},
-    ...RENARD.oreilles.map((d) => s('path', { d, fill: C.creme })), ...RENARD.oreillesIn.map((d) => s('path', { d, fill: C.encre })),
-    ...RENARD.joues.map((d) => s('path', { d, fill: C.creme })), s('path', { d: RENARD.visage, fill: C.creme }), s('path', { d: RENARD.museau, fill: '#EFDFC6' }),
-    s('path', { d: RENARD.flamme, fill: '#E0473F' }), ...RENARD.points.map(([x, y]) => s('circle', { cx: x, cy: y, r: 6, fill: '#E0473F' })),
-    trait(RENARD.marques, '#E0473F', 7), trait(RENARD.moustaches, '#E0473F', 5), s('path', { d: RENARD.truffe, fill: C.encre }),
-    ...RENARD.yeux.map((d) => s('path', { d, fill: C.encre })), trait(RENARD.bouche, C.encre, 4)), 2.72, 0.42);
-  const regard = an(s('g', {}, ...[[160, 246], [240, 246]].map(([x, y]) => s('circle', { cx: x, cy: y, r: 4, fill: C.flash }))),
-    [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0.2, offset: 0.45 }, { opacity: 1 }], 3.05, 0.4, 'linear');
-  const emblemeEchelle = centre(s('g', {}, s('g', { filter: 'url(#ouv-neon)' }, halo, s('g', { 'clip-path': 'url(#ouv-clip-soleil)' }, ...bandes), ...anneaux), point,
-    s('g', { filter: 'url(#ouv-neon-doux)' }, pleins, ...traces), regard), 'center');
-  an(emblemeEchelle, [{ transform: 'scale(1)' }, { transform: 'scale(1.045)', offset: 0.25 }, { transform: 'scale(1)' }], 2.72, 0.5, 'ease-out');
+  // ——— soleil : graine, bandes, anneaux, selon la saison ———
+  const f = formation(saison, { s, an, centre, cx, cy, R });
+  const graine = saison === 'ete' ? null : an(centre(s('circle', { class: 'ouv-graine', cx, cy, r: 22, opacity: 0 })),
+    [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.3)', offset: 0.15 }, { opacity: 1, transform: 'scale(1)', offset: 0.3 },
+      { opacity: 1, transform: 'scale(1)', offset: 0.45 }, { opacity: 0, transform: `scale(${R / 22})` }], 0.3, 0.9, 'cubic-bezier(.3,.6,.3,1)');
+  const bandes = BANDES.map(([a, b], i) => an(centre(s('rect', { class: `ouv-bande ouv-b${i}`, x: cx - R, y: cy - R + a * 2 * R, width: 2 * R, height: (b - a) * 2 * R })),
+    [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1.05)', offset: 0.7 }, { transform: 'scaleX(1)' }], 0.55 + 0.075 * i, 0.42, 'cubic-bezier(.2,.8,.3,1)'));
+  const disque = centre(s('g', {}, s('g', { 'clip-path': 'url(#ouv-clip-soleil)' }, ...bandes)));
+  if (f.disque) an(disque, ...f.disque);
+  let anneaux;
+  if (f.anneaux === 'enso') {
+    // ensō : un seul coup de pinceau, épais, ouvert, puis un second trait plus fin
+    anneaux = [dessin(s('circle', { class: 'ouv-enso', cx, cy, r: 178, fill: 'none', pathLength: 1, 'stroke-dasharray': '0.93 1', transform: `rotate(-70 ${cx} ${cy})` }), 0.9, 0.75, 'cubic-bezier(.6,0,.25,1)'),
+      dessin(s('circle', { class: 'ouv-enso ouv-enso-fin', cx, cy, r: 196, fill: 'none', pathLength: 1, 'stroke-dasharray': '0.4 1', transform: `rotate(140 ${cx} ${cy})` }), 1.25, 0.5)];
+  } else if (f.anneaux === 'ondes') {
+    anneaux = ANNEAUX.map(([r], i) => an(centre(s('circle', { class: `ouv-anneau ouv-anneau-${i}`, cx, cy, r, fill: 'none' })),
+      [{ transform: 'scale(.55)', opacity: 0 }, { opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 1 }], 0.9 + 0.14 * i, 0.9, 'cubic-bezier(.2,.7,.2,1)'));
+  } else {
+    anneaux = ANNEAUX.map(([r], i) => dessin(s('circle', { class: `ouv-anneau ouv-anneau-${i}`, cx, cy, r, fill: 'none', pathLength: 1, 'stroke-dasharray': '1 1', transform: `rotate(-90 ${cx} ${cy})` }), 0.9 + 0.14 * i, 0.7));
+  }
+
+  // ——— renard : tracé d'un trait d'encre, puis rempli ———
+  const traces = TRACE.map((d, i) => dessin(trait(d, 'ouv-trace', { pathLength: 1, 'stroke-dasharray': '1 1' }), 1.4 + 0.17 * i, 0.55));
+  const pleins = fondu(s('g', {},
+    ...RENARD.oreilles.map((d) => s('path', { d, class: 'ouv-r-clair' })), ...RENARD.oreillesIn.map((d) => s('path', { d, class: 'ouv-r-encre' })),
+    ...RENARD.joues.map((d) => s('path', { d, class: 'ouv-r-clair' })), s('path', { d: RENARD.visage, class: 'ouv-r-clair' }), s('path', { d: RENARD.museau, class: 'ouv-r-museau' }),
+    s('path', { d: RENARD.flamme, class: 'ouv-r-vif' }), ...RENARD.points.map(([x, y]) => s('circle', { cx: x, cy: y, r: 6, class: 'ouv-r-vif' })),
+    trait(RENARD.marques, 'ouv-r-vif-trait', { 'stroke-width': 7 }), trait(RENARD.moustaches, 'ouv-r-vif-trait', { 'stroke-width': 5 }), s('path', { d: RENARD.truffe, class: 'ouv-r-encre' }),
+    ...RENARD.yeux.map((d) => s('path', { d, class: 'ouv-r-encre' })), trait(RENARD.bouche, 'ouv-r-encre-trait', { 'stroke-width': 4 })), 2.72, 0.45);
+  const emblemeEchelle = centre(s('g', {}, ...f.avant, disque, ...anneaux, graine ?? '', ...f.apres, pleins, ...traces), 'center');
+  an(emblemeEchelle, [{ transform: 'scale(1)' }, { transform: 'scale(1.03)', offset: 0.3 }, { transform: 'scale(1)' }], 2.72, 0.6, 'ease-out');
   const embleme = s('g', { transform: `translate(${ex} ${ey}) scale(${es}) translate(${-cx} ${-cy})` }, emblemeEchelle);
 
-  // ——— KOTONOHA : capitales étendues, ombres empilées, faces rayées, fantômes chromatiques ———
-  const ecran = (el) => { el.style.mixBlendMode = 'screen'; return el; };
-  const regle = (l) => (l.evenodd ? { 'fill-rule': 'evenodd' } : {});
-  const lettres = LETTRES.map((l, i) => {
-    const t = 3.2 + 0.075 * i;
-    const ombres = OMBRES.map(([dx, dy, c], k) => an(s('path', { d: l.d, fill: c, transform: `translate(${dx} ${dy})`, ...regle(l) }),
-      [{ transform: 'translate(0px, 0px)' }, { transform: `translate(${dx}px, ${dy}px)` }], 3.85 + 0.05 * (2 - k) + 0.02 * i, 0.3, 'cubic-bezier(.3,1.5,.5,1)'));
-    const fantomes = [[C.cyan, -34], [C.magenta, 34]].map(([c, dx]) => an(ecran(s('path', { d: l.d, fill: c, opacity: 0, ...regle(l) })),
-      [{ opacity: 0.9, transform: `translate(${dx}px, 0px)` }, { opacity: 0.7, offset: 0.55 }, { opacity: 0, transform: 'translate(0px, 0px)' }], t, 0.5, 'cubic-bezier(.2,.7,.3,1)'));
-    const face = s('path', { d: l.d, fill: 'url(#ouv-gl)', mask: 'url(#ouv-stries)', ...regle(l) });
-    return an(centre(s('g', { class: 'ouv-lettre' }, ...ombres, ...fantomes, face), 'left center'),
-      [{ opacity: 0, transform: 'translateX(-70px) scaleX(1.9)' }, { opacity: 1, offset: 0.35 }, { transform: 'translateX(0px) scaleX(1)' }], t, 0.45, 'cubic-bezier(.15,.9,.25,1)');
+  // ——— KOTONOHA : capitales de Shippori Mincho, très espacées ———
+  const pas = lm / MOT.length;
+  const lettres = [...MOT].map((c, i) => {
+    const [images, duree, easing] = entreeLettre(saison, i);
+    return an(centre(s('text', { class: 'ouv-lettre', x: xm + pas * (i + 0.5), y: ym, 'text-anchor': 'middle', 'font-size': taille }, c), 'center bottom'), images, 3.2 + 0.075 * i, duree, easing);
   });
-  const reflet = an(s('rect', { x: -260, y: -40, width: 120, height: HAUTEUR_MOT + 80, fill: 'url(#ouv-reflet)', transform: 'skewX(-24)', opacity: 0 }),
-    [{ opacity: 1, transform: 'skewX(-24deg) translateX(0px)' }, { opacity: 1, transform: `skewX(-24deg) translateX(${LARGEUR_MOT + 420}px)` }], 4.6, 0.9, 'cubic-bezier(.5,0,.4,1)', 'none');
-  const motFrappe = centre(s('g', {}, ...lettres, s('g', { 'clip-path': 'url(#ouv-clip-mot)' }, reflet)), 'center');
-  an(motFrappe, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)', offset: 0.2 }, { transform: 'scale(1)' }], 4.0, 0.35, 'ease-out');
-  const mot = s('g', { transform: `translate(${xm} ${ym}) scale(${sm}) skewX(-8)` }, motFrappe);
+  const motPose = centre(s('g', { 'aria-hidden': 'true' }, ...lettres), 'center');
+  an(motPose, [{ transform: 'translateY(0px)' }, { transform: 'translateY(4px)', offset: 0.3 }, { transform: 'translateY(0px)' }], 4.0, 0.4, 'ease-out');
 
   // ——— filets et 言の葉 ———
-  const yj = m.yJp, demi = (LARGEUR_MOT * sm) / 2, vide = paysage ? 118 : 112;
-  const filets = [[-demi, -vide], [vide, demi]].map(([a, b], k) => an(centre(s('g', {},
-    s('rect', { x: W / 2 + a, y: yj - 15, width: b - a, height: 7, fill: C.vermillon }), s('rect', { x: W / 2 + a, y: yj - 2, width: b - a, height: 3, fill: C.or })), k ? 'left center' : 'right center'),
-  [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 4.2, 0.45, 'cubic-bezier(.3,0,.2,1)'));
-  const jp = allumage(s('text', { class: 'ouv-jp', x: W / 2, y: yj + 6, 'text-anchor': 'middle', lang: 'ja', filter: 'url(#ouv-neon-doux)' }, '言の葉'), 4.35, 0.55);
+  const yj = m.yJp, demi = lm / 2 - pas * 0.2, vide = paysage ? 120 : 112;
+  const filets = [[-demi, -vide], [vide, demi]].map(([a, b], k) => an(centre(s('rect', { class: 'ouv-filet', x: W / 2 + a, y: yj - 13, width: b - a, height: 2 }), k ? 'left center' : 'right center'),
+    [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], 4.2, 0.55, 'cubic-bezier(.3,0,.2,1)'));
+  const jp = an(centre(s('text', { class: 'ouv-jp', x: W / 2, y: yj, 'text-anchor': 'middle', lang: 'ja' }, '言の葉')),
+    [{ opacity: 0, transform: 'scale(.94)', letterSpacing: '4px' }, { opacity: 1, transform: 'scale(1)', letterSpacing: '14px' }], 4.35, 0.7, 'cubic-bezier(.2,.7,.2,1)');
 
-  // ——— étincelles et éclat de la frappe ———
-  const xs = (x) => xm + x * sm, ysm = (y) => ym + y * sm;
-  const etincelles = [[xs(LETTRES[1].x + 96), ysm(4), 4.7], [xs(LETTRES[6].x + 14), ysm(96), 5.0], [ex + (98 - cx) * es, ey + (44 - cy) * es, 5.3]]
-    .map(([x, y, t]) => an(centre(s('path', { d: etoile(x, y, 26), fill: C.blanc, opacity: 0 })),
-      [{ opacity: 1, transform: 'scale(0) rotate(0deg)' }, { opacity: 1, transform: 'scale(1) rotate(45deg)', offset: 0.4 }, { opacity: 0, transform: 'scale(0) rotate(90deg)' }], t, 0.55, 'ease-out', 'none'));
-  const eclat = an(ecran(s('ellipse', { cx: W / 2, cy: ym + HAUTEUR_MOT * sm / 2, rx: LARGEUR_MOT * sm * 0.75, ry: HAUTEUR_MOT * sm * 2.2, fill: 'url(#ouv-eclat)', opacity: 0 })), [{ opacity: 0 }, { opacity: 0.9, offset: 0.2 }, { opacity: 0 }], 4.0, 0.45, 'ease-out', 'none');
-  const eclatRenard = an(ecran(s('circle', { cx: ex, cy: ey, r: 230 * es, fill: 'url(#ouv-eclat)', opacity: 0 })), [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], 2.72, 0.45, 'ease-out', 'none');
+  // ——— bouquet de la saison ———
+  const fleurs = bouquet(saison, { s, an, centre, W, H, zone: [xm, ym - taille * 0.75, lm, taille] });
 
-  const lettresClip = LETTRES.map((l) => s('path', { d: l.d, 'clip-rule': l.evenodd ? 'evenodd' : 'nonzero' }));
   const scn = s('g', {},
     s('defs', {},
-      s('filter', { id: 'ouv-neon', x: '-30%', y: '-30%', width: '160%', height: '160%' },
-        s('feGaussianBlur', { stdDeviation: 9, result: 'flou' }),
-        s('feMerge', {}, s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'SourceGraphic' }))),
-      s('filter', { id: 'ouv-neon-doux', x: '-20%', y: '-20%', width: '140%', height: '140%' },
-        s('feGaussianBlur', { stdDeviation: 4, result: 'flou' }),
-        s('feMerge', {}, s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'SourceGraphic' }))),
-      s('radialGradient', { id: 'ouv-halo' }, s('stop', { offset: 0.6, 'stop-color': C.vermillon, 'stop-opacity': 0 }), s('stop', { offset: 0.85, 'stop-color': C.vermillon, 'stop-opacity': 0.35 }), s('stop', { offset: 1, 'stop-color': C.vermillon, 'stop-opacity': 0 })),
-      s('linearGradient', { id: 'ouv-gl', x1: 0, y1: 0, x2: 0, y2: HAUTEUR_MOT, gradientUnits: 'userSpaceOnUse' },
-        ...[[0, C.blanc], [0.42, C.flash], [0.7, C.or], [1, C.ambre]].map(([o, c]) => s('stop', { offset: o, 'stop-color': c }))),
-      s('radialGradient', { id: 'ouv-eclat' }, s('stop', { offset: 0, 'stop-color': C.blanc, 'stop-opacity': 0.75 }), s('stop', { offset: 0.45, 'stop-color': C.flash, 'stop-opacity': 0.3 }), s('stop', { offset: 1, 'stop-color': C.vermillon, 'stop-opacity': 0 })),
-      s('linearGradient', { id: 'ouv-reflet', x1: 0, y1: 0, x2: 1, y2: 0 },
-        s('stop', { offset: 0, 'stop-color': '#fff', 'stop-opacity': 0 }), s('stop', { offset: 0.5, 'stop-color': '#fff', 'stop-opacity': 0.85 }), s('stop', { offset: 1, 'stop-color': '#fff', 'stop-opacity': 0 })),
-      s('mask', { id: 'ouv-stries', maskUnits: 'userSpaceOnUse', x: -100, y: -100, width: LARGEUR_MOT + 300, height: HAUTEUR_MOT + 200 },
-        s('rect', { x: -100, y: -100, width: LARGEUR_MOT + 300, height: HAUTEUR_MOT + 200, fill: '#fff' }),
-        ...STRIES.map(([y, h]) => s('rect', { x: -100, y, width: LARGEUR_MOT + 300, height: h, fill: '#000' }))),
-      s('clipPath', { id: 'ouv-clip-mot' }, ...lettresClip),
+      s('filter', { id: 'ouv-lueur', x: '-150%', y: '-150%', width: '400%', height: '400%' },
+        s('feGaussianBlur', { stdDeviation: 3.5, result: 'flou' }),
+        s('feMerge', {}, s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'flou' }), s('feMergeNode', { in: 'SourceGraphic' }))),
       s('clipPath', { id: 'ouv-clip-soleil' }, s('circle', { cx, cy, r: R }))),
-    embleme, mot, ...filets, jp, ...etincelles, eclatRenard, eclat, ligne);
-  const svg = s('svg', { class: 'ouv-svg', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true', focusable: 'false' }, scn);
-  // scintillement cathodique de la scène entière pendant la tenue
-  anims.push([scn, [{ opacity: 1 }, { opacity: 0.8, offset: 0.15 }, { opacity: 1, offset: 0.25 }, { opacity: 0.88, offset: 0.55 }, { opacity: 1, offset: 0.65 }, { opacity: 1 }], { delay: 5200, duration: 600, fill: 'none', easing: 'steps(1)' }]);
-  return { svg, anims, veille: { cx: ex, cy: ey, r: 26 * es } };
+    couche, horizon, embleme, motPose, ...filets, jp, ...fleurs);
+  const svg = s('svg', { class: `ouv-svg ouv-${saison}`, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true', focusable: 'false', 'data-saison': saison }, scn);
+  return { svg, anims, ambiances, saison };
 }
 
 let enCours = null;
@@ -164,23 +150,27 @@ export function jouerOuverture({ son = sonActif(), geste = false } = {}) {
   const rideau = document.createElement('div');
   rideau.className = `ouv${reduit ? ' ouv-reduite' : ''}`;
   rideau.dataset.ouverture = 'muette';
-  const { svg, anims, veille } = scene(paysage());
+  const { svg, anims, ambiances } = scene(paysage());
+  document.fonts?.load('800 100px "Shippori Mincho B1"', 'KOTONOHA言の葉').catch(() => {}); // le mot arrive à 3,2 s : police prête
   const btnSon = bouton('ouv-btn ouv-btn-son', '♪ Activer le son');
   const btnPasser = bouton('ouv-btn ouv-btn-passer', 'Passer');
   const actions = document.createElement('div');
   actions.className = 'ouv-actions';
   actions.append(btnSon, btnPasser);
   const porte = son && !geste;
+  // porte : un ensō tracé au pinceau qui respire, 始 au centre, « Entrer » dessous ; rien d'autre
   const btnCommencer = bouton('ouv-commencer', '');
-  btnCommencer.append(Object.assign(document.createElement('span'), { className: 'ouv-commencer-tactile', textContent: 'Toucher pour commencer' }),
-    Object.assign(document.createElement('span'), { className: 'ouv-commencer-souris', textContent: 'Cliquer pour commencer' }));
-  const carton = Object.assign(document.createElement('p'), { className: 'ouv-carton', textContent: 'Et si KOTONOHA avait eu son générique en 1984…' });
-  const conseil = Object.assign(document.createElement('p'), { className: 'ouv-conseil', textContent: '♪ avec le son' });
+  const enso = s('svg', { class: 'ouv-commencer-enso', viewBox: '0 0 100 100', 'aria-hidden': 'true', focusable: 'false' },
+    s('circle', { cx: 50, cy: 50, r: 44, pathLength: 1, 'stroke-dasharray': '0.9 1', transform: 'rotate(-60 50 50)' }),
+    s('circle', { class: 'ouv-commencer-enso-fin', cx: 50, cy: 50, r: 47.5, pathLength: 1, 'stroke-dasharray': '0.3 1', transform: 'rotate(150 50 50)' }));
+  btnCommencer.append(enso, Object.assign(document.createElement('span'), { className: 'ouv-commencer-kanji', lang: 'ja', textContent: '始' }),
+    Object.assign(document.createElement('span'), { className: 'ouv-commencer-mot', textContent: 'Entrer' }));
+  btnCommencer.querySelector('.ouv-commencer-kanji').setAttribute('aria-hidden', 'true');
   const titre = document.createElement('p');
   titre.className = 'kds-masque';
   titre.textContent = 'KOTONOHA, 言の葉 : ouverture';
   rideau.append(svg, titre, actions);
-  if (porte) { rideau.classList.add('ouv-porte'); rideau.dataset.ouverture = 'porte'; btnSon.hidden = true; rideau.append(carton, btnCommencer, conseil); }
+  if (porte) { rideau.classList.add('ouv-porte'); rideau.dataset.ouverture = 'porte'; btnSon.hidden = true; rideau.append(btnCommencer); }
   document.body.append(rideau);
   document.documentElement.removeAttribute('data-ouverture'); // le rideau est en place : la page peut se dessiner dessous
   try { sessionStorage.setItem(CLE_VUE, '1'); } catch { /* sans mémoire de session */ }
@@ -188,8 +178,10 @@ export function jouerOuverture({ son = sonActif(), geste = false } = {}) {
   let debut = performance.now(), lance = false;
   const ecoule = () => (performance.now() - debut) / 1000;
   const animations = [];
-  let bande = null, fini = false, veilleEl = null, veilleAnim = null;
+  let bande = null, fini = false;
   const creer = () => { if (!reduit && !animations.length) for (const [el, images, opts] of anims) animations.push(el.animate(images, opts)); };
+  // particules de la saison : elles tournent dès la porte, jusqu'à la fin
+  const particules = reduit ? [] : ambiances.map(([el, images, opts]) => el.animate(images, opts));
   const minuteurs = [];
   let resoudre;
   const promesse = new Promise((r) => { resoudre = r; });
@@ -213,8 +205,7 @@ export function jouerOuverture({ son = sonActif(), geste = false } = {}) {
     for (const t of minuteurs) clearTimeout(t);
     document.removeEventListener('keydown', clavier, true);
     const focusDedans = rideau.contains(document.activeElement);
-    for (const a of animations) a.cancel();
-    veilleAnim?.cancel();
+    for (const a of [...animations, ...particules]) a.cancel();
     rideau.remove();
     bande?.couper();
     if (focusDedans) document.getElementById('contenu')?.focus({ preventScroll: true });
@@ -235,12 +226,10 @@ export function jouerOuverture({ son = sonActif(), geste = false } = {}) {
     if (lance || fini) return; lance = true;
     rideau.classList.remove('ouv-porte'); btnCommencer.remove(); btnSon.hidden = false;
     rideau.dataset.ouverture = 'muette';
-    const depart = animations.length ? ATTENTE : 0; // après la porte, l'image reprend là où elle attendait
     creer();
     for (const a of animations) a.play();
-    veilleAnim?.cancel(); veilleEl?.remove(); carton.remove(); conseil.remove();
-    debut = performance.now() - depart * 1000;
-    minuteurs.push(setTimeout(sortir, ((reduit ? DUREE_REDUITE - 0.55 : SORTIE) - depart) * 1000));
+    debut = performance.now();
+    minuteurs.push(setTimeout(sortir, (reduit ? DUREE_REDUITE - 0.55 : SORTIE) * 1000));
     if (son) lancerSon(porte);
   };
   const controle = { arreter(immediat) { if (immediat) { fini = true; nettoyer(); } else sortir(); }, rideau };
@@ -257,13 +246,9 @@ export function jouerOuverture({ son = sonActif(), geste = false } = {}) {
   if (porte) {
     preparerSon().catch(() => {});
     if (!reduit) {
-      // l'image est posée et arrêtée juste avant le point rouge ; un point en veille pulse à sa place
+      // l'image est posée à son premier instant (scène vide) et arrêtée ; seules les particules de la saison bougent
       creer();
-      for (const a of animations) { a.pause(); a.currentTime = ATTENTE * 1000; }
-      veilleEl = svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));
-      for (const [k, v] of Object.entries({ class: 'ouv-veille', cx: veille.cx, cy: veille.cy, r: veille.r, fill: '#E8342C' })) veilleEl.setAttribute(k, String(v));
-      veilleEl.style.transformBox = 'fill-box'; veilleEl.style.transformOrigin = 'center';
-      veilleAnim = veilleEl.animate([{ transform: 'scale(.86)', opacity: 0.75 }, { transform: 'scale(1.12)', opacity: 1 }], { duration: 900, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+      for (const a of animations) { a.pause(); a.currentTime = 0; }
     }
     btnCommencer.focus({ preventScroll: true });
   }
