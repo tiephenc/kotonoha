@@ -42,7 +42,7 @@ writeFileSync(join(sortie, 'README.md'), '# KOTONOHA · 言の葉\n\nSite publi�
 
 // Hors ligne : activé dans le dossier publié seulement ; service worker généré avec la liste exacte des fichiers à garder en cache
 // (tout sauf les ambiances sonores, mises en cache à la demande, la démonstration et les documents).
-writeFileSync(join(sortie, 'src/app/hors-ligne-config.js'), '// Généré par v2/tools/publication.mjs : hors ligne activé dans le dossier publié.\nexport const HORS_LIGNE_ACTIF = true;\n');
+writeFileSync(join(sortie, 'src/app/hors-ligne-config.js'), '// Généré par tools/publication.mjs : hors ligne activé dans le dossier publié.\nexport const HORS_LIGNE_ACTIF = true;\n');
 const HORS_CACHE = new Set(['sons', 'demo', 'README.md', 'LICENCES.md', 'ETUDIER.md', 'VERSION.json', '.nojekyll', '.gitattributes', '.git', 'sw.js']);
 const aCacher = [];
 // Tranches de polices (.woff2, 15 Mo en tout) : hors préchargement, mises en cache à la première utilisation (k2v2-polices).

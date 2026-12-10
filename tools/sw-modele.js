@@ -1,4 +1,4 @@
-// KOTONOHA · service worker (généré par v2/tools/publication.mjs : version et liste des fichiers publiés).
+// KOTONOHA · service worker (généré par tools/publication.mjs : version et liste des fichiers publiés).
 // - Un cache par version publiée (« k2v2-<commit> ») : code, styles, catalogue et données vérifiées par empreinte forment un tout
 //   cohérent ; une nouvelle version est installée à côté, puis activée seulement quand l'apprenant l'accepte (message « activer »)
 //   ou à la prochaine ouverture. Préfixe distinct de la V1 (« kotonoha- »), dont le nettoyage ne touche donc pas ces caches.

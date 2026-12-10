@@ -1,6 +1,6 @@
 // KOTONOHA · catalogue pédagogique V1 (PH-3a, M2-02). Domaine pur : aucun accès au DOM, au stockage ni au réseau.
 // Le corpus V1 est repris TEL QUEL (statut d'origine « repris ») depuis v2/donnees/catalogue-v1/, extrait de index.html
-// par v2/tools/catalogue/extraire.mjs et contrôlé contre tools/data-baseline.json. Rien n'est corrigé ici.
+// par tools/catalogue/extraire.mjs et contrôlé contre tools/data-baseline.json. Rien n'est corrigé ici.
 // Champs séparés (socle S3) : origine, fondement, validation, droits. Le niveau JLPT est porté avec son statut de
 // provenance (Q-12) : « estime-v1 », jamais « verifie » (D-55 non satisfait). La validation vient d'une surcouche en
 // ajout seul (v2/donnees/controles/) : la retirer rend le corpus d'origine à l'identique.
@@ -26,7 +26,7 @@ export const MANIFESTE = Object.freeze({
 export const VOLUMES = Object.freeze({ unites: 210, grammaire: 628, exemples: 1884, vocabulaire: 2355, kanji: 785, quiz: 942, lectures: 157, ecoutes: 157, ordonner: 1884 });
 
 /**
- * Suppléments produits pour KOTONOHA (v2/tools/supplements/), dans l'ordre de chargement : même format que la première version,
+ * Suppléments produits pour KOTONOHA (tools/supplements/), dans l'ordre de chargement : même format que la première version,
  * empreinte et volumes propres, vérifiés à part. Le corpus V1 reste vérifié seul, avec ses propres volumes.
  */
 const VOLUMES_SUPPLEMENT = { unites: 15, grammaire: 36, exemples: 108, vocabulaire: 96, quiz: 60, lectures: 12, ecoutes: 12, ordonner: 108 };
