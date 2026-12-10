@@ -1,4 +1,4 @@
-/* KOTONOHA · ouverture animée (ouverture.js, ouverture-saisons.js). Scène SVG plein écran animée par l'API Web Animations ; ici
+/* KOTONOHA · ouverture animée (ouverture.js, ouverture/*.js). Scène SVG plein écran animée par l'API Web Animations ; ici
    le rideau, la porte (bouton ensō), les boutons, la sortie, le mouvement réduit, et toutes les couleurs : elles viennent des
    jetons du thème en cours (jetons.css, saisons.css), jour ou nuit, palette de la saison ; aucune n'est écrite dans le script. */
 
@@ -17,52 +17,59 @@ html:has(> body > .ouv) { overflow: hidden; }
 .ouv::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse at 50% 42%, transparent 55%, color-mix(in oklab, var(--color-text, #2A1E14) 14%, transparent) 100%); }
 
-/* ——— scène : couleurs du thème ——— */
-.ouv-horizon { fill: var(--color-text-3); }
-.ouv-graine { fill: var(--color-action); }
-/* soleil : du haut clair (lumière de la saison ; au printemps, rose pâle) au bas de la couleur d'action */
+/* ——— scènes des saisons (ouverture/*.js) : couleurs du thème, jamais écrites dans les scripts ——— */
+/* aplats */
+.k-encre { fill: var(--color-text); }
+.k-vif { fill: var(--color-action); }
+.k-lum { fill: var(--color-light); }
+.k-surf { fill: var(--color-surface); }
+.k-noren { fill: var(--color-dye-noren, var(--color-text-2)); }
+.k-sur-vif { fill: var(--color-on-action); }
+.k-m25 { fill: color-mix(in oklab, var(--color-action) 25%, var(--color-surface)); }
+.k-m50 { fill: color-mix(in oklab, var(--color-action) 50%, var(--color-light)); }
+/* traits (fill: none) */
+.k-encre-t, .k-vif-t, .k-lum-t, .k-doux-t, .k-sur-vif-t, .k-reflet-t { fill: none; }
+.k-encre-t { stroke: var(--color-text); }
+.k-vif-t { stroke: var(--color-action); }
+.k-lum-t { stroke: var(--color-light); }
+.k-doux-t { stroke: var(--color-text-3); stroke-width: 1.5; }
+.k-sur-vif-t { stroke: var(--color-on-action); stroke-width: 2; }
+.k-reflet-t { stroke: color-mix(in oklab, #FFFFFF 75%, var(--color-light)); }
+/* dégradé en bandes : de la lumière de la saison (au printemps, rose pâle) à la couleur d'action */
 .ouv-svg { --ouv-haut: var(--color-light); }
 .ouv-printemps { --ouv-haut: color-mix(in oklab, var(--color-action) 22%, var(--color-surface)); }
-.ouv-b0 { fill: var(--ouv-haut); }
-.ouv-b1 { fill: color-mix(in oklab, var(--color-action) 15%, var(--ouv-haut)); }
-.ouv-b2 { fill: color-mix(in oklab, var(--color-action) 30%, var(--ouv-haut)); }
-.ouv-b3 { fill: color-mix(in oklab, var(--color-action) 45%, var(--ouv-haut)); }
-.ouv-b4 { fill: color-mix(in oklab, var(--color-action) 60%, var(--ouv-haut)); }
-.ouv-b5 { fill: color-mix(in oklab, var(--color-action) 75%, var(--ouv-haut)); }
-.ouv-b6 { fill: color-mix(in oklab, var(--color-action) 88%, var(--ouv-haut)); }
-.ouv-b7 { fill: var(--color-action); }
-.ouv-anneau { stroke-width: 3; }
-.ouv-anneau-0 { stroke: var(--color-light); }
-.ouv-anneau-1 { stroke: var(--color-action); }
-.ouv-anneau-2 { stroke: var(--color-text-3); }
-.ouv-enso { stroke: var(--color-text); stroke-width: 16; stroke-linecap: round; opacity: .9; }
-.ouv-enso-fin { stroke-width: 4; opacity: .55; }
-.ouv-trace { stroke: var(--color-text); stroke-width: 4.5; }
-.ouv-r-clair { fill: var(--color-surface); }
-.ouv-r-museau { fill: color-mix(in oklab, var(--color-surface) 82%, var(--color-light)); }
-.ouv-r-encre { fill: var(--color-text); }
-.ouv-r-encre-trait { stroke: var(--color-text); }
-.ouv-r-vif { fill: var(--color-action); }
-.ouv-r-vif-trait { stroke: var(--color-action); }
-.ouv-lettre { fill: var(--color-text); font-family: "Shippori Mincho B1", "Yu Mincho", "Hiragino Mincho ProN", serif; font-weight: 800; }
-.ouv-filet { fill: var(--color-action); }
-.ouv-jp { fill: var(--color-action); font: 800 46px "Shippori Mincho B1", "Yu Mincho", serif; letter-spacing: 14px; }
-
-/* particules et bouquets des saisons */
-.ouv-petale { fill: color-mix(in oklab, var(--color-action) 30%, #FFE4EA); stroke: color-mix(in oklab, var(--color-action) 45%, transparent); stroke-width: .6; }
-.ouv-petale-2 { fill: color-mix(in oklab, var(--color-action) 14%, #FFF3F5); }
-.ouv-luciole { fill: var(--color-light); filter: url(#ouv-lueur); }
-.ouv-etincelle { fill: var(--color-light); filter: url(#ouv-lueur); }
-.ouv-sillage { stroke: var(--color-light); stroke-width: 3; stroke-linecap: round; }
-.ouv-rayon { stroke: var(--color-action); stroke-width: 4; stroke-linecap: round; }
-.ouv-rayon-2 { stroke: var(--color-light); }
-.ouv-feuille-0 { fill: var(--color-action); }
-.ouv-feuille-1 { fill: var(--color-light); }
-.ouv-feuille-2 { fill: color-mix(in oklab, var(--color-action) 50%, var(--color-light)); }
-.ouv-flocon { fill: color-mix(in oklab, var(--color-text-3) 30%, #FFFFFF); opacity: .9; }
-:root[data-theme="nuit"] .ouv-flocon { fill: #FFFFFF; opacity: .8; }
-.ouv-flocon-pres { filter: blur(1px); }
-.ouv-givre { fill: var(--color-light); }
+.k-degrade-0 { fill: var(--ouv-haut); }
+.k-degrade-1 { fill: color-mix(in oklab, var(--color-action) 20%, var(--ouv-haut)); }
+.k-degrade-2 { fill: color-mix(in oklab, var(--color-action) 40%, var(--ouv-haut)); }
+.k-degrade-3 { fill: color-mix(in oklab, var(--color-action) 60%, var(--ouv-haut)); }
+.k-degrade-4 { fill: color-mix(in oklab, var(--color-action) 80%, var(--ouv-haut)); }
+.k-degrade-5 { fill: var(--color-action); }
+/* lumière */
+.k-halo { filter: blur(7px); opacity: .45; }
+.k-halo-doux { opacity: .7; }
+.k-lueur { filter: url(#k-lueur); }
+.k-reflet { fill: #FFFFFF; opacity: .55; }
+.k-voile { opacity: .5; }
+.k-raye { fill: url(#kh-rayures); stroke: none; }
+/* lettrages */
+.k-lettre-mincho { font-family: "Shippori Mincho B1", "Yu Mincho", serif; font-weight: 800; letter-spacing: .04em; }
+.k-lettre-neon { font-family: "Zen Kaku Gothic New", system-ui, sans-serif; font-weight: 700; fill: none; stroke: var(--color-action); stroke-width: 3.5; stroke-linejoin: round; }
+.k-lettre-neon.k-halo { stroke-width: 10; }
+.k-lettre-large { font-family: "Anton", "Arial Narrow", sans-serif; font-weight: 400; }
+.k-lettre-cristal { font-family: "Zen Kaku Gothic New", system-ui, sans-serif; font-weight: 700; fill: none; stroke: var(--color-text); stroke-width: 2.5; stroke-linejoin: round; }
+.k-jp { font: 800 46px "Shippori Mincho B1", "Yu Mincho", serif; letter-spacing: 14px; }
+.k-jp-neon { font: 700 44px "Zen Kaku Gothic New", system-ui, sans-serif; letter-spacing: 16px; fill: var(--color-light); filter: url(#k-lueur); }
+.k-jp-gras { font: 400 32px "Dela Gothic One", "Shippori Mincho B1", serif; letter-spacing: 8px; }
+/* particules des saisons */
+.k-petale { fill: color-mix(in oklab, var(--color-action) 30%, #FFE4EA); stroke: color-mix(in oklab, var(--color-action) 45%, transparent); stroke-width: .6; }
+.k-petale-2 { fill: color-mix(in oklab, var(--color-action) 14%, #FFF3F5); }
+.k-luciole { fill: var(--color-light); filter: url(#k-lueur); }
+.k-feuille-0 { fill: var(--color-action); }
+.k-feuille-1 { fill: var(--color-light); }
+.k-feuille-2 { fill: color-mix(in oklab, var(--color-action) 50%, var(--color-light)); }
+.k-flocon { fill: color-mix(in oklab, var(--color-text-3) 30%, #FFFFFF); opacity: .9; }
+:root[data-theme="nuit"] .k-flocon { fill: #FFFFFF; opacity: .8; }
+.k-flocon-pres { filter: blur(1px); }
 
 /* boutons : discrets, lisibles, cibles de 44 px */
 .ouv-actions { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between;
