@@ -11,7 +11,8 @@ import { MANIFESTE } from '../../core/catalogue.js';
 import { modeFurigana, attributFurigana, kanjiConnus } from '../../core/furigana-niveau.js';
 import { analyser, entreeCourante, SANS_CATALOGUE, hashPour } from './routeur.js';
 import { codeSync, parametres, CLE_RECONCILIE } from './synchro.js';
-import { lirePref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
+import { lirePref, reglerPref, ETUDE_PERSO_DEFAUT } from '../../app/etude.js';
+import { recopierPrefsOuverture, prefsOuvertureAEnvoyer } from './ouverture.js';
 import { h, fr, definirKanjiConnus } from './dom.js';
 import { note } from './composants-app.js';
 import { chargerValidation } from './validation.js';
@@ -37,6 +38,7 @@ import { installerRecherche } from './recherche.js';
 import { installerCadre } from './cadre.js';
 import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
 import { installerTempsEtude } from './temps-etude.js';
+import { installerJalons } from './jalons.js';
 
 const NB = ' ';
 const BASE_DONNEES = new URL('../../../donnees/', import.meta.url).href;
@@ -109,8 +111,12 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     try { if (reduit) localStorage.setItem('kotonoha2.mouvement', 'reduit'); else localStorage.removeItem('kotonoha2.mouvement'); } catch { /* stockage refusé */ }
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
     appliquerSaison(lirePref(journal, 'affichage.saison', SAISON_DEFAUT));
+    recopierPrefsOuverture(journal.view.prefs); // réglages de l'ouverture venus du compte : copie pour le prochain lancement
   };
+  // réglages de l'ouverture faits sur cet appareil avant qu'ils suivent le compte : envoyés une fois au journal
+  for (const [sujet, v] of prefsOuvertureAEnvoyer(journal.view.prefs)) reglerPref(journal, sujet, v).catch(() => { /* lecture seule : restent locaux */ });
   appliquerPrefs();
+  ctx.jalons = installerJalons(ctx); // jalons de maîtrise : détection différée après les enregistrements, scène du renard
 
   // ——— Alertes du journal (tampon, lecture seule, éviction, schéma) ———
   const alertesJournal = () => {
@@ -222,6 +228,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
       ctx.modules = [...await chargerModules(), ...ctx.cat.modulesSupplement];
       ctx.validation = await chargerValidation(BASE_DONNEES);
       cat.statut = 'pret';
+      ctx.jalons?.planifier();
     } catch (e) { cat.statut = 'erreur'; cat.erreur = e; }
     if (!discret || besoinCatalogue()) rendre({ focus: false });
   }
@@ -305,6 +312,15 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     document.title = `${v.titre} · KOTONOHA`;
     marquerNavigation(r);
     if (focus) { window.scrollTo(0, 0); v.element.querySelector('h1')?.focus({ preventScroll: true }); }
+    if (r.vue === 'lecon' && r.section) allerASection(v.element, r.section);
+  }
+  /** `#/lecon/<n>/<clé>` : défilement vers la section `s-<clé>` et focus sur son titre. Une clé absente de la leçon laisse la page en haut. */
+  function allerASection(racine, cle) {
+    const s = racine.querySelector(`#s-${CSS.escape(cle)}`), t = s?.querySelector('h2');
+    if (!s || !t) return;
+    t.setAttribute('tabindex', '-1');
+    s.scrollIntoView({ behavior: 'auto', block: 'start' });
+    t.focus({ preventScroll: true });
   }
   // temps d'étude actif : une séance s'ouvre sur les écrans d'étude et s'écrit au journal quand on les quitte
   const tempsEtude = installerTempsEtude({ vueDe: () => analyser(location.hash).vue, ecrire: (sujet, p) => journal.record('session', sujet, p), maintenant: ctx.maintenant });

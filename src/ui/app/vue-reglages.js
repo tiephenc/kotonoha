@@ -33,24 +33,29 @@ export function vueReglages(ctx) {
   const swFur = choixFurigana(ctx, 'reg-furigana'); // trois états : tous, selon mon niveau, aucun
   const swVoix = bascule('reg-voix', 'Synthèse vocale', 'voix.active', true, ['Synthèse vocale activée.', 'Synthèse vocale désactivée.']);
   const swPerso = bascule('reg-etude-perso', 'Étude personnelle', 'etude.personnel', ETUDE_PERSO_DEFAUT, ['Étude personnelle activée.', 'Étude personnelle désactivée.']);
-  // Ouverture animée : réglage propre à l'appareil (lu avant l'ouverture du journal par theme-tot.js).
+  // Ouverture animée : réglages gardés sur l'appareil (lus avant l'ouverture du journal par theme-tot.js) et dans le journal,
+  // pour suivre le compte d'un appareil à l'autre (coquille.js les recopie à chaque changement du journal).
+  const versCompte = (sujet, v) => { reglerPref(j, sujet, v).catch((e) => ctx.echec(e)); };
   const swOuv = interrupteur('reg-ouverture', 'Ouverture animée au lancement', ouvertureActive(), (on) => {
-    if (reglerOuverture(on)) ctx.notifier(on ? 'L’ouverture se jouera au prochain lancement.' : 'L’ouverture animée est désactivée sur cet appareil.', 'succes');
-    else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swOuv.regler(!on); }
+    if (!reglerOuverture(on)) { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swOuv.regler(!on); return; }
+    versCompte('ouverture.active', on);
+    ctx.notifier(on ? 'L’ouverture se jouera au prochain lancement.' : 'L’ouverture animée est désactivée.', 'succes');
   });
   const swSonOuv = interrupteur('reg-ouverture-son', 'Son de l’ouverture', sonActif(), (on) => {
-    if (reglerSon(on)) ctx.notifier(on ? 'L’ouverture sera jouée avec sa musique, après un toucher pour commencer.' : 'L’ouverture sera jouée sans le son.', 'succes');
-    else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swSonOuv.regler(!on); }
+    if (!reglerSon(on)) { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); swSonOuv.regler(!on); return; }
+    versCompte('ouverture.son', on);
+    ctx.notifier(on ? 'L’ouverture sera jouée avec sa musique, après un toucher pour commencer.' : 'L’ouverture sera jouée sans le son.', 'succes');
   });
-  // Quelle ouverture : celle de la saison du site, ou toujours la même (réglage de l'appareil, comme les deux interrupteurs).
+  // Quelle ouverture : celle de la saison du site, une saison fixe ou au hasard (gardée comme les deux interrupteurs).
   const LIB_OUV = { saison: 'Selon la saison du site (et les jours de fête)', printemps: 'Printemps : le badge du cerisier', ete: 'Été : matsuri néon', automne: 'Automne : rayons et rayures', hiver: 'Hiver : cristal', hasard: 'Au hasard, une saison à chaque lancement' };
   const radiosOuv = Object.keys(LIB_OUV).map((v) => {
     const input = h('input', { type: 'radio', name: 'reg-ouverture-choix', id: `reg-ouverture-${v}`, value: v, class: 'chk-input' });
     input.checked = choixOuverture() === v;
     input.addEventListener('change', () => {
       if (!input.checked) return;
-      if (reglerChoix(v)) ctx.notifier(v === 'saison' ? 'L’ouverture suivra la saison du site.' : v === 'hasard' ? 'L’ouverture changera de saison au hasard à chaque lancement.' : `L’ouverture « ${LIB_OUV[v].split(' : ')[1]} » sera jouée à chaque lancement.`, 'succes');
-      else { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); for (const r of radiosOuv) r.checked = r.value === choixOuverture(); }
+      if (!reglerChoix(v)) { ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); for (const x of radiosOuv) x.checked = x.value === choixOuverture(); return; }
+      versCompte('ouverture.choix', v);
+      ctx.notifier(v === 'saison' ? 'L’ouverture suivra la saison du site.' : v === 'hasard' ? 'L’ouverture changera de saison au hasard à chaque lancement.' : `L’ouverture « ${LIB_OUV[v].split(' : ')[1]} » sera jouée à chaque lancement.`, 'succes');
     });
     return input;
   });
@@ -72,9 +77,11 @@ export function vueReglages(ctx) {
   volume.value = String(volumeOuverture());
   const volTexte = h('output', { for: 'reg-ouverture-volume', id: 'reg-ouverture-volume-val' }, `${volume.value} %`);
   volume.addEventListener('input', () => { volTexte.textContent = `${volume.value} %`; });
-  volume.addEventListener('change', () => { if (!reglerVolume(Number(volume.value))) ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); });
+  volume.addEventListener('change', () => { if (reglerVolume(Number(volume.value))) versCompte('ouverture.volume', Number(volume.value)); else ctx.notifier('Ce réglage n’a pas pu être enregistré sur cet appareil.', 'info'); });
   const blocVolume = h('p', { class: 'reg-volume' }, h('label', { for: 'reg-ouverture-volume' }, 'Volume de la musique d’ouverture'), volume, volTexte);
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
+  const swJalons = bascule('reg-jalons', 'Afficher les jalons', 'jalon.actif', true, ['Jalons affichés.', 'Jalons masqués : rien ne s’affichera de lui-même.']);
+  const swScenes = bascule('reg-jalons-scenes', 'Afficher les scènes de jalons', 'jalon.scene', true, ['Scènes de jalons affichées.', 'Scènes de jalons masquées.']);
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
   const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
   const radiosTheme = THEMES.map((v) => {
@@ -269,11 +276,13 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
       choixTheme, choixSaison,
-      h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, blocVolume, choixOuv, apercus,
+      h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Ces réglages suivent votre compte sur vos autres appareils. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, blocVolume, choixOuv, apercus,
       h('p', {}, btnOuv)),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de la première version de KOTONOHA, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels et leur niveau n’est pas certifié. Les examens d’entraînement puisent aussi dans le corpus de la première version : ce ne sont pas des épreuves officielles du JLPT.`), swPerso.element),
+    h('section', { class: 'carte', 'aria-labelledby': 'reg-jalons-titre' }, h('h2', { id: 'reg-jalons-titre' }, 'Jalons'),
+      h('p', { class: 'aide-courte' }, 'Un jalon marque une maîtrise prouvée dans la durée, jamais l’activité. Désactivés, les jalons ne s’affichent plus d’eux-mêmes ; la liste reste consultable dans Progrès.'), swJalons.element, swScenes.element),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-son' }, h('h2', { id: 'reg-son' }, 'Voix'), swVoix.element, etatVoix),
     h('section', { class: 'carte', 'aria-labelledby': 'reg-anki' }, h('h2', { id: 'reg-anki' }, 'Fiches Anki'),
       h('p', {}, 'Importer votre collection Anki avec sa progression (cartes maîtrisées, en cours, échéances, historique), puis la réviser ici. Les fiches importées font partie de la sauvegarde.'),
@@ -297,5 +306,5 @@ export function vueReglages(ctx) {
   }
   const finVoix = surVoix(majVoix);
   const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swJalons.regler(lirePref(j, 'jalon.actif', true)); swScenes.regler(lirePref(j, 'jalon.scene', true)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
 }

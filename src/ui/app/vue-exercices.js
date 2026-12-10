@@ -66,18 +66,18 @@ export function reponseOrdre(q, n, groupe) {
  * @returns {{arreter: () => void}} arrêt de l'extérieur (fin du temps d'un test chronométré) : résumé partiel, seules les questions
  *   répondues comptent ; une réponse en cours d'enregistrement reste enregistrée, mais n'est plus affichée.
  */
-export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null, supportOuvert = true }) {
+export function jouerSerie(ctx, zone, items, { prefixe, arreter = false, resume, apres = null, supportOuvert = true, decalage = 0 }) {
   const aff = (el) => zone.replaceChildren(...[].concat(el).filter(Boolean));
   const s = creerSession(items);
   let clos = false;
   const fin = (partiel) => { if (clos) return; clos = true; resume(partiel ? s.resumePartiel() : s.resume(), partiel, aff); };
   const question = () => {
     if (clos) return;
-    const q = s.courant, n = `${prefixe}-${s.index}`, debut = performance.now();
+    const q = s.courant, n = `${prefixe}-${decalage + s.index}`, debut = performance.now();
     const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' });
     const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { id: `${n}-q`, class: 'question' }, melange(q.question)));
     const rep = q.type === 'ordonner' ? reponseOrdre(q, n, groupe) : q.type === 'trace' ? reponseTrace(q, n, groupe) : reponseOptions(q, n, groupe);
-    const entete = h('p', { class: 'ex-position', id: `${n}-pos` }, `Question ${s.index + 1} sur ${s.total}`);
+    const entete = h('p', { class: 'ex-position', id: `${n}-pos` }, `Question ${decalage + s.index + 1} sur ${decalage + s.total}`);
     let choix = null;
     const montrer = () => {
       if (clos) return;
@@ -139,6 +139,25 @@ function resumeParLecon(r, items, lecons) {
   ];
 }
 
+/** Série en cours, gardée sur l'appareil (localStorage) pour la reprendre après une coupure : ids des questions dans l'ordre,
+ * graine du mélange, réponses déjà données. Les réponses elles-mêmes sont au journal ; ceci n'est qu'un marque-page. */
+const CLE_SERIE = 'kotonoha2.serie-en-cours.';
+const DUREE_SERIE = 7 * 864e5;
+function ecrireSerie(cle, v) {
+  try { if (v) globalThis.localStorage?.setItem(cle, JSON.stringify(v)); else globalThis.localStorage?.removeItem(cle); } catch { /* stockage refusé : pas de reprise, rien ne casse */ }
+}
+const parId0 = (items) => new Set(items.map((it) => it.id));
+/** Marque-page valide : récent, au moins une réponse, pas terminé, et toutes ses questions encore présentes. */
+function lireSerie(cle, ids) {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(cle) ?? 'null');
+    if (!v || !Array.isArray(v.ids) || !Array.isArray(v.faits) || typeof v.graine !== 'string' || !(Date.now() - v.at < DUREE_SERIE)) return null;
+    if (!v.faits.length || v.faits.length >= v.ids.length || !v.ids.every((id) => ids.has(id))) return null;
+    if (!v.faits.every((f, k) => f && f.id === v.ids[k] && typeof f.juste === 'boolean')) return null;
+    return v;
+  } catch { return null; }
+}
+
 /**
  * @param {any} ctx @param {any} lecon @param {any[]} pool
  * @param {{n?: number, lecons?: {numero: number, nom: string, lien: string}[]}} [o] `lecons` : test de module (bilan), résumé regroupé par leçon
@@ -159,15 +178,27 @@ export function sectionExercices(ctx, lecon, pool, { n, lecons = null, parSerie 
     return { element: zone, indisponible: true };
   }
   let serie = 0;
-  const demarrer = () => {
+  const cle = CLE_SERIE + prefixe;
+  const demarrer = (reprise = null) => {
     // Options et segments mélangés par la graine de session et le numéro de série : jamais la clé toujours au même rang.
-    const graine = `${graineSession()}|${serie++}`;
+    // Reprise d'une série coupée (onglet fermé, appareil éteint) : mêmes questions, même mélange, à partir de la première non répondue.
+    const graine = reprise?.graine ?? `${graineSession()}|${serie++}`;
     const learn = ctx.journal.view.learn ?? {};
-    const choisis = parSerie ? [...prep.items.filter((it) => !learn[sujetReponse(it)]), ...prep.items.filter((it) => learn[sujetReponse(it)])].slice(0, parSerie) : prep.items;
-    jouerSerie(ctx, zone, choisis.map((it) => melangerItem(it, graine)), {
-      prefixe,
+    const parId = new Map(prep.items.map((it) => [it.id, it]));
+    const choisis = reprise ? reprise.ids.map((id) => parId.get(id))
+      : parSerie ? [...prep.items.filter((it) => !learn[sujetReponse(it)]), ...prep.items.filter((it) => learn[sujetReponse(it)])].slice(0, parSerie) : prep.items;
+    const faits = reprise ? [...reprise.faits] : [], avant = faits.length;
+    const noter = () => ecrireSerie(cle, { ids: choisis.map((it) => it.id), graine, faits, at: Date.now() });
+    noter();
+    jouerSerie(ctx, zone, choisis.slice(avant).map((it) => melangerItem(it, graine)), {
+      prefixe, decalage: avant,
       supportOuvert: !!lecons, // test de module : les textes ne sont pas sur la page
-      resume: (r, _partiel, aff) => {
+      apres: (q, juste) => { faits.push({ id: q.id, juste }); noter(); },
+      resume: (partie, _partiel, aff) => {
+        ecrireSerie(cle, null);
+        const anterieurs = faits.slice(0, avant);
+        const detail = [...anterieurs, ...partie.detail];
+        const r = { total: anterieurs.length + partie.total, justes: anterieurs.filter((d) => d.juste).length + partie.justes, detail };
         const t = h('h4', { tabindex: '-1', class: 'ex-titre' }, 'Résumé de la série');
         aff([t, h('p', { class: 'ex-score' }, `Vous avez répondu juste à ${r.justes} question${r.justes > 1 ? 's' : ''} sur ${r.total}.`),
           ...(lecons ? resumeParLecon(r, prep.items, lecons) : []),
@@ -178,7 +209,10 @@ export function sectionExercices(ctx, lecon, pool, { n, lecons = null, parSerie 
     });
   };
   const taille = parSerie ? Math.min(parSerie, prep.items.length) : prep.items.length;
+  const coupee = lireSerie(cle, parId0(prep.items));
+  if (coupee) zone.append(note({ type: 'info', texte: h('span', {}, `Une série a été interrompue après ${coupee.faits.length} question${coupee.faits.length > 1 ? 's' : ''} sur ${coupee.ids.length}. Vos réponses sont enregistrées.`) }),
+    h('div', { class: 'barre-actions' }, bouton('Reprendre la série', 'btn-principal', async () => demarrer(coupee))));
   zone.append(h('p', {}, `Une série de ${taille} questions, sans note. Chaque réponse est expliquée.${parSerie ? ' Les questions encore jamais travaillées passent en premier ; chaque réussite entre ensuite dans vos révisions.' : ''}${personnel ? ' Étude personnelle : niveau estimé, non certifié.' : ''}`),
-    h('div', { class: 'barre-actions' }, bouton(libelle, 'btn-principal', async () => demarrer())));
+    h('div', { class: 'barre-actions' }, bouton(libelle, coupee ? 'btn-secondaire' : 'btn-principal', async () => demarrer())));
   return { element: zone, indisponible: false };
 }
