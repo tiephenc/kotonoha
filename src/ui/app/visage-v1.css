@@ -530,3 +530,8 @@ main::before { top: 24px; right: 0; font: 400 clamp(160px, 24vw, 340px) / .9 var
 .cadrage-conseil p { margin: 0; }
 .cadrage h3 { margin: 6px 0 0; font: 700 13px / 1.4 var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-2); }
 .cadrage-liste { display: grid; gap: 6px; margin: 0; padding-left: 1.2em; }
+
+/* Frise de la saison en haut de l'affiche (art/frise-saison.js), comme l'ourlet d'un noren */
+.accueil-tete .frise-saison { position: absolute; top: 0; left: 0; width: 100%; height: 24px; z-index: 1; pointer-events: none; }
+.accueil-tete:has(> .frise-saison) .affiche-kana { margin-top: 40px; }
+.vue-accueil .accueil-tete:has(> .frise-saison) .tn-kanji { top: 40px; }

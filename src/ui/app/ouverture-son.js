@@ -16,7 +16,7 @@ function reverberation(ac, duree = 2.6, decroissance = 2.5) {
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Prépare la bande (contexte audio, peut-être suspendu par le navigateur). */
-export function creerBande({ reduit = false, saison = 'hiver' } = {}) {
+export function creerBande({ reduit = false, saison = 'hiver', volume = 1 } = {}) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return { demarrer: async () => false, joue: () => false, eteindre() {}, couper() {} };
   const ac = new AC();
@@ -28,7 +28,7 @@ export function creerBande({ reduit = false, saison = 'hiver' } = {}) {
       if (eteinte) return false;
       if (ac.state !== 'running') { try { await Promise.race([ac.resume(), attendre(geste ? 1500 : 300)]); } catch { /* refusé */ } }
       if (ac.state !== 'running') return false;
-      if (!programmee) { programmee = true; maitre = programmer(ac, reduit ? Math.max(0, depuis) : depuis, reduit, saison); setTimeout(fermer, (FIN - depuis + 0.8) * 1000); }
+      if (!programmee) { programmee = true; maitre = programmer(ac, reduit ? Math.max(0, depuis) : depuis, reduit, saison, volume); setTimeout(fermer, (FIN - depuis + 0.8) * 1000); }
       return true;
     },
     joue: () => programmee && !eteinte && ac.state === 'running',
@@ -41,7 +41,8 @@ export function creerBande({ reduit = false, saison = 'hiver' } = {}) {
   };
 }
 
-function programmer(ac, depuis, reduit, saison) {
+function programmer(ac, depuis, reduit, saison, volume) {
+  const plein = 0.62 * Math.min(1, Math.max(0.0005, volume)); // niveau du bus maître
   const t0 = ac.currentTime + 0.03 - depuis; // temps audio du début de l'image
   const T = (rel) => t0 + rel;
   const maintenant = T(depuis);
@@ -56,8 +57,8 @@ function programmer(ac, depuis, reduit, saison) {
   const wow = ac.createOscillator(), wowAmp = ac.createGain(); wow.frequency.value = 0.6; wowAmp.gain.value = 4; wow.connect(wowAmp); wow.start(maintenant); wow.stop(T(FIN) + 0.5);
   const fin = reduit ? maintenant + 1.6 : T(FIN);
   maitre.gain.setValueAtTime(0.0001, maintenant);
-  maitre.gain.exponentialRampToValueAtTime(0.62, maintenant + (depuis > 0.3 ? 0.25 : 0.05));
-  maitre.gain.setValueAtTime(0.62, reduit ? fin - 0.5 : T(FONDU));
+  maitre.gain.exponentialRampToValueAtTime(plein, maintenant + (depuis > 0.3 ? 0.25 : 0.05));
+  maitre.gain.setValueAtTime(plein, reduit ? fin - 0.5 : T(FONDU));
   maitre.gain.exponentialRampToValueAtTime(0.0001, fin);
 
   const osc = (type, f, debut, duree, dest, detune = 0) => {

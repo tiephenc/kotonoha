@@ -8,7 +8,7 @@ import { s, hasard, lettres, secteur, ERABLE, RENARD_COURANT } from './commun.js
 
 export function automne({ W, H, paysage, outils }) {
   const { an, centre, fondu } = outils;
-  const ex = W / 2, hy = paysage ? 470 : 760, rs = paysage ? 180 : 210; // horizon, rayon du soleil
+  const ex = W / 2, hy = paysage ? 470 : 900, rs = paysage ? 180 : 230; // horizon, rayon du soleil
   const defs = [s('clipPath', { id: 'ka-ciel' }, s('rect', { x: 0, y: 0, width: W, height: hy }))];
 
   // ——— rayons en éventail derrière le soleil ———

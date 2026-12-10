@@ -113,3 +113,15 @@ html:has(> body > .ouv) { overflow: hidden; }
 .ouv-reduite.ouv-fin { animation: ouv-fondu-sortie .5s ease-in forwards; }
 .ouv-reduite.ouv-fin .ouv-svg { animation: ouv-fondu-sortie .5s ease-in forwards; }
 @keyframes ouv-fondu-sortie { to { opacity: 0; } }
+
+/* Réglages : volume et aperçus de l'ouverture (vue-reglages.js) */
+.reg-volume { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.reg-curseur { flex: 1 1 180px; max-width: 320px; min-height: 44px; accent-color: var(--color-action); }
+.reg-volume output { min-width: 4.5ch; font-variant-numeric: tabular-nums; color: var(--color-text-2); }
+.reg-apercus { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reg-apercus .btn-discret { min-height: 44px; }
+
+/* jours de fête (ouverture/fetes.js) */
+.ouv-fete-soleil { opacity: .4; }
+.ouv-fete-voie { opacity: .16; filter: blur(30px); }
+:root[data-theme="nuit"] .ouv-fete-voie { opacity: .22; }
