@@ -1,7 +1,7 @@
-// OUVERTURE ANIMÉE (ouverture.js, ouverture-saisons.js) : porte quand le son est actif (scène vide et arrêtée, particules de la
-// saison, un seul bouton ensō « Entrer » ; le geste lance image et musique), scène de 6,4 s propre à la saison et aux couleurs du
-// thème, passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le son », mouvement réduit, réglages par appareil
-// (sans son : pas de porte), « Revoir l'ouverture » ; absente en navigation pilotée sans « ?ouverture ».
+// OUVERTURE ANIMÉE (ouverture.js, ouverture/*.js) : porte quand le son est actif (scène vide et arrêtée, particules de la saison,
+// un seul bouton ensō « Entrer » ; le geste lance image et musique), quatre scènes de 6,4 s, une par saison, aux couleurs du thème,
+// passable (bouton, Échap, clic), disparition d'elle-même, bouton « Couper le son », mouvement réduit, réglages par appareil (sans
+// son : pas de porte ; choix de la scène), « Revoir l'ouverture » ; absente en navigation pilotée sans « ?ouverture ».
 import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole } from '../lib/app-aide.mjs';
 
@@ -124,29 +124,53 @@ test('Réglages : ouverture et son désactivables par appareil, « Revoir l’ou
   expect(await page.evaluate(() => [localStorage.getItem('kotonoha2.ouverture'), localStorage.getItem('kotonoha2.ouverture-son')])).toEqual([null, null]);
 });
 
-test('saison et thème : ?ouverture=<saison> force la saison ; les couleurs suivent le thème jour ou nuit', async ({ page }) => {
+test('Réglages : choix de l’animation (une saison fixe, ou selon la saison du site)', async ({ page }) => {
+  await ouvrir(page, null, '#/reglages');
+  const groupe = page.getByRole('group', { name: 'Animation d’ouverture' });
+  await expect(groupe.getByRole('radio')).toHaveCount(5);
+  await expect(groupe.getByRole('radio', { name: 'Selon la saison du site' })).toBeChecked();
+  await groupe.getByText('Été', { exact: false }).click();
+  await expect(groupe.getByRole('radio', { name: /^Été/ })).toBeChecked();
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBe('ete');
+  await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
+  await page.getByRole('button', { name: 'Revoir l’ouverture' }).click();
+  await expect(page.locator('.ouv-svg.ouv-ete')).toHaveCount(1);
+  await passer(page).click();
+  await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
+  await page.goto('/index.html?ouverture#/');
+  await expect(page.locator('.ouv-svg.ouv-ete')).toHaveCount(1); // au lancement aussi
+  await passer(page).click();
+  await page.goto('/index.html#/reglages');
+  await page.getByRole('group', { name: 'Animation d’ouverture' }).getByText('Selon la saison du site').click();
+  expect(await page.evaluate(() => localStorage.getItem('kotonoha2.ouverture-choix'))).toBeNull();
+});
+
+test('quatre scènes : ?ouverture=<saison> force la saison ; les couleurs suivent le thème jour ou nuit', async ({ page }) => {
   await ouvrir(page, null, '#/');
   await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
-  const couleurs = async () => page.evaluate(() => {
+  // propriété de la première lettre et jeton du thème attendu, chacun résolu en rgb()
+  const ATTENDU = { printemps: ['fill', '--color-on-action'], ete: ['stroke', '--color-action'], automne: ['fill', '--color-text'], hiver: ['stroke', '--color-text'] };
+  const couleurs = async ([prop, jeton]) => page.evaluate(([prop, jeton]) => {
     const l = document.querySelector('.ouv-lettre'), r = getComputedStyle(document.documentElement);
-    const sonde = Object.assign(document.createElement('span'), { className: 'kds-masque' }); // --color-text résolue en rgb()
-    sonde.style.setProperty('color', r.getPropertyValue('--color-text')); document.body.append(sonde);
+    const sonde = Object.assign(document.createElement('span'), { className: 'kds-masque' });
+    sonde.style.setProperty('color', r.getPropertyValue(jeton)); document.body.append(sonde);
     const attendu = getComputedStyle(sonde).color; sonde.remove();
-    return { lettre: getComputedStyle(l).fill, attendu, fond: getComputedStyle(document.querySelector('.ouv')).backgroundColor };
-  });
+    return { lettre: getComputedStyle(l)[prop], attendu, fond: getComputedStyle(document.querySelector('.ouv')).backgroundColor };
+  }, [prop, jeton]);
+  const formes = new Set();
   for (const saison of ['printemps', 'ete', 'automne', 'hiver']) {
     await page.goto(`/index.html?ouverture=${saison}#/`);
     await expect(page.locator(`.ouv-svg.ouv-${saison}`)).toHaveCount(1);
     await expect(page.locator('.ouv-lettre')).toHaveCount(8);
-    const c = await couleurs(page);
+    formes.add(await page.evaluate(() => document.querySelector('.ouv-lettre').getAttribute('class')));
+    const c = await couleurs(ATTENDU[saison]);
     expect(c.lettre).toBe(c.attendu);
-    if (saison === 'hiver') {
-      await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
-      const n = await couleurs(page);
-      expect(n.lettre).toBe(n.attendu);
-      expect(n.fond).not.toBe(c.fond); // fond du thème nuit
-    }
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'nuit'; });
+    const n = await couleurs(ATTENDU[saison]);
+    expect(n.lettre).toBe(n.attendu);
+    expect(n.fond).not.toBe(c.fond); // fond du thème nuit
     await passer(page).click();
     await expect(rideau(page)).toHaveCount(0, { timeout: 1500 });
   }
+  expect(formes.size).toBe(4); // un lettrage différent par saison
 });

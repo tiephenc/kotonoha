@@ -1,16 +1,10 @@
-// KOTONOHA · bande sonore de l'ouverture, synthétisée en direct (Web Audio, aucun fichier), dans l'esprit
-// des génériques synthétiques des années 80, calée sur l'image (ouverture.js, 6,4 s) :
-//  0,0 s  ouverture (balayage montant, déclic) ; 0,3 s la graine du soleil : coup de grosse caisse ;
-//  0,55 s une note brève par bande du soleil, en montant ; arpège en doubles croches (gamme miyako-bushi : ré, mi♭, sol, la, si♭)
-//         sur une basse dont le filtre s'ouvre ; 0,9 s souffle des anneaux ; 1,4 s nappe qui monte pendant le tracé du renard ;
-//  2,72 s le renard s'allume : accord frappé, caisse claire ; 3,2 s une note pincée par lettre ; 3,85 s glissando ;
-//  4,0 s  le mot se pose : grosse caisse, caisse claire, cymbale, accord tenu ; 4,35 s cloche FM (言の葉) ; 4,6 s bouquet de la saison ;
-//  5,85 s effacement (balayage descendant).
+// KOTONOHA · bande sonore de l'ouverture, synthétisée en direct (Web Audio, aucun fichier) : un moteur (contexte, bus, réverbération,
+// écho, pleurage de bande) et une boîte d'instruments ; chaque saison a sa propre composition, calée sur sa scène (musiques.js).
 // Peut démarrer en cours de route (après la porte, ou bouton « ♪ Activer le son ») : les évènements passés sont sautés, les nappes
 // reprennent en fondu.
-const HZ = (midi) => 440 * 2 ** ((midi - 69) / 12);
-const GAMME = [0, 1, 5, 7, 8]; // ré, mi♭, sol, la, si♭
-const note = (degre, octave) => 50 + 12 * (octave - 3) + GAMME[((degre % 5) + 5) % 5] + 12 * Math.floor(degre / 5);
+import { PROGRAMMES, RESUMES } from './ouverture/musiques.js';
+
+export const HZ = (midi) => 440 * 2 ** ((midi - 69) / 12);
 export const FIN = 6.4;
 const FONDU = 5.85;
 
@@ -22,7 +16,7 @@ function reverberation(ac, duree = 2.6, decroissance = 2.5) {
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Prépare la bande (contexte audio, peut-être suspendu par le navigateur). */
-export function creerBande({ reduit = false } = {}) {
+export function creerBande({ reduit = false, saison = 'hiver' } = {}) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return { demarrer: async () => false, joue: () => false, eteindre() {}, couper() {} };
   const ac = new AC();
@@ -34,7 +28,7 @@ export function creerBande({ reduit = false } = {}) {
       if (eteinte) return false;
       if (ac.state !== 'running') { try { await Promise.race([ac.resume(), attendre(geste ? 1500 : 300)]); } catch { /* refusé */ } }
       if (ac.state !== 'running') return false;
-      if (!programmee) { programmee = true; maitre = programmer(ac, reduit ? Math.max(0, depuis) : depuis, reduit); setTimeout(fermer, (FIN - depuis + 0.8) * 1000); }
+      if (!programmee) { programmee = true; maitre = programmer(ac, reduit ? Math.max(0, depuis) : depuis, reduit, saison); setTimeout(fermer, (FIN - depuis + 0.8) * 1000); }
       return true;
     },
     joue: () => programmee && !eteinte && ac.state === 'running',
@@ -47,7 +41,7 @@ export function creerBande({ reduit = false } = {}) {
   };
 }
 
-function programmer(ac, depuis, reduit) {
+function programmer(ac, depuis, reduit, saison) {
   const t0 = ac.currentTime + 0.03 - depuis; // temps audio du début de l'image
   const T = (rel) => t0 + rel;
   const maintenant = T(depuis);
@@ -123,54 +117,70 @@ function programmer(ac, depuis, reduit) {
     return filtre;
   };
 
-  if (reduit) {
-    grosseCaisse(maintenant + 0.02, 0.4);
-    accord(maintenant, 1.6, [50, 55, 57, 62], 0.08, 1400, false);
-    cloche(maintenant + 0.2);
-    return maitre;
-  }
+  // ——— instruments ajoutés pour les saisons ———
+  /** Corde pincée (koto) : triangle et harmonique, attaque sèche, filtre qui se referme. */
+  const koto = (f, debut, niveau = 0.08, duree = 1.2) => {
+    const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.Q.value = 3;
+    filtre.frequency.setValueAtTime(f * 8, debut); filtre.frequency.exponentialRampToValueAtTime(f * 1.5, debut + duree * 0.6);
+    filtre.connect(vers(env(debut, 0.003, 0.01, duree, niveau), maitre, envoi, echo));
+    osc('triangle', f, debut, duree + 0.1, filtre); osc('sawtooth', f * 2.001, debut, 0.25, filtre);
+  };
+  /** Boîte à musique / célesta : sinus aigu et partiel inharmonique, décroissance rapide. */
+  const boite = (f, debut, niveau = 0.05, duree = 0.9) => {
+    const g = vers(env(debut, 0.002, 0.01, duree, niveau), maitre, envoi);
+    osc('sine', f, debut, duree + 0.1, g); const g2 = vers(env(debut, 0.002, 0.005, duree * 0.3, niveau * 0.4), maitre); osc('sine', f * 4.2, debut, duree * 0.4, g2);
+  };
+  /** Tambour taiko : sinus grave qui chute, peau (bruit filtré). */
+  const taiko = (t, niveau = 0.55, f = 95) => {
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.4);
+    o.connect(vers(env(t, 0.004, 0.06, 0.55, niveau), maitre, envoi)); o.start(t); o.stop(t + 0.75);
+    const src = bruit(0.15), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; src.connect(lp).connect(vers(env(t, 0.002, 0.01, 0.1, niveau * 0.3), maitre)); src.start(t);
+  };
+  /** Bord du taiko (« ka ») : clic sec. */
+  const ka = (t, niveau = 0.12) => { const src = bruit(0.05), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 3; src.connect(bp).connect(vers(env(t, 0.001, 0.005, 0.04, niveau), maitre, envoi)); src.start(t); };
+  /** Charleston fermé / shaker. */
+  const shaker = (t, niveau = 0.03) => { const src = bruit(0.06), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7500; src.connect(hp).connect(vers(env(t, 0.004, 0.01, 0.04, niveau), maitre)); src.start(t); };
+  /** Crépitement (feu d'artifice) : grains de bruit brefs, éparpillés. */
+  const crepite = (t, duree = 0.8, niveau = 0.06) => { for (let k = 0; k < 26; k++) { const d = t + Math.random() * duree, src = bruit(0.02), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500 + Math.random() * 4000; src.connect(hp).connect(vers(env(d, 0.001, 0.002, 0.03, niveau * (0.4 + Math.random() * 0.6)), maitre, envoi)); src.start(d); } };
+  /** Bourdonnement de tube néon (50 Hz et harmoniques), entre debut et fin. */
+  const bourdon = (debut, duree, niveau = 0.02) => { const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 400; bp.Q.value = 1.5; bp.connect(vers(env(debut, 0.05, Math.max(0.05, duree - 0.15), 0.1, niveau), maitre)); osc('sawtooth', 100, debut, duree, bp); osc('square', 150, debut, duree, bp); };
+  /** Basse slappée : attaque claquée, note brève. */
+  const slap = (f, t, niveau = 0.2, duree = 0.22) => {
+    const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.Q.value = 6; filtre.frequency.setValueAtTime(2400, t); filtre.frequency.exponentialRampToValueAtTime(300, t + duree);
+    filtre.connect(vers(env(t, 0.002, 0.02, duree, niveau), maitre)); osc('sawtooth', f, t, duree + 0.05, filtre); osc('square', f / 2, t, duree + 0.05, filtre);
+  };
+  /** Piano électrique (Rhodes) : synthèse FM douce, léger trémolo. */
+  const rhodes = (notes, t, duree = 1.1, niveau = 0.04) => {
+    for (const m of notes) {
+      const f = HZ(m), p = ac.createOscillator(), mod = ac.createOscillator(), indice = ac.createGain();
+      p.frequency.value = f; mod.frequency.value = f; indice.gain.setValueAtTime(f * 1.6, t); indice.gain.exponentialRampToValueAtTime(f * 0.2, t + 0.5);
+      mod.connect(indice).connect(p.frequency); p.connect(vers(env(t, 0.004, 0.05, duree, niveau), maitre, envoi, echo));
+      p.start(t); mod.start(t); p.stop(t + duree + 0.2); mod.stop(t + duree + 0.2);
+    }
+  };
+  /** Cuivres synthétiques : dents de scie désaccordées, filtre qui s'ouvre puis se referme. */
+  const cuivres = (notes, t, duree = 0.35, niveau = 0.06) => {
+    const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.Q.value = 2; filtre.frequency.setValueAtTime(600, t); filtre.frequency.exponentialRampToValueAtTime(3800, t + 0.06); filtre.frequency.exponentialRampToValueAtTime(900, t + duree);
+    filtre.connect(vers(env(t, 0.02, duree * 0.5, duree * 0.6, niveau), maitre, envoi));
+    for (const m of notes) { osc('sawtooth', HZ(m), t, duree + 0.3, filtre, -10); osc('sawtooth', HZ(m), t, duree + 0.3, filtre, 10); }
+  };
+  /** Tom qui descend (roulement). */
+  const tom = (t, f = 180, niveau = 0.3) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.5, t + 0.25); o.connect(vers(env(t, 0.003, 0.03, 0.25, niveau), maitre, envoi)); o.start(t); o.stop(t + 0.35); };
+  /** Chœur : sinus désaccordés avec vibrato, attaque lente. */
+  const choeur = (notes, debut, duree, niveau, tard) => {
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    lp.connect(vers(env(debut, tard ? 0.3 : 0.8, Math.max(0.1, duree - 1.4), 0.6, niveau), maitre, envoi));
+    const vib = ac.createOscillator(), vibA = ac.createGain(); vib.frequency.value = 5; vibA.gain.value = 9; vib.connect(vibA); vib.start(debut); vib.stop(debut + duree + 0.1);
+    for (const m of notes) for (const d of [-7, 0, 7]) { const o = osc(d ? 'sine' : 'triangle', HZ(m), debut, duree, lp, d); vibA.connect(o.detune); }
+  };
+  /** Souffle de vent : bruit filtré qui balaie lentement. */
+  const vent = (debut, duree, niveau = 0.03) => { const src = bruit(duree), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 4; bp.frequency.setValueAtTime(500, debut); bp.frequency.linearRampToValueAtTime(1400, debut + duree / 2); bp.frequency.linearRampToValueAtTime(600, debut + duree); src.connect(bp).connect(vers(env(debut, duree * 0.3, duree * 0.3, duree * 0.4, niveau), maitre, envoi)); src.start(debut); };
+  /** Souffle bref (froissement, déroulé) : bruit passe-bande qui monte. */
+  const souffle = (t, duree = 0.5, niveau = 0.05, de = 600, a = 5000) => { const src = bruit(duree + 0.1), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(de, t); bp.frequency.exponentialRampToValueAtTime(a, t + duree); src.connect(bp).connect(vers(env(t, duree * 0.4, duree * 0.2, duree * 0.4, niveau), maitre, envoi)); src.start(t); };
 
-  // mise sous tension
-  bref(0, (t) => { balayage(t, 70, 1800, 0.22, 0.05, 'sawtooth'); const src = bruit(0.05), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3000; src.connect(hp).connect(vers(env(t + 0.2, 0.001, 0.005, 0.04, 0.12), maitre)); src.start(t + 0.2); });
-  // le point rouge
-  bref(0.3, (t) => grosseCaisse(t, 0.5));
-  // bandes du soleil : une note brève chacune, en montant
-  for (let i = 0; i < 8; i++) bref(0.55 + 0.075 * i, (t) => pince(HZ(note(i, 5)), t, 0.035, 'square', 4000, 0.12));
-  // basse et arpège : doubles croches à 150 noires/min (0,1 s), filtre qui s'ouvre jusqu'à l'allumage du renard
-  nappe(0.5, 2.3, (d, duree, tard) => {
-    const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.Q.value = 5;
-    filtre.frequency.setValueAtTime(180, d); filtre.frequency.exponentialRampToValueAtTime(1400, d + duree);
-    filtre.connect(vers(env(d, tard ? 0.2 : 0.3, Math.max(0.1, duree - 0.5), 0.2, 0.12), maitre));
-    osc('sawtooth', HZ(38), d, duree, filtre, -6); osc('sawtooth', HZ(38), d, duree, filtre, 6);
-  });
-  const ARPEGE = [0, 2, 3, 4, 5, 4, 3, 2];
-  for (let k = 0; k < 22; k++) { const r = 0.6 + 0.1 * k; bref(r, (t) => pince(HZ(note(ARPEGE[k % 8], 4)), t, 0.03 + 0.0015 * k, 'sawtooth', 900 + 110 * k, 0.09)); }
-  for (const r of [0.8, 1.2, 1.6, 2.0, 2.4]) bref(r, (t) => grosseCaisse(t, 0.28));
-  // souffle des anneaux
-  bref(0.9, (t) => { const src = bruit(0.9), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(600, t); bp.frequency.exponentialRampToValueAtTime(5000, t + 0.8); src.connect(bp).connect(vers(env(t, 0.2, 0.3, 0.35, 0.05), maitre, envoi)); src.start(t); });
-  // nappe montante pendant le tracé du renard
-  nappe(1.4, 1.4, (d, duree, tard) => { const f = accord(d, duree, [62, 67, 69], 0.035, 500, tard); f.frequency.setValueAtTime(500, d); f.frequency.exponentialRampToValueAtTime(3500, d + duree); });
-  // le renard s'allume
-  bref(2.72, (t) => { grosseCaisse(t, 0.5); caisseClaire(t); cymbale(t, 0.9, 0.04); });
-  nappe(2.72, 0.5, (d, duree, tard) => accord(d, duree, [50, 57, 62, 65], 0.08, 2400, tard));
-  // une note par lettre
-  for (let i = 0; i < 8; i++) bref(3.2 + 0.075 * i, (t) => pince(HZ(note(i + 2, 4)), t, 0.06, 'sawtooth', 3600, 0.25));
-  // glissando des ombres
-  bref(3.85, (t) => balayage(t, 300, 1200, 0.15, 0.03, 'triangle'));
-  // la frappe
-  bref(4.0, (t) => { grosseCaisse(t, 0.6); caisseClaire(t, 0.26); cymbale(t, 1.8, 0.07); balayage(t, 2400, 90, 0.4, 0.03, 'square'); });
-  nappe(4.0, FIN - 4.0, (d, duree, tard) => {
-    accord(d, duree, [50, 55, 57, 62, 69], 0.075, 1800, tard);
-    const filtre = ac.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 220;
-    filtre.connect(vers(env(d, 0.02, Math.max(0.1, duree - 0.6), 0.5, 0.14), maitre));
-    osc('sawtooth', HZ(26), d, duree, filtre); osc('square', HZ(38), d, duree, filtre, 5);
-  });
-  // 言の葉
-  bref(4.35, (t) => cloche(t));
-  // scintillements (étincelles)
-  for (const r of [4.7, 5.0, 5.3]) bref(r, (t) => cloche(t, [[HZ(note(9, 5)), 0.025], [HZ(note(7, 6)), 0.015]]));
-  bref(4.6, (t) => { const src = bruit(0.9), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7000; src.connect(hp).connect(vers(env(t, 0.3, 0.1, 0.45, 0.025), maitre, envoi)); src.start(t); });
-  // extinction
-  bref(FONDU, (t) => balayage(t, 1400, 45, 0.45, 0.05, 'sawtooth'));
+  const kit = { ac, HZ, T, bref, nappe, osc, env, vers, bruit, maitre, echo, envoi, pince, grosseCaisse, caisseClaire, cymbale, balayage, cloche, accord,
+    koto, boite, taiko, ka, shaker, crepite, bourdon, slap, rhodes, cuivres, tom, choeur, vent, souffle, maintenant };
+  if (reduit) { RESUMES[saison]?.(kit); return maitre; }
+  (PROGRAMMES[saison] ?? PROGRAMMES.hiver)(kit);
   return maitre;
 }
