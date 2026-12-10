@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { etatsRevision, sujetRevision, HORIZON_VALIDATION } from '../../src/core/revision-lecons.js';
 import { consolidate } from '../../src/core/consolidation.js';
 import { TYPES } from '../../src/core/ops.js';
-import { jalonsAtteints, planifierJalons, ecrituresScene, compterRetenus, lireMarques, reglagesJalons, sujetJalon, sujetVu, RE_ID, SUJET_INIT, aUneScene } from '../../src/core/jalons.js';
+import { jalonsAtteints, planifierJalons, ecrituresScene, compterRetenus, indexLexique, lireMarques, reglagesJalons, sujetJalon, sujetVu, RE_ID, SUJET_INIT, aUneScene } from '../../src/core/jalons.js';
 import { texteJalon, bilanJalon, MENTION_BILAN, MENTION_REVISION, VIDE_FRAGILE, TEXTE_RENARD, NB } from '../../src/core/jalons-bilan.js';
 
 const J = 864e5, dayOf = (t) => Math.floor(t / J);
@@ -244,4 +244,25 @@ test('lexique interdit et typographie française dans tous les textes de jalons'
     const m = INTERDITS.exec(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''));
     assert.equal(m, null, `${f} : mot interdit « ${m?.[0]} »`);
   }
+});
+
+test('mots et kanji : un mot en kana compte sur son sens seul, et un même mot ou kanji vu dans deux leçons ne compte qu’une fois', () => {
+  const lecons = [
+    { vocabulaire: [{ loc: 'L1#v0', mot: 'すぐ', lecture: 'すぐ' }, { loc: 'L1#v1', mot: '学校', lecture: 'がっこう' }], kanji: [{ loc: 'L1#k0', caractere: '学' }] },
+    { vocabulaire: [{ loc: 'L2#v0', mot: '学校', lecture: 'がっこう' }], kanji: [{ loc: 'L2#k0', caractere: '学' }] },
+  ];
+  const pool = (l) => l.vocabulaire.flatMap((v) => [{ element: v.loc.replace(/#/g, '~'), facette: 'V-SEN' }, ...(v.lecture !== v.mot ? [{ element: v.loc.replace(/#/g, '~'), facette: 'V-LEC' }] : [])]);
+  const lex = indexLexique(lecons, pool);
+  assert.ok(lex.sansLecture.has('kc:L1~v0') && !lex.sansLecture.has('kc:L1~v1'));
+  const f = {
+    a: facette('V-SEN', 'kc:L1~v0'),
+    b: facette('V-SEN', 'kc:L1~v1'), c: facette('V-LEC', 'kc:L1~v1'),
+    d: facette('V-SEN', 'kc:L2~v0'), e: facette('V-LEC', 'kc:L2~v0'),
+    g: facette('K-SEN', 'kc:L1~k0'), h: facette('K-SEN', 'kc:L2~k0'),
+  };
+  assert.deepEqual(compterRetenus(f, lex), { mots: 2, kanji: 1 });
+  // sans index : comportement prudent (le mot en kana n'est pas compté, les doublons le sont)
+  assert.deepEqual(compterRetenus(f), { mots: 2, kanji: 2 });
+  // un mot avec kanji dont seule la lecture manque ne compte pas, même avec l'index
+  assert.equal(compterRetenus({ b: f.b }, lex).mots, 0);
 });
