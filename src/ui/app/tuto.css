@@ -1,32 +1,14 @@
-/* KOTONOHA · présentation de premier lancement (tuto.js) : la forêt en pixel art, le renard, la boîte de dialogue.
-   Aucun attribut style : la caméra de la parallaxe passe par la variable --cam (CSSOM). Couleurs : palette réduite par moment du
-   ciel pour la scène ; jetons du site (papier, encre, garance, thème nuit compris) pour la boîte. */
+/* KOTONOHA · présentation de premier lancement (tuto.js) : le cadre plein écran, la scène (tuto-scenes.css) et la boîte de dialogue.
+   Aucun attribut style. Jetons du site (papier, encre, garance, thème nuit compris) pour la boîte. */
 
 html[data-tuto] { overflow: hidden; }
 .tuto [hidden] { display: none !important; }
 
-/* ——— Palettes de la scène (une quinzaine de couleurs par moment) ——— */
-dialog.tuto {
-  --t-c0: #4A8FD6; --t-c1: #6FB0E8; --t-c2: #93C8F0; --t-c3: #B8DDF4; --t-c4: #DDF0F8; --t-astre: #FFE766; --t-etoile: #F7F0E0;
-  --t-loin: #6EA3B8; --t-sapin-loin: #4F8C86; --t-mid-colline: #3E7F5A; --t-tronc: #5B3A22; --t-mid-c: #2F7A4A; --t-mid-s: #1F5A3A;
-  --t-sol: #3F7F3A; --t-sentier: #C9A15B; --t-brin: #6DB24E; --t-fleur: #F2D14B; --t-pres-c: #2E8A4E; --t-pres-s: #14543A;
-  --t-lum: #FFF59A; --t-feuille: #E0873B;
-}
-dialog.tuto[data-ciel="nuit"] {
-  --t-c0: #070A24; --t-c1: #0D1240; --t-c2: #141B5A; --t-c3: #1E2A74; --t-c4: #2B3A8A; --t-astre: #F6EBC0;
-  --t-loin: #1B2B66; --t-sapin-loin: #152550; --t-mid-colline: #10303A; --t-tronc: #1A1218; --t-mid-c: #14504A; --t-mid-s: #0C322F;
-  --t-sol: #0F2E26; --t-sentier: #46407A; --t-brin: #1F5C3E; --t-fleur: #F0A8C8; --t-pres-c: #1C6A52; --t-pres-s: #0A3028; --t-lum: #F5F27A;
-}
-dialog.tuto[data-ciel="aube"] {
-  --t-c0: #7A8FD0; --t-c1: #A99AD0; --t-c2: #D6A5C4; --t-c3: #F0B5A8; --t-c4: #F9D5A8; --t-astre: #FFF0B8;
-  --t-loin: #8E7DB0; --t-sapin-loin: #6D5E98; --t-mid-colline: #4F6E7E; --t-tronc: #4A3030; --t-mid-c: #3F7A68; --t-mid-s: #2B5448;
-  --t-sol: #3B6F49; --t-sentier: #D4AE86; --t-brin: #6FA85A; --t-fleur: #FFC4D6; --t-pres-c: #2F7F5A; --t-pres-s: #174C3A; --t-lum: #FFF0A0;
-}
-dialog.tuto[data-ciel="crepuscule"] {
-  --t-c0: #2A1850; --t-c1: #5E2A6A; --t-c2: #A03C68; --t-c3: #E0624A; --t-c4: #F6A650; --t-astre: #FFD36E;
-  --t-loin: #7A2F5E; --t-sapin-loin: #5A2450; --t-mid-colline: #3E2556; --t-tronc: #2C1A2E; --t-mid-c: #3A3E5E; --t-mid-s: #26294A;
-  --t-sol: #26402F; --t-sentier: #8A5A5A; --t-brin: #3E6B3E; --t-fleur: #F2A0A0; --t-pres-c: #2A6048; --t-pres-s: #123428; --t-lum: #FFE08A;
-}
+/* ——— Teintes de fond de la boîte (derrière la scène et autour de la boîte) selon le moment ——— */
+dialog.tuto { --t-c0: #4A8FD6; --t-sol: #3F7F3A; }
+dialog.tuto[data-ciel="nuit"] { --t-c0: #070A24; --t-sol: #0F2E26; }
+dialog.tuto[data-ciel="aube"] { --t-c0: #7A8FD0; --t-sol: #3B6F49; }
+dialog.tuto[data-ciel="crepuscule"] { --t-c0: #2A1850; --t-sol: #26402F; }
 
 /* ——— Cadre : plein écran, grille « scène au-dessus, boîte en bas » ——— */
 dialog.tuto {
@@ -36,42 +18,7 @@ dialog.tuto {
 dialog.tuto[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 dialog.tuto::backdrop { background: var(--t-c0); }
 
-.tuto-scene { grid-row: 1; grid-column: 1; position: relative; overflow: hidden; min-height: 0; background: var(--t-c0); --cam: 0; }
-.tuto-calque { position: absolute; inset: 0; width: 100%; height: 100%; display: block; shape-rendering: crispEdges; }
-.tuto-calque .plan { --k: 1; transform: translateX(calc((0.5 - var(--cam, 0)) * var(--k) * 30px)); transition: transform 0.9s steps(9); }
-.tuto-calque .p-loin { --k: 0.15; } .tuto-calque .p-mid { --k: 0.4; } .tuto-calque .p-pres { --k: 0.7; } .tuto-calque .p-air { --k: 1; }
-
-.ciel.c0 { fill: var(--t-c0); } .ciel.c1 { fill: var(--t-c1); } .ciel.c2 { fill: var(--t-c2); } .ciel.c3 { fill: var(--t-c3); } .ciel.c4 { fill: var(--t-c4); }
-.soleil, .lune { fill: var(--t-astre); } .lune-ombre { fill: var(--t-c2); } .etoile { fill: var(--t-etoile); }
-.colline.loin { fill: var(--t-loin); } .sapin.loin { fill: var(--t-sapin-loin); } .colline.mid { fill: var(--t-mid-colline); }
-.tronc { fill: var(--t-tronc); } .sapin.mid-c { fill: var(--t-mid-c); } .sapin.mid-s { fill: var(--t-mid-s); }
-.sol { fill: var(--t-sol); } .sentier { fill: var(--t-sentier); } .brin { fill: var(--t-brin); } .fleur { fill: var(--t-fleur); }
-.sapin.pres-c { fill: var(--t-pres-c); } .sapin.pres-s { fill: var(--t-pres-s); }
-.luciole { fill: var(--t-lum); } .feuille { fill: var(--t-feuille); }
-
-/* Lucioles, feuilles, étoiles : pas par pas, comme une vieille machine */
-@keyframes tuto-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
-@keyframes tuto-derive { to { translate: var(--dx, 5px) var(--dy, -4px); } }
-@keyframes tuto-chute { from { translate: 0 -8px; } to { translate: 9px 74px; } }
-.etoile.scintille { animation: tuto-lueur 3s steps(2) infinite; }
-.luciole { animation: tuto-derive 6s steps(12) infinite alternate, tuto-lueur 2.4s steps(2) infinite; }
-.feuille { animation: tuto-chute 11s steps(22) infinite; }
-.d0 { --dx: 6px; --dy: -4px; animation-delay: -1s; } .d1 { --dx: -5px; --dy: 3px; animation-delay: -2.5s; } .d2 { --dx: 4px; --dy: 5px; animation-delay: -4s; }
-.d3 { --dx: -6px; --dy: -3px; animation-delay: -5.5s; } .d4 { --dx: 3px; --dy: -6px; animation-delay: -7s; } .d5 { --dx: -4px; --dy: 4px; animation-delay: -8.5s; }
-.d6 { --dx: 5px; --dy: 2px; animation-delay: -10s; } .d7 { --dx: -3px; --dy: -5px; animation-delay: -3s; }
-.v1 { animation-duration: 8s, 3.1s; } .v2 { animation-duration: 5s, 1.9s; }
-.feuille.v1 { animation-duration: 14s; } .feuille.v2 { animation-duration: 9s; }
-
-/* ——— Le renard ——— */
-.tuto-avant { grid-row: 1; grid-column: 1; position: relative; z-index: 1; display: flex; align-items: flex-end; overflow: hidden;
-  padding: env(safe-area-inset-top) 0 clamp(8px, 4dvh, 36px) max(clamp(16px, 8vw, 140px), env(safe-area-inset-left)); }
-.tuto-renard { height: clamp(96px, 24dvh, 230px); aspect-ratio: 400 / 470; filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.35)); }
-.tuto-renard .kit { width: 100%; height: 100%; shape-rendering: crispEdges; animation: tuto-saut 0.4s steps(4) 1; }
-@keyframes tuto-saut { 0%, 100% { translate: 0 0; } 40% { translate: 0 -10px; } }
-@keyframes tuto-marche { from { transform: translateX(-80vw); } to { transform: translateX(0); } }
-@keyframes tuto-pas { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-.tuto-renard.entre { animation: tuto-marche 2.6s steps(26) 1 both; }
-.tuto-renard.entre .kit { animation: tuto-pas 0.52s steps(2) 5; }
+.tuto-scene { grid-row: 1; grid-column: 1; position: relative; overflow: hidden; min-height: 0; background: var(--t-c0); container-type: size; }
 
 /* ——— Boîte de dialogue ——— */
 .tuto-boite { --b: 4px; grid-row: 2; grid-column: 1; position: relative; z-index: 2; display: flex; flex-direction: column; min-height: 0;
@@ -155,7 +102,6 @@ dialog.tuto::backdrop { background: var(--t-c0); }
   .tuto-pied { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px 14px; }
   .tuto-nav { grid-template-columns: auto auto; }
   .tuto-opt-texte b { font-size: 16px; }
-  .tuto-renard { height: clamp(150px, 30dvh, 260px); }
 }
 @media (min-width: 700px) and (hover: hover) and (pointer: fine) { .tuto-clavier { display: block; } }
 
@@ -163,8 +109,6 @@ dialog.tuto::backdrop { background: var(--t-c0); }
 @media (orientation: landscape) and (max-height: 520px) {
   dialog.tuto[open] { grid-template-columns: minmax(0, 1fr) minmax(330px, 54%); grid-template-rows: minmax(0, 1fr); }
   .tuto-boite { grid-row: 1; grid-column: 2; width: auto; height: auto; margin: 8px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 6px; }
-  .tuto-renard { height: clamp(80px, 38dvh, 170px); }
-  .tuto-avant { padding-bottom: clamp(6px, 5dvh, 24px); }
   .tuto-parole { font-size: 15.5px; }
   .tuto-points { display: none; }
   .tuto-pied { padding: 8px 12px 10px; }

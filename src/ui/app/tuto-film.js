@@ -1,50 +1,49 @@
-// KOTONOHA · présentation de premier lancement : le « film ». Une scène par étape (décor en calques à parallaxe, illustration de ce
-// que le renard explique, Kitsune en pied), des transitions de cinéma entre les scènes (fondu au noir, volet, iris, travelling latéral,
-// zoom) et une caméra lente pendant la scène. Seules la scène courante et celle qui la remplace sont dans la page ; les scènes sont
-// peintes à la demande par code (tuto-decors-*.js). Mouvement réduit : aucun mouvement, changement net. Tout est décoratif (aria-hidden).
-import { renardPied, FW, FH } from './art/renard-pied.js';
+// KOTONOHA · présentation de premier lancement : le « film ». Une scène par étape : un décor calme (quelques calques peints par code,
+// atténués pour que le renard et l'accessoire principal ressortent), les accessoires de ce que le renard explique, et Kitsune en
+// pied. Seules la scène courante et celle qui la remplace sont dans la page ; les scènes sont peintes à la demande (tuto-decors-*.js).
+// Une seule échelle pour le décor et le plateau (variable --u de tuto-scenes.css). Entre deux scènes : un fondu au noir. Mouvement
+// réduit : aucun mouvement, changement net. Tout est décoratif (aria-hidden).
+import { renardPied, FW, PIED } from './art/renard-pied.js';
 import { el } from './art/toile.js';
-import { L, H, LS, SOL } from './tuto-peinture.js';
+import { LS, H, SOL, attenuer, couleurDeRangee } from './tuto-peinture.js';
 import { DECORS } from './tuto-decors.js';
 
-/** Transition d'entrée de chaque scène (depuis la précédente) : fondu, volet, iris, travelling, zoom. */
-export const TRANSITIONS = Object.freeze({ bonjour: 'aucune', but: 'fondu', apprendre: 'volet', pratiquer: 'travelling', explorer: 'iris', secrets: 'fondu', conseils: 'zoom',
-  session: 'travelling', depart: 'volet', rythme: 'iris', perso: 'fondu', compte: 'zoom', regles: 'travelling', createur: 'volet', fin: 'iris' });
-const DUREE = { fondu: 800, volet: 800, iris: 900, travelling: 900, zoom: 800, aucune: 0 };
-export const NB_NOEUDS_MAX = 4000;
-
+const DUREE_FONDU = 800;
 const div = (classe) => { const d = document.createElement('div'); d.className = classe; return d; };
 const svgRacine = (vb, classe, ratio) => el('svg', { xmlns: 'http://www.w3.org/2000/svg', viewBox: vb, preserveAspectRatio: ratio, class: classe, focusable: 'false', 'aria-hidden': 'true' });
 
-/** Le renard d'une scène : groupe animé (entrée, saut…) > groupe de position (miroir) > feuille de dessins. */
+/** Le renard d'une scène : groupe animé (entrée) > groupe de position (miroir) > groupe d'images. */
 function fabriquerRenard(pose, x, miroir) {
-  const sprite = renardPied(pose);
-  sprite.setAttribute('x', 0); sprite.setAttribute('y', 0); sprite.setAttribute('width', FW); sprite.setAttribute('height', FH);
-  const y = SOL - 46;
-  const pos = el('g', { class: 'rp-pos', transform: miroir ? `translate(${x + FW} ${y}) scale(-1 1)` : `translate(${x} ${y})` }, el('g', { class: 'rp-mouv' }, sprite));
+  const y = SOL - PIED;
+  const pos = el('g', { class: 'rp-pos', transform: miroir ? `translate(${x + FW} ${y}) scale(-1 1)` : `translate(${x} ${y})` }, el('g', { class: 'rp-mouv' }, renardPied(pose)));
   return el('g', { class: 'tuto-renard', 'data-pose': pose }, pos);
 }
 
-/** Peint une scène : { noeud, renard }. */
-function construire(id, retard = 0) {
+/** Atténuation d'un calque de décor selon sa profondeur : désaturation et brume, plus fortes au loin. */
+const reglage = (k, i) => (i === 0 ? { sat: 0.2, f: 0 } : k < 0.15 ? { sat: 0.5, f: 0.5 } : k < 0.35 ? { sat: 0.42, f: 0.4 } : { sat: 0.32, f: 0.3 });
+
+/** Peint une scène : { noeud, renard, id }. */
+function construire(id) {
   const d = DECORS[id] ?? DECORS.bonjour;
   const noeud = div('film-scene'); noeud.dataset.scene = id;
-  const calques = d.fond();
+  // les calques de premier plan (troncs, feuillages qui encadrent l'image) sont écartés : ils rognent la scène et distraient
+  const calques = d.fond().filter((c) => c.k < 0.85);
   const fond = div('film-fond');
+  const base = calques[0]?.t;
+  const brume = (base && couleurDeRangee(base, Math.min(base.h - 1, 92))) || '#C8C0B0';
+  fond.style.setProperty('--haut', (base && couleurDeRangee(base, 0)) || brume);
   calques.forEach((c, i) => {
-    const s = c.t.svg(`tuto-calque film-plan ${c.classe ?? ''}`.trim(), 'xMidYMax slice');
-    s.dataset.plan = String(i); s.style.setProperty('--k', String(c.k)); if (c.extra) s.append(c.extra);
+    const { sat, f } = reglage(c.k, i); attenuer(c.t, sat, f, brume);
+    const s = c.t.svg(`film-plan ${c.classe ?? ''}`.trim(), 'xMidYMax slice');
+    s.dataset.plan = String(i);
     fond.append(s);
   });
   const plateau = svgRacine(`0 0 ${LS} ${H}`, 'film-plateau', 'xMidYMax meet');
   const acc = el('g', { class: 'film-acc' }, ...(d.plateau?.() ?? []));
-  const r = d.renard ?? { pose: 'debout', x: 6 };
+  const r = d.renard ?? { pose: 'debout', x: 2 };
   const renard = fabriquerRenard(r.pose, r.x, !!r.miroir);
   plateau.append(acc, renard);
-  const ciel = d.ciel ?? 'jour';
-  noeud.dataset.ciel = ciel;
   noeud.append(fond, plateau);
-  void retard;
   return { noeud, renard, id };
 }
 
@@ -62,8 +61,8 @@ export function creerFilm(racine, { reduit }) {
   const finirTransition = () => {
     if (!transition) return;
     const t = transition; transition = null;
-    clearTimeout(t.minuteur); t.ancien?.noeud.remove(); t.nouveau.noeud.classList.remove('film-entre'); t.nouveau.noeud.removeAttribute('data-trans');
-    rideau.className = 'film-rideau'; rideau.removeAttribute('data-trans');
+    clearTimeout(t.minuteur); t.ancien?.noeud.remove(); t.nouveau.noeud.classList.remove('film-cache');
+    rideau.className = 'film-rideau';
   };
 
   return {
@@ -75,32 +74,26 @@ export function creerFilm(racine, { reduit }) {
     pose(nom) {
       if (!courante) return;
       const g = courante.renard.querySelector('.rp-mouv'); if (!g) return;
-      const r = DECORS[courante.id]?.renard ?? {};
-      const neuf = fabriquerRenard(nom, r.x ?? 6, !!r.miroir);
+      g.replaceChildren(renardPied(nom));
       courante.renard.dataset.pose = nom;
-      g.replaceChildren(neuf.querySelector('.rp-mouv').firstElementChild);
     },
-    /** Montre la scène `id`. `sens` : 1 en avant, -1 en arrière. */
-    montrer(id, { sens = 1, premiere = false, renardPose = null, suivante = null } = {}) {
+    /** Montre la scène `id`. */
+    montrer(id, { premiere = false, suivante = null } = {}) {
       finirTransition();
       const nouveau = peindre(id);
-      if (renardPose && DECORS[id]) { /* pose de départ imposée (entrée de la première scène) */ }
       const ancien = courante;
       courante = nouveau;
-      nouveau.noeud.classList.remove('film-sort', 'film-entre', 'film-cache'); nouveau.noeud.removeAttribute('data-trans');
-      nouveau.noeud.dataset.sens = String(sens);
+      nouveau.noeud.classList.remove('film-cache');
       racine.insertBefore(nouveau.noeud, rideau);
-      const type = premiere || !ancien || reduit() ? 'aucune' : (TRANSITIONS[id] ?? 'fondu');
-      if (type === 'aucune') { ancien?.noeud.remove(); }
-      else if (type === 'fondu') {
+      if (premiere || !ancien || reduit()) ancien?.noeud.remove();
+      else {
+        // fondu au noir : à mi-course la scène change, sans aucun mouvement du renard ni du décor
         nouveau.noeud.classList.add('film-cache');
-        rideau.dataset.trans = 'fondu'; void rideau.offsetWidth; rideau.classList.add('film-joue');
-        transition = { ancien, nouveau, minuteur: setTimeout(() => { ancien?.noeud.remove(); nouveau.noeud.classList.remove('film-cache'); transition = { ancien: null, nouveau, minuteur: setTimeout(finirTransition, DUREE.fondu * 0.5) }; }, DUREE.fondu * 0.5) };
-      } else {
-        const dir = sens < 0 ? '-r' : '';
-        nouveau.noeud.dataset.trans = type + dir; nouveau.noeud.classList.add('film-entre');
-        if (ancien) { ancien.noeud.dataset.trans = `sort-${type}${dir}`; ancien.noeud.classList.add('film-sort'); }
-        transition = { ancien, nouveau, minuteur: setTimeout(finirTransition, DUREE[type] + 80) };
+        void rideau.offsetWidth; rideau.classList.add('film-joue');
+        transition = { ancien, nouveau, minuteur: setTimeout(() => {
+          ancien.noeud.remove(); nouveau.noeud.classList.remove('film-cache');
+          transition = { ancien: null, nouveau, minuteur: setTimeout(finirTransition, DUREE_FONDU * 0.5) };
+        }, DUREE_FONDU * 0.5) };
       }
       oublier([id, suivante, ancien?.id].filter(Boolean));
       return nouveau;
@@ -110,4 +103,3 @@ export function creerFilm(racine, { reduit }) {
     detruire() { finirTransition(); courante?.noeud.remove(); courante = null; prets.clear(); rideau.remove(); },
   };
 }
-export { L };
