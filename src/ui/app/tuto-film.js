@@ -33,7 +33,7 @@ function construire(id, retard = 0) {
   const fond = div('film-fond');
   calques.forEach((c, i) => {
     const s = c.t.svg(`tuto-calque film-plan ${c.classe ?? ''}`.trim(), 'xMidYMax slice');
-    s.dataset.plan = String(i); s.style.setProperty('--k', String(c.k));
+    s.dataset.plan = String(i); s.style.setProperty('--k', String(c.k)); if (c.extra) s.append(c.extra);
     fond.append(s);
   });
   const plateau = svgRacine(`0 0 ${LS} ${H}`, 'film-plateau', 'xMidYMax meet');

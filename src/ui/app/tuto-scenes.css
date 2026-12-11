@@ -94,3 +94,13 @@ html[data-theme="nuit"] .film-scene .jour-seul { opacity: 0; }
 }
 html[data-mouvement="reduit"] .film-scene, html[data-mouvement="reduit"] .film-scene *, html[data-mouvement="reduit"] .film-rideau,
 html[data-mouvement="reduit"] .tuto-renard, html[data-mouvement="reduit"] .tuto-renard * { animation: none !important; transition: none !important; }
+
+/* Illustrations des scènes 6 à 15 */
+@keyframes film-goutte { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-4px, 34px); opacity: 0; } }
+.goutte { animation: film-goutte 1.6s steps(8) infinite; } .goutte.g1 { animation-delay: -0.4s; } .goutte.g2 { animation-delay: -0.8s; } .goutte.g3 { animation-delay: -1.2s; }
+@keyframes film-retourne { 0%, 40% { transform: scaleX(1); } 50% { transform: scaleX(0.05); } 60%, 100% { transform: scaleX(1); } }
+.retourne { transform-box: fill-box; transform-origin: 50% 50%; animation: film-retourne 4s steps(8) infinite; }
+@keyframes film-aiguille { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(40deg); } }
+.aiguille { transform-box: fill-box; transform-origin: 50% 50%; animation: film-aiguille 5s steps(10) infinite; }
+@keyframes film-fume { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-9px); opacity: 0; } }
+.fume { animation: film-fume 2.4s steps(6) infinite; } .fume.f1 { animation-delay: -0.8s; } .fume.f2 { animation-delay: -1.6s; }

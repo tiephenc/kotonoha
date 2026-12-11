@@ -97,7 +97,7 @@ export function plateauBut() {
 }
 
 // ——————————————————————————————— 3 et 4. Salles d'étude ———————————————————————————————
-function salle({ soir = false, mur: cm = '#D9C7A0', shojis = true, objets = [] }) {
+export function salle({ soir = false, mur: cm = '#D9C7A0', shojis = true, objets = [] }) {
   const fond = new Toile(L, H);
   mur(fond, 0, 96, soir ? '#B89A78' : cm);
   if (shojis) { shoji(fond, 20, 14, 96, 76, { lumiere: soir ? '#F5C27A' : '#FFF6D8', papier: soir ? '#E8C894' : '#FBF1D6', ombre: soir ? '#C79A62' : '#E7D6AE', cols: 3, rangs: 5 }); }

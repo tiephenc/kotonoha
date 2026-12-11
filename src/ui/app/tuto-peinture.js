@@ -57,7 +57,7 @@ export function crete(t, { base, amp, graine = 1, ramp, bas = H, fuji = false, x
     if (fuji) { const d = Math.abs(x - fuji.cx); y = Math.min(y, fuji.y + Math.pow(d / fuji.l, 1.15) * fuji.h); }
     y = Math.round(y);
     for (let j = y; j < bas; j++) {
-      const depth = j - y; const k = depth < 1 ? 0 : depth < 4 ? (seuil(x, j) < 0.5 ? 0 : 1) : depth < 14 ? 1 : (seuil(x, j) < (depth - 14) / 22 ? 3 : 2);
+      const depth = j - y; const k = depth < 1 ? 0 : depth < 4 ? (seuil(x, j) < 0.5 ? 0 : 1) : depth < 14 ? 1 : (seuil(x, j) < Math.min(0.45, (depth - 14) / 70) ? 3 : 2);
       t.px(x, j, ramp[Math.min(3, k === 3 && depth < 14 ? 2 : k)]);
     }
   }
