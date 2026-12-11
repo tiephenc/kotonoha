@@ -20,6 +20,11 @@ const repondreLecon = (page) => page.evaluate(async () => {
 });
 const reviser = (page) => page.evaluate(async () => { const { journal } = await window.kxApp; await journal.record('answer', 'kc:revlecon.1', { ok: true, ctx: 'verification', fmt: 'revision-lecon', prv: 4, fresh: true }); });
 const aller = async (page, j) => { await page.clock.setFixedTime(jour(j)); };
+/** Scène entièrement dessinée (contenu inséré après la région) et animation d'entrée terminée : les mesures de contraste sont stables. */
+async function sceneComplete(page) {
+  await expect(page.locator('.jalon-scene .kit .tete')).toHaveCount(1, { timeout: 15_000 });
+  await page.locator('.jalon-scene').evaluate((c) => Promise.all(c.getAnimations({ subtree: true }).filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+}
 
 /** Ouvre l'application, étudie la leçon 1 et attend la première détection (qui n'a encore rien à montrer). */
 async function preparer(page) {
@@ -46,6 +51,7 @@ test('première leçon retenue : scène une seule fois, fermée par Échap, bila
 
   const scene = page.locator('.jalon-scene');
   await expect(scene).toHaveAttribute('data-jalon', 'premiere', { timeout: 15_000 });
+  await sceneComplete(page);
   await expect(scene).toHaveAttribute('role', 'status');
   await expect(scene.getByRole('heading', { name: 'Une première leçon retenue' })).toBeVisible();
   await expect(scene).toContainText('plusieurs semaines');
@@ -107,6 +113,7 @@ test('mouvement réduit : pose statique, aucune animation (style calculé) ; sin
   await rendreRetenue(page);
   const scene = page.locator('.jalon-scene');
   await expect(scene).toHaveAttribute('data-jalon', 'premiere', { timeout: 15_000 });
+  await expect(page.locator('.jalon-scene .kit .tete')).toHaveCount(1);
   const anim = () => page.evaluate(() => {
     const c = document.querySelector('.jalon-scene'), s = getComputedStyle(c), tete = getComputedStyle(c.querySelector('.kit .tete')), et = getComputedStyle(c.querySelector('.kit .o-etincelles .et'));
     return { carte: [s.animationName, s.animationIterationCount], tete: tete.animationName, etincelle: [et.animationName, et.animationIterationCount, et.animationDuration] };
