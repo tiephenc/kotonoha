@@ -5,14 +5,14 @@
 // Précédent / Suivant / Passer, le balayage gauche-droite, le clavier (← → Entrée Échap). Les réponses écrivent les mêmes préférences
 // que l'ancien écran « Bienvenue » et que les Réglages (voir tuto-logique.js).
 import { h, fr, melange } from './dom.js';
-import { renard } from './art/renard.js';
 import { lirePref, reglerPref } from '../../app/etude.js';
 import { jourLocal } from '../../core/revision.js';
 import { THEMES, THEME_DEFAUT } from './theme.js';
 import { modeFurigana, valeurFurigana, SUJET_FURIGANA } from '../../core/furigana-niveau.js';
 import { ouvertureActive, reglerOuverture } from './ouverture.js';
 import { NIVEAUX_OUVERTS } from './routeur.js';
-import { dessinerForet } from './tuto-scene.js';
+import { creerFilm } from './tuto-film.js';
+import { DECORS } from './tuto-decors.js';
 import { ETAPES, NB_ETAPES, momentDuCiel, texteDeLEtape, voisine, libelleProgression, optionsSession, optionsDepart, optionsRythme,
   reponsesInitiales, ecritures, ecrituresPassage, versPositionnement, geste, visibles } from './tuto-logique.js';
 
@@ -24,9 +24,13 @@ const LIB_FURI = { tous: 'Tous', niveau: 'Selon mon niveau', aucun: 'Aucun' };
 function chargerStyle() {
   let l = document.querySelector('link[data-tuto]');
   if (l) return Promise.resolve();
-  l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('./tuto.css', import.meta.url).href; l.dataset.tuto = '1';
-  document.head.insertBefore(l, document.querySelector('link[data-visage]'));
-  return new Promise((ok) => { l.addEventListener('load', ok, { once: true }); l.addEventListener('error', ok, { once: true }); setTimeout(ok, 2000); });
+  const attente = [];
+  for (const nom of ['tuto.css', 'tuto-scenes.css']) {
+    l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`./${nom}`, import.meta.url).href; l.dataset.tuto = '1';
+    document.head.insertBefore(l, document.querySelector('link[data-visage]'));
+    attente.push(new Promise((ok) => { l.addEventListener('load', ok, { once: true }); l.addEventListener('error', ok, { once: true }); setTimeout(ok, 2000); }));
+  }
+  return Promise.all(attente);
 }
 const mouvementReduit = () => document.documentElement.dataset.mouvement === 'reduit' || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -43,12 +47,11 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   const rep = reponsesInitiales({ prefs: ctx.prefs(), aujourdhui, relecture });
   const heure = new Date(ctx.maintenant()).getHours();
   const ciel = html.dataset.theme === 'nuit' ? 'nuit' : momentDuCiel(heure);
-  let i = 0, termine = false, enCours = false, destination = null, typage = null, balayageRecent = false, marche = null;
+  let i = 0, termine = false, enCours = false, destination = null, typage = null, balayageRecent = false, marche = null, preparation = 0;
 
   // ——— Structure ———
-  const scene = h('div', { class: 'tuto-scene', 'aria-hidden': 'true' }, ...dessinerForet(ciel));
-  const zoneRenard = h('div', { class: 'tuto-renard' });
-  const avant = h('div', { class: 'tuto-avant', 'aria-hidden': 'true' }, zoneRenard);
+  const scene = h('div', { class: 'tuto-scene', 'aria-hidden': 'true' });
+  const film = creerFilm(scene, { reduit: mouvementReduit });
   const titre = h('h2', { class: 'tuto-titre', tabindex: '-1' });
   const ja = h('p', { class: 'tuto-ja', lang: 'ja' });
   const parole = h('div', { class: 'tuto-parole', 'aria-hidden': 'true' });
@@ -73,11 +76,11 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   const boite = h('div', { class: 'tuto-boite' },
     h('div', { class: 'tuto-tete' }, h('span', { class: 'tuto-nom' }, 'Kitsune'), btnPasser),
     corps, indice, vivant, pied, confirmation, aideClavier);
-  const dlg = h('dialog', { class: 'tuto', id: 'tuto', 'aria-label': 'Présentation de KOTONOHA', 'data-ciel': ciel }, scene, avant, boite);
+  const dlg = h('dialog', { class: 'tuto', id: 'tuto', 'aria-label': 'Présentation de KOTONOHA', 'data-ciel': ciel }, scene, boite);
 
   // ——— Effet machine à écrire : le texte complet est déjà dans la page (même mise en page), seule sa visibilité avance ———
   const ecrire = (n) => { let reste = n; for (const u of typage?.unites ?? []) { const k = Math.min(reste, u.texte.length); u.tv.textContent = u.texte.slice(0, k); u.tc.textContent = u.texte.slice(k); reste -= k; } };
-  const arreterMarche = () => { marche?.(); marche = null; zoneRenard.classList.remove('entre'); };
+  const arreterMarche = () => { marche?.(); marche = null; const r = film.renard; if (r?.classList.contains('entre')) { r.classList.remove('entre'); film.pose(DECORS[ETAPES[i].id]?.renard?.pose ?? 'debout'); } };
   const finir = () => { arreterMarche(); if (!typage) return; cancelAnimationFrame(typage.frame); clearTimeout(typage.attente); ecrire(typage.total); typage.fini = true; parole.dataset.fini = '1'; };
   function demarrerEcriture() {
     if (!typage || typage.fini) return;
@@ -151,12 +154,12 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   // ——— Affichage d'une étape ———
   function afficher(n, { premiere = false } = {}) {
     arreterMarche(); cancelAnimationFrame(typage?.frame); clearTimeout(typage?.attente);
+    const sens = n >= i ? 1 : -1;
     i = n;
     const e = ETAPES[i];
-    dlg.dataset.etape = e.id; dlg.dataset.type = e.type;
-    scene.style.setProperty('--cam', String(NB_ETAPES > 1 ? i / (NB_ETAPES - 1) : 0));
-    zoneRenard.dataset.pose = e.pose;
-    zoneRenard.replaceChildren(renard(e.pose));
+    dlg.dataset.etape = e.id; dlg.dataset.type = e.type; dlg.dataset.scene = e.id;
+    film.montrer(e.id, { sens, premiere, suivante: ETAPES[i + 1]?.id ?? null });
+    clearTimeout(preparation); preparation = setTimeout(() => { if (!termine) film.preparer(ETAPES[i + 1]?.id); }, 700);
     titre.textContent = fr(e.titre);
     ja.hidden = !e.ja; ja.replaceChildren(e.ja ? melange(e.ja) : '');
     // les paragraphes et les puces ; chaque texte = partie écrite + partie à écrire
@@ -181,13 +184,15 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
     const actif = document.activeElement;
     if (premiere) titre.focus({ preventScroll: true }); else if (!dlg.contains(actif) || actif === dlg || actif.disabled) btnSuiv.focus({ preventScroll: true });
     if (premiere && !mouvementReduit()) {
-      zoneRenard.classList.add('entre');
+      // le renard entre en marchant dans la forêt, puis s'arrête et salue (l'écriture du texte commence alors)
+      const zoneRenard = film.renard;
+      film.pose('marche'); zoneRenard.classList.add('entre');
       const t = typage;
       const lancer = () => { arreterMarche(); if (typage === t) demarrerEcriture(); };
       const fin = (ev) => { if (ev.target === zoneRenard) { clearTimeout(t.attente); lancer(); } };
       zoneRenard.addEventListener('animationend', fin);
       marche = () => { zoneRenard.removeEventListener('animationend', fin); clearTimeout(t.attente); };
-      t.attente = setTimeout(lancer, 3200);
+      t.attente = setTimeout(lancer, 3400);
     } else demarrerEcriture();
   }
 
@@ -245,7 +250,7 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
     if (typage && !typage.fini) { finir(); return; }
     if (ETAPES[i].type === 'texte') suivant();
   };
-  corps.addEventListener('click', toucher); scene.addEventListener('click', toucher); avant.addEventListener('click', toucher);
+  corps.addEventListener('click', toucher); scene.addEventListener('click', toucher);
   let depart = null;
   dlg.addEventListener('pointerdown', (ev) => { if (ev.isPrimary && ev.pointerType !== 'mouse') depart = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp }; });
   dlg.addEventListener('pointerup', (ev) => {
@@ -259,7 +264,8 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
 
   // ——— Ouverture et fermeture ———
   function fermer() {
-    cancelAnimationFrame(typage?.frame); clearTimeout(typage?.attente);
+    cancelAnimationFrame(typage?.frame); clearTimeout(typage?.attente); clearTimeout(preparation);
+    film.detruire();
     delete html.dataset.tuto;
     if (dlg.open) dlg.close();
     dlg.remove();

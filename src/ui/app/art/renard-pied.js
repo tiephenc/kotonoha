@@ -3,7 +3,7 @@
 // Il garde les signes du Kitsune du site (art/renard.js) : flamme et traits garance sur le front et les joues, col indigo au motif de
 // vagues (seigaiha) aux tons crème. Tout est peint par code sur des toiles de pixels (art/toile.js) : aucune image. Chaque pose est
 // une « feuille de dessins » (images côte à côte) que les feuilles de style font défiler par pas (tuto-scenes.css).
-import { Toile, el } from './toile.js';
+import { Toile, el, partie } from './toile.js';
 
 export const FW = 80, FH = 48;
 /** Hauteur de l'arrière du tronc de chaque image (la queue s'y accroche). */
@@ -21,24 +21,6 @@ const P = {
 };
 const ROUX = [P.roux0, P.roux1, P.roux2, P.roux3], CREME = [P.cre0, P.cre1, P.cre2, P.cre3], SOCK = [P.soc0, P.soc0, P.soc1, P.soc2];
 const ROUX_OMBRE = [P.roux1, P.roux2, P.roux3, P.dos], SOCK_OMBRE = [P.soc1, P.soc1, P.soc2, P.soc2];
-const SEUILS = [0.12, 0.38, 0.72];
-
-/** Peint une partie : la forme est dessinée sur un masque, puis colorée en quatre tons selon la hauteur, avec tramage aux limites. */
-function partie(t, dessiner, ramp, { ymin = -1, xmin = -1, garde = null, rim = null, seuils = SEUILS, pente = 0.1 } = {}) {
-  const m = new Toile(t.w, t.h, ['#000']); dessiner(m, 1);
-  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
-  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) if (m.p[y * t.w + x] && y >= ymin && x >= xmin && (!garde || garde(x, y))) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  if (x1 < 0) return;
-  const hh = y1 - y0 + 1, ww = x1 - x0 + 1;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    if (!m.p[y * t.w + x] || x < xmin || (garde && !garde(x, y))) continue;
-    const l = (y - y0 + 0.5) / hh + pente * ((x - x0 + 0.5) / ww) + ((((x & 1) ^ (y & 1)) ? 0.035 : -0.035) * (Math.abs(((y - y0 + 0.5) / hh) - 0.5) < 0.4 ? 1 : 0.4));
-    const k = l < seuils[0] ? 0 : l < seuils[1] ? 1 : l < seuils[2] ? 2 : 3;
-    let c = ramp[k];
-    if (rim) { const [dx, dy, col] = rim, a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= t.w || b >= t.h || !m.p[b * t.w + a]) c = col; }
-    t.px(x, y, c);
-  }
-}
 
 /** Membre épais : segments à largeur variable (points [x, y, largeur]). */
 function membre(m, pts) {

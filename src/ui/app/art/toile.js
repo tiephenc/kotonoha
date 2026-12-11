@@ -18,20 +18,40 @@ export const el = (nom, attrs = {}, ...enfants) => {
   return n;
 };
 
+const SEUILS_DEFAUT = [0.12, 0.38, 0.72];
+
+/** Peint une partie : la forme est dessinée sur un masque, puis colorée en quatre tons selon la hauteur, avec tramage aux limites. */
+export function partie(t, dessiner, ramp, { ymin = -1, xmin = -1, garde = null, rim = null, seuils = SEUILS_DEFAUT, pente = 0.1 } = {}) {
+  const m = new Toile(t.w, t.h, ['#000']); m.ox = t.ox; dessiner(m, 1);
+  let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) if (m.p[y * t.w + x] && y >= ymin && x >= xmin && (!garde || garde(x, y))) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return;
+  const hh = y1 - y0 + 1, ww = x1 - x0 + 1;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!m.p[y * t.w + x] || x < xmin || (garde && !garde(x, y))) continue;
+    const l = (y - y0 + 0.5) / hh + pente * ((x - x0 + 0.5) / ww) + ((((x & 1) ^ (y & 1)) ? 0.035 : -0.035) * (Math.abs(((y - y0 + 0.5) / hh) - 0.5) < 0.4 ? 1 : 0.4));
+    const k = l < seuils[0] ? 0 : l < seuils[1] ? 1 : l < seuils[2] ? 2 : 3;
+    let c = ramp[k];
+    if (rim) { const [dx, dy, col] = rim, a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= t.w || b >= t.h || !m.p[b * t.w + a]) c = col; }
+    t.p[y * t.w + x] = t.c(c);
+  }
+}
+
 export class Toile {
   /** @param {number} w @param {number} h @param {string[]} palette couleurs CSS (l'indice 0 est réservé : transparent) */
   constructor(w, h, palette = []) {
-    this.w = w; this.h = h; this.p = new Uint8Array(w * h); this.pal = ['', ...palette];
+    this.w = w; this.h = h; this.p = new Uint8Array(w * h); this.pal = ['', ...palette]; this.ox = 0; // `ox` : origine du dessin (les coordonnées de scène sont décalées)
   }
   /** Indice d'une couleur (ajoutée à la palette si besoin). */
   c(couleur) { if (typeof couleur === 'number') return couleur; let i = this.pal.indexOf(couleur); if (i < 0) { i = this.pal.length; this.pal.push(couleur); } return i; }
-  px(x, y, c) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.p[y * this.w + x] = c === 0 ? 0 : this.c(c); }
-  get(x, y) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.p[y * this.w + x] : 0; }
-  rect(x, y, w, h, c) { const i = c === 0 ? 0 : this.c(c); for (let j = Math.max(0, Math.round(y)); j < Math.min(this.h, Math.round(y + h)); j++) for (let k = Math.max(0, Math.round(x)); k < Math.min(this.w, Math.round(x + w)); k++) this.p[j * this.w + k] = i; }
+  get x0() { return -this.ox; }
+  px(x, y, c) { x = Math.round(x) + this.ox; y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.p[y * this.w + x] = c === 0 ? 0 : this.c(c); }
+  get(x, y) { x += this.ox; return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.p[y * this.w + x] : 0; }
+  rect(x, y, w, h, c) { x += this.ox; const i = c === 0 ? 0 : this.c(c); for (let j = Math.max(0, Math.round(y)); j < Math.min(this.h, Math.round(y + h)); j++) for (let k = Math.max(0, Math.round(x)); k < Math.min(this.w, Math.round(x + w)); k++) this.p[j * this.w + k] = i; }
   /** Cadre d'un pixel d'épaisseur. */
   cadre(x, y, w, h, c) { this.rect(x, y, w, 1, c); this.rect(x, y + h - 1, w, 1, c); this.rect(x, y, 1, h, c); this.rect(x + w - 1, y, 1, h, c); }
   ell(cx, cy, rx, ry, c) {
-    const i = this.c(c);
+    const i = this.c(c); cx += this.ox;
     for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
       const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
       if (dx * dx + dy * dy <= 1 && x >= 0 && y >= 0 && x < this.w && y < this.h) this.p[y * this.w + x] = i;
@@ -40,7 +60,7 @@ export class Toile {
   disc(cx, cy, r, c) { this.ell(cx, cy, r, r, c); }
   /** Polygone plein (scanlines, règle pair-impair). `pts` : [[x, y], …] */
   poly(pts, c) {
-    const i = this.c(c), n = pts.length;
+    const i = this.c(c), n = pts.length; pts = pts.map(([x, y]) => [x + this.ox, y]);
     let y0 = Infinity, y1 = -Infinity; for (const [, y] of pts) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(this.h - 1, Math.ceil(y1)); y++) {
       const yc = y + 0.5, xs = [];

@@ -1,0 +1,96 @@
+/* KOTONOHA · présentation de premier lancement : le film (tuto-film.js). Calques de décor à parallaxe, plateau (illustration et
+   Kitsune en pied), transitions de cinéma, animations « pas à pas ». Aucun attribut style : la profondeur d'un calque passe par --k.
+   Seuls transform et opacity sont animés (clip-path seulement pendant les transitions). Mouvement réduit : tout est coupé (fin du fichier). */
+
+.film-scene { position: absolute; inset: 0; overflow: hidden; background: #1b1530; }
+.film-fond { position: absolute; inset: 0; }
+.film-plan { position: absolute; top: 0; bottom: 0; left: -4%; width: 108%; height: 100%; display: block; shape-rendering: crispEdges;
+  transform: translateX(0); animation: film-pan 34s steps(68) infinite alternate; will-change: transform; }
+.film-scene[data-sens="-1"] .film-plan { animation-direction: alternate-reverse; }
+@keyframes film-pan { from { transform: translateX(calc(var(--k, 0) * -15px)); } to { transform: translateX(calc(var(--k, 0) * 15px)); } }
+.film-plateau { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; shape-rendering: crispEdges; transform-origin: 50% 100%; animation: film-zoom 40s steps(40) infinite alternate; }
+@keyframes film-zoom { from { transform: scale(1); } to { transform: scale(1.035); } }
+.tuto-kana { font-family: var(--font-title, "Shippori Mincho B1", serif); font-weight: 800; paint-order: stroke; stroke-linejoin: round; }
+.film-acc { shape-rendering: crispEdges; }
+
+/* ——— Kitsune en pied : feuilles de dessins qui défilent par pas ——— */
+.rp { overflow: hidden; display: block; shape-rendering: crispEdges; }
+.rp-corps, .rp-queue { transform: translateX(0); }
+@keyframes rp-s4 { to { transform: translateX(-320px); } }
+@keyframes rp-q3 { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-80px); } 50% { transform: translateX(-160px); } }
+@keyframes rp-idle { 0%, 57.9% { transform: translateX(0); } 58%, 61.9% { transform: translateX(-160px); } 62%, 84.9% { transform: translateX(0); } 85%, 89.9% { transform: translateX(-80px); } 90%, 100% { transform: translateX(0); } }
+@keyframes rp-saut { 0%, 19.9% { transform: translateX(0); } 20%, 33.9% { transform: translateX(-80px); } 34%, 59.9% { transform: translateX(-160px); } 60%, 79.9% { transform: translateX(-240px); } 80%, 100% { transform: translateX(0); } }
+@keyframes rp-saut-y { 0%, 19.9% { transform: translateY(0); } 20%, 33.9% { transform: translateY(-14px); } 34%, 59.9% { transform: translateY(-26px); } 60%, 79.9% { transform: translateY(-8px); } 80%, 100% { transform: translateY(0); } }
+@keyframes rp-rev { 0%, 24.9% { transform: translateX(0); } 25%, 39.9% { transform: translateX(-80px); } 40%, 64.9% { transform: translateX(-160px); } 65%, 79.9% { transform: translateX(-240px); } 80%, 100% { transform: translateX(0); } }
+.rp-marche .rp-corps { animation: rp-s4 0.56s steps(4) infinite; }
+.rp-marche .rp-queue, .rp-debout .rp-queue, .rp-montre .rp-queue, .rp-retour .rp-queue { animation: rp-q3 1.4s step-end infinite; }
+.rp-assis .rp-queue { animation: rp-q3 2.6s step-end infinite; }
+.rp-debout .rp-corps, .rp-montre .rp-corps, .rp-assis .rp-corps, .rp-retour .rp-corps { animation: rp-idle 6s step-end infinite; }
+.rp-saut .rp-corps, .rp-saut .rp-queue { animation: rp-saut 1.9s step-end infinite; }
+.tuto-renard[data-pose="saut"] .rp-mouv { animation: rp-saut-y 1.9s step-end infinite; }
+.rp-reverence .rp-corps, .rp-reverence .rp-queue { animation: rp-rev 4.4s step-end infinite; }
+@keyframes film-marche { from { transform: translateX(-260px); } to { transform: translateX(0); } }
+.tuto-renard.entre { animation: film-marche 2.8s steps(28) 1 both; }
+
+/* ——— Animations des illustrations ——— */
+@keyframes film-chute { 0% { transform: translate(0, -6px); opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(16px, 150px); opacity: 0; } }
+.chute { animation: film-chute 10s steps(50) infinite; }
+.chute.c1 { animation-delay: -1s; } .chute.c2 { animation-delay: -3.4s; } .chute.c3 { animation-delay: -5.6s; } .chute.c4 { animation-delay: -7.4s; } .chute.c5 { animation-delay: -9s; }
+@keyframes film-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.a-flotte { animation: film-flotte 3s steps(4) infinite; }
+@keyframes film-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.a-lueur { animation: film-lueur 2.2s steps(3) infinite; }
+@keyframes film-tic { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.a-tic { transform-box: fill-box; transform-origin: 50% 80%; animation: film-tic 0.7s steps(2) infinite; }
+@keyframes film-seq { 0% { opacity: 0; } 4%, 86% { opacity: 1; } 96%, 100% { opacity: 0; } }
+.seq { animation: film-seq 9s step-end infinite backwards; }
+.seq.q0 { animation-delay: 0.4s; } .seq.q1 { animation-delay: 1.4s; } .seq.q2 { animation-delay: 2.4s; } .seq.q3 { animation-delay: 3.4s; } .seq.q4 { animation-delay: 4.2s; } .seq.q5 { animation-delay: 5s; }
+@keyframes film-pinceau { 0% { transform: translate(5px, 3px); } 10% { transform: translate(5px, 24px); } 11% { transform: translate(5px, 3px); } 14% { transform: translate(21px, 3px); } 24% { transform: translate(21px, 24px); } 25% { transform: translate(5px, 14px); } 36% { transform: translate(21px, 14px); } 37% { transform: translate(5px, 25px); } 46% { transform: translate(21px, 25px); } 52%, 100% { transform: translate(40px, 10px); } }
+.pinceau { animation: film-pinceau 9s steps(36) infinite; }
+.carte { transform-box: fill-box; transform-origin: 50% 100%; animation: film-tic 3.2s steps(4) infinite; }
+.carte.k1 { animation-delay: -1s; } .carte.k2 { animation-delay: -2s; }
+@keyframes film-onde { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+.onde { animation: film-onde 1.8s steps(3) infinite; } .onde.o1 { animation-delay: 0.3s; } .onde.o2 { animation-delay: 0.6s; }
+@keyframes film-tampon { 0%, 54.9% { opacity: 0; transform: scale(1.5); } 55%, 59.9% { opacity: 1; transform: scale(1.2); } 60%, 90% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
+.tampon { transform-box: fill-box; transform-origin: 50% 50%; animation: film-tampon 6s step-end infinite; }
+@keyframes film-note { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(8px, -26px); opacity: 0; } }
+.note { animation: film-note 3s steps(10) infinite; } .note.n1 { animation-delay: -1s; } .note.n2 { animation-delay: -2s; }
+
+/* ——— Transitions de cinéma (scène entrante : .film-entre ; scène sortante : .film-sort) ——— */
+.film-rideau { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #0b0710; opacity: 0; }
+.film-rideau.film-joue { animation: film-fondu 0.8s steps(8) 1 both; }
+@keyframes film-fondu { 0% { opacity: 0; } 45%, 55% { opacity: 1; } 100% { opacity: 0; } }
+.film-cache { visibility: hidden; }
+.film-scene.film-entre, .film-scene.film-sort { will-change: transform, opacity; }
+.film-scene.film-sort { z-index: 0; } .film-scene.film-entre { z-index: 1; }
+.film-scene[data-trans="volet"].film-entre { animation: film-volet 0.8s steps(10) 1 both; }
+.film-scene[data-trans="volet-r"].film-entre { animation: film-volet-r 0.8s steps(10) 1 both; }
+@keyframes film-volet { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes film-volet-r { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+.film-scene[data-trans^="iris"].film-entre { animation: film-iris 0.9s steps(12) 1 both; }
+@keyframes film-iris { from { clip-path: circle(0% at 50% 66%); } to { clip-path: circle(90% at 50% 66%); } }
+.film-scene[data-trans="travelling"].film-entre { animation: film-trav-in 0.9s steps(14) 1 both; }
+.film-scene[data-trans="sort-travelling"].film-sort { animation: film-trav-out 0.9s steps(14) 1 both; }
+.film-scene[data-trans="travelling-r"].film-entre { animation: film-trav-in-r 0.9s steps(14) 1 both; }
+.film-scene[data-trans="sort-travelling-r"].film-sort { animation: film-trav-out-r 0.9s steps(14) 1 both; }
+@keyframes film-trav-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes film-trav-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes film-trav-in-r { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes film-trav-out-r { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.film-scene[data-trans^="zoom"].film-entre { animation: film-zoom-in 0.8s steps(8) 1 both; }
+.film-scene[data-trans^="sort-zoom"].film-sort { animation: film-zoom-out 0.8s steps(8) 1 both; }
+@keyframes film-zoom-in { from { transform: scale(0.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes film-zoom-out { from { transform: scale(1); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+
+/* Jour et nuit de la scène « Votre confort » : suit le thème du site */
+.film-scene .nuit-seul { opacity: 0; transition: opacity 0.6s steps(6); }
+.film-scene .jour-seul { opacity: 1; transition: opacity 0.6s steps(6); }
+html[data-theme="nuit"] .film-scene .nuit-seul { opacity: 1; }
+html[data-theme="nuit"] .film-scene .jour-seul { opacity: 0; }
+
+/* Mouvement réduit (système ou réglage du site) : scènes fixes, changement net */
+@media (prefers-reduced-motion: reduce) {
+  .film-scene, .film-scene *, .film-rideau, .tuto-renard, .tuto-renard * { animation: none !important; transition: none !important; }
+}
+html[data-mouvement="reduit"] .film-scene, html[data-mouvement="reduit"] .film-scene *, html[data-mouvement="reduit"] .film-rideau,
+html[data-mouvement="reduit"] .tuto-renard, html[data-mouvement="reduit"] .tuto-renard * { animation: none !important; transition: none !important; }
