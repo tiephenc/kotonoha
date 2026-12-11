@@ -153,6 +153,6 @@ export function geste(dx, dy, dt, { seuil = 56, dureeMax = 900 } = {}) {
   return dx < 0 ? 'suivant' : 'precedent';
 }
 /** Caractères visibles après `ms` millisecondes d'écriture (vitesse en caractères par seconde), bornés au texte. */
-export const visibles = (ms, longueur, cps = 70) => Math.min(longueur, Math.max(0, Math.floor((ms / 1000) * cps)));
+export const visibles = (ms, longueur, cps = 100) => Math.min(longueur, Math.max(0, Math.floor((ms / 1000) * cps)));
 /** Texte coupé en deux parties : la partie écrite et celle qui reste à écrire (même texte, même mise en page). */
 export const couper = (texte, n) => [texte.slice(0, n), texte.slice(n)];
