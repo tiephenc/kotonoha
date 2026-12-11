@@ -12,6 +12,18 @@ import { PARTIES, SYMBOLES, SOURCES, LIENS, META } from './donnees.js';
 import { CHAPITRES, PERSONNAGES, LIEUX, RECITS, EPOQUES, FAMILLES, trouver, liensDe, premiereEpoqueLieu, lieuxDeLEpoque } from './index.js';
 import { EPOQUE_DU_CHAPITRE } from './epoques.js';
 import { carteHistoire } from './carte.js';
+import { IMAGES } from './images.js';
+
+/** Illustration d'une époque : image locale, légende, auteur, licence et lien vers la page de l'œuvre sur Commons. */
+export function figureEpoque(id) {
+  const im = IMAGES[id];
+  if (!im) return null;
+  return h('figure', { class: 'hi-illustration' },
+    h('img', { class: 'hi-illustration-img', src: new URL(`./images/${im.fichier}`, import.meta.url).href, width: String(im.largeur), height: String(im.hauteur), alt: fr(im.alt), loading: 'lazy', decoding: 'async' }),
+    h('figcaption', {}, h('span', { class: 'hi-illustration-legende' }, fr(im.legende)), ' ',
+      h('span', { class: 'hi-illustration-credit' }, fr(`${im.auteur}. `),
+        h('a', { href: im.source, target: '_blank', rel: 'noopener noreferrer' }, fr(`Source : Wikimedia Commons, ${im.licence}`)), '.')));
+}
 
 /** Lecture en kana d'un mot noté avec furigana (« 幕府{ばくふ} » → « ばくふ ») : ce que la voix prononce. */
 export const lectureKana = (s) => { try { return segmenterFurigana(s).map((x) => x.lecture ?? x.base).join(''); } catch { return s.replace(/\{[^}]*\}/g, ''); } };
@@ -275,6 +287,7 @@ function vueCarte(racine, epoqueId, lieuId) {
     panneau.replaceChildren(
       h('h2', { class: 'hi-ep-titre' }, fr(e.titre), ' ', jaFurigana(e.ja, 'span', { class: 'hi-partie-ja' })),
       h('p', { class: 'hi-bornes' }, fr(e.bornes)),
+      figureEpoque(id),
       h('p', {}, fr(e.resume)),
       e.chapitres.length ? h('p', { class: 'hi-ep-chap' }, 'Lire : ', e.chapitres.flatMap((cid, i) => { const c = trouver('chapitres', cid); return c ? [i ? ', ' : null, h('a', { href: `#/histoire/${cid}` }, fr(c.titre))] : []; })) : null,
       detail,

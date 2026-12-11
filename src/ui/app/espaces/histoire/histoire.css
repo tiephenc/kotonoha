@@ -164,3 +164,11 @@
 .vue-histoire .hi-frise-fleche { min-width: 44px; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 6px; background: transparent; color: inherit; font: 700 1.6em / 1 var(--font-title); cursor: pointer; margin-bottom: 8px; }
 .vue-histoire .hi-frise-fleche:hover:not(:disabled) { background: color-mix(in srgb, var(--garance, #A3302A) 10%, transparent); }
 .vue-histoire .hi-frise-fleche:disabled { opacity: .35; cursor: default; }
+
+/* illustration d'une époque (carte des époques) : papier, filet fin, légende sobre */
+.vue-histoire .hi-illustration { margin: var(--space-4, 16px) 0; padding: 0; max-width: 100%; }
+.vue-histoire .hi-illustration-img { display: block; width: auto; max-width: 100%; height: auto; max-height: 420px; margin: 0 auto; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 4px; background: color-mix(in srgb, currentColor 6%, transparent); }
+.vue-histoire .hi-illustration figcaption { margin-top: 8px; font-size: .88em; line-height: 1.55; max-width: 62ch; overflow-wrap: anywhere; }
+.vue-histoire .hi-illustration-legende { font-style: italic; }
+.vue-histoire .hi-illustration-credit { opacity: .85; }
+.vue-histoire .hi-illustration-credit a { color: inherit; text-underline-offset: 3px; }
