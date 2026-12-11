@@ -146,6 +146,7 @@ function chapitre(i, racine, etat) {
       h('p', { class: 'hi-num' }, `Chapitre ${i + 1} sur ${CHAPITRES.length}`),
       h('h1', { tabindex: '-1' }, fr(c.titre)),
       h('p', { class: 'hi-epoque' }, jaFurigana(c.ja, 'span', { class: 'hi-epoque-ja' }), h('span', { class: 'hi-bornes' }, fr(c.bornes)))),
+    ep ? figureEpoque(ep) : null,
     h('div', { class: 'hi-corps' },
       h('article', { class: 'hi-texte' }, c.texte.map((t) => paragraphe(t, c.discute, racine))),
       blocVocab(c.vocab, etat)),

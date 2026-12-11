@@ -41,3 +41,32 @@ for (const theme of ['jour', 'nuit']) {
     }
   });
 }
+
+// Les chapitres (là où on lit l'histoire) montrent aussi l'image de leur époque, sous le titre ; « lire » (méthode) n'en a pas.
+test('histoire : chaque chapitre d’une époque illustrée montre son image sous le titre', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrir(page, {}, '#/histoire');
+  const { avec, sans } = await page.evaluate(async () => {
+    const { CHAPITRES } = await import('/src/ui/app/espaces/histoire/donnees.js');
+    const { EPOQUE_DU_CHAPITRE } = await import('/src/ui/app/espaces/histoire/epoques.js');
+    const { IMAGES } = await import('/src/ui/app/espaces/histoire/images.js');
+    const a = CHAPITRES.filter((c) => IMAGES[EPOQUE_DU_CHAPITRE[c.id]]).map((c) => c.id);
+    return { avec: a, sans: CHAPITRES.map((c) => c.id).filter((id) => !a.includes(id)) };
+  });
+  expect(avec.length).toBeGreaterThan(25);
+  for (const id of avec) {
+    await page.goto(page.url().split('#')[0] + `#/histoire/${id}`);
+    const fig = page.locator('.hi-tete-chap + .hi-illustration');
+    await expect(fig, id).toHaveCount(1);
+    const img = fig.locator('img');
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((i) => i.complete && i.naturalWidth > 0), { message: `image du chapitre ${id}` }).toBe(true);
+    await expect(fig.locator('figcaption a')).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+  }
+  for (const id of sans) {
+    await page.goto(page.url().split('#')[0] + `#/histoire/${id}`);
+    await expect(page.locator('.hi-tete-chap')).toHaveCount(1);
+    await expect(page.locator('.hi-illustration')).toHaveCount(0);
+  }
+  expect(erreurs).toEqual([]);
+});
