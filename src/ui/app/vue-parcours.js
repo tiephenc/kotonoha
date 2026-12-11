@@ -15,7 +15,8 @@ import { etatsRevision, phase, leconsAReviser, LIBELLES_PHASE, HORIZON_VALIDATIO
 import { momentDe } from './art/scene.js';
 import { renard } from './art/renard.js';
 import { enteteVue } from './art/ornements.js';
-import { bandeau, journalSemaine, bienvenue, bienvenueAAfficher } from './accueil-cadre.js';
+import { bandeau, journalSemaine, bienvenueAAfficher } from './accueil-cadre.js';
+import { lancerTuto } from './tuto-lanceur.js';
 import { focusAffiche, poseFocus } from './cadre-logique.js';
 import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
 import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
@@ -94,12 +95,11 @@ export function vueAccueil(ctx) {
   // Cadre repris de la première version : bandeau de chiffres de l'affiche, journal de la semaine, bienvenue au premier lancement, renard selon le moment.
   const faits = bandeau(ctx), journalSem = journalSemaine(ctx), quetes = carteQuetes(ctx);
   const cadrage = carteCadrage(ctx, () => { if (actif) rendre(); });
-  const zoneBienvenue = h('div', { id: 'acc-bienvenue' });
   const renardSeance = h('span', { class: 'seance-renard' });
   let poseSeance = '';
   const majBienvenue = () => {
-    if (bienvenueAAfficher(ctx)) { if (!zoneBienvenue.firstChild) zoneBienvenue.append(bienvenue(ctx, { surFini: (f) => { zoneBienvenue.replaceChildren(); if (f) titre.focus({ preventScroll: false }); } })); }
-    else zoneBienvenue.replaceChildren();
+    // Présentation de premier lancement (tuto.js) : ouverte une seule fois, après l'image d'ouverture ; jamais pour un appareil déjà utilisé.
+    if (bienvenueAAfficher(ctx)) lancerTuto(ctx, { encore: () => actif && bienvenueAAfficher(ctx), surFini: (f) => { if (f && actif) titre.focus({ preventScroll: false }); } });
   };
   const majRenard = (moment, reg, jour) => {
     let ph = 'idle'; try { ph = focusAffiche(localStorage.getItem(CLE_FOCUS), Date.now()).phase; } catch { /* stockage indisponible */ }
@@ -247,7 +247,7 @@ export function vueAccueil(ctx) {
   // L'affiche d'ouverture de la première version : champ teint semé de kamon, salut du moment, KOTONOHA monumental, grand Kitsune (décor).
   const sc = momentDe(ctx.maintenant());
   racine.dataset.moment = sc.moment;
-  racine.append(zoneBienvenue, h('header', { class: 'accueil-tete' }, friseSaison(),
+  racine.append(h('header', { class: 'accueil-tete' }, friseSaison(),
       h('p', { class: 'affiche-kana', lang: 'ja', 'aria-hidden': 'true' }, sc.salut.ja),
       h('span', { class: 'affiche-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
       h('div', { class: 'tete-noren' }, titre,
