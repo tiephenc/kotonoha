@@ -10,7 +10,8 @@ import { jourLocal } from '../../core/revision.js';
 import { etatLecon, prochaineLecon } from '../../core/parcours.js';
 import { etatsRevision } from '../../core/revision-lecons.js';
 import { lirePref, reglerPref } from '../../app/etude.js';
-import { jalonsAtteints, planifierJalons, ecrituresScene, lireMarques, NIVEAUX_JALONS } from '../../core/jalons.js';
+import { jalonsAtteints, planifierJalons, ecrituresScene, lireMarques, indexLexique, NIVEAUX_JALONS } from '../../core/jalons.js';
+import { poolLexique } from '../../core/lexique.js';
 import { texteJalon, bilanJalon, dernieresReponsesFacettes, TEXTE_RENARD } from '../../core/jalons-bilan.js';
 import { questionsDuParcours } from './revision-banque.js';
 import { suiviComplet, degreLecon } from './espaces/profil/calculs.js';
@@ -27,8 +28,9 @@ export function entreesJalons(ctx) {
   const etats = etatsRevision(journal.derived, lecons, { dayOf: jourLocal });
   const degres = new Map(lecons.map((l) => [l.numero, degreLecon(etatLecon(l, prefs).etat, sv.parLecon.get(l.numero))]));
   const marques = lireMarques(prefs);
-  const atteints = jalonsAtteints({ lecons, etats, degres, facets, marques: marques.keys() });
-  return { lecons, facets, banque, sv, etats, degres, marques, atteints, prochaine: prochaineLecon(lecons, prefs) };
+  const lexique = indexLexique(lecons, poolLexique);
+  const atteints = jalonsAtteints({ lecons, etats, degres, facets, marques: marques.keys(), lexique });
+  return { lecons, lexique, facets, banque, sv, etats, degres, marques, atteints, prochaine: prochaineLecon(lecons, prefs) };
 }
 
 /** Nom du module d'un jalon `module.<m>` (table des modules du catalogue). */
@@ -36,7 +38,7 @@ export const nomModule = (ctx, m) => ctx.modules?.[m]?.[2] ?? '';
 
 /** Bilan d'un jalon, recalculé à l'instant d'après l'état actuel. */
 export function bilanDe(ctx, id, entrees = entreesJalons(ctx)) {
-  return bilanJalon(id, { lecons: entrees.lecons, etats: entrees.etats, facets: entrees.facets, parLecon: entrees.sv.parLecon, erreurs: entrees.sv.erreurs, banque: entrees.banque,
+  return bilanJalon(id, { lecons: entrees.lecons, etats: entrees.etats, facets: entrees.facets, parLecon: entrees.sv.parLecon, erreurs: entrees.sv.erreurs, banque: entrees.banque, lexique: entrees.lexique,
     derniere: dernieresReponsesFacettes(ctx.journal.derived), jour: jourLocal(ctx.maintenant()), prochaine: entrees.prochaine, nomsModules: (m) => nomModule(ctx, m), etiquette: etiquetteLecon });
 }
 

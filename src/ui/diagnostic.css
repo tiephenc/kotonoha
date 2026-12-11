@@ -1,5 +1,5 @@
 /* KOTONOHA · écran de diagnostic de PH-1. Jetons repris de la direction artistique existante
-   (CLAUDE.md, 05) : rouge #D2233F, papier #F2E8D8, Shippori Mincho et Zen Kaku Gothic New, sans
+   (charte, 05) : rouge #D2233F, papier #F2E8D8, Shippori Mincho et Zen Kaku Gothic New, sans
    chargement de police distante. Provisoire jusqu'à la piste DS (P-25). */
 :root {
   --rouge: #D2233F; --rouge-texte: #92271F; --papier: #F2E8D8; --papier-2: #E8DBC0;

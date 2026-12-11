@@ -62,7 +62,7 @@ const hesitante = (p) => !!p && p.ok === true && (p.aid === 'partielle' || p.g =
  * Bilan d'un jalon, calculé d'après l'état actuel.
  * @param {string} id
  * @param {{lecons: any[], etats: Map<number, any>, facets: Record<string, any>, parLecon: Map<number, any>, erreurs: any[], banque: any[],
- *   derniere?: Map<string, any>, jour: number, prochaine?: any, nomsModules?: (m: number) => string, etiquette?: (n: number) => string}} e
+ *   derniere?: Map<string, any>, lexique?: {cle?: Map<string, string>, sansLecture?: Set<string>}, jour: number, prochaine?: any, nomsModules?: (m: number) => string, etiquette?: (n: number) => string}} e
  */
 export function bilanJalon(id, e) {
   const etiq = e.etiquette ?? String, genre = genreDe(id), [, v] = id.split('.');
@@ -76,7 +76,7 @@ export function bilanJalon(id, e) {
   // 1. Ce qui est maîtrisé, avec preuves
   let travaillees = 0, retenues = 0;
   for (const n of numeros) { const s = e.parLecon.get(n); if (s) { travaillees += s.travaillees; retenues += s.stables ?? 0; } }
-  const { mots, kanji } = compterRetenus(e.facets);
+  const { mots, kanji } = compterRetenus(e.facets, e.lexique);
   let derniereValidee = null;
   for (const n of numeros) {
     for (const x of e.etats.get(n)?.historique ?? []) {

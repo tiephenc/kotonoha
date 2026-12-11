@@ -1,6 +1,6 @@
 // KOTONOHA · atelier : la scène de conversation. Une mise en situation de la première version (réplique du partenaire, expressions utiles, réponses
 // modèles commentées). L'apprenant écrit (ou dicte, si le navigateur sait reconnaître la voix) sa réplique, puis la compare aux
-// réponses modèles. Aucune correction par IA : seule la FORME est examinée (registre voulu par la situation). Chaque séance est gardée
+// réponses modèles. Aucune correction par un service externe : seule la FORME est examinée (registre voulu par la situation). Chaque séance est gardée
 // dans un document `production` de genre « conversation » (journal : sauvegardé, exporté, synchronisé).
 import { h, brut, NB, fr, jaFurigana } from '../../dom.js';
 import { bouton, lien, note } from '../../composants-app.js';

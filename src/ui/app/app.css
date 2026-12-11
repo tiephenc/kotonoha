@@ -89,7 +89,7 @@ a.btn { text-decoration: none; justify-self: start; }
 .ex-jp, .lecture-texte, .dialogue li { font: var(--type-body-ja-ruby); }
 .ex-fr { color: var(--color-text-2); }
 .validation { font: var(--type-meta); font-weight: 400; color: var(--color-text-2); }
-.validation[data-validation="ia"] { color: var(--color-info); }
+.validation[data-validation="auto"] { color: var(--color-info); }
 .meta-element { display: block; }
 .vocab { display: grid; gap: var(--space-2); padding: 0; list-style: none; max-width: var(--measure-fr); }
 .vocab li { padding: var(--space-2) 0; border-top: var(--border-hair) solid var(--color-border); }

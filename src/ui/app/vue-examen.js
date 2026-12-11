@@ -23,6 +23,23 @@ const NB = ' ';
 const pourcent = (x) => `${Math.round(x * 100)}${NB}%`;
 const duree = (ms) => { const s = Math.round(ms / 1000), m = Math.floor(s / 60); return m ? `${m}${NB}min ${String(s % 60).padStart(2, '0')}${NB}s` : `${s}${NB}s`; };
 
+// Marque-page d'un examen en cours (page fermée, coupure, appareil éteint) : mêmes questions, même mélange, reprise à la première
+// question non répondue ; en mode strict, le temps déjà passé dans la partie est décompté. Effacé à l'affichage du résultat.
+const CLE_EXAMEN = 'kotonoha2.examen-en-cours.';
+const DUREE_EXAMEN = 7 * 864e5;
+function ecrireExamen(cle, v) {
+  try { if (v) globalThis.localStorage?.setItem(cle, JSON.stringify(v)); else globalThis.localStorage?.removeItem(cle); } catch { /* stockage refusé : pas de reprise, rien ne casse */ }
+}
+/** Marque-page lisible et récent ; sa cohérence avec l'examen recomposé est vérifiée par `reprendreExamen`. */
+function lireExamen(cle) {
+  try {
+    const v = JSON.parse(globalThis.localStorage?.getItem(cle) ?? 'null');
+    if (!v || v.v !== 1 || !(Date.now() - v.at < DUREE_EXAMEN) || typeof v.graine !== 'string' || typeof v.graineMelange !== 'string') return null;
+    if (!Array.isArray(v.ids) || !Array.isArray(v.reponses) || !v.reponses.length || !Number.isInteger(v.ip) || !Number.isInteger(v.index)) return null;
+    return v;
+  } catch { return null; }
+}
+
 /** @param {any} ctx @param {{niveau: string}} r */
 export function vueExamen(ctx, r) {
   const niv = r.niveau;
@@ -46,7 +63,9 @@ export function vueExamen(ctx, r) {
       return;
     }
     const format = optFormat(), strict = optStrict();
-    const ex = composerExamen(lecons.flatMap((l) => poolComplet(l)), { graine: `${graineSession()}|${niv}|${essai}`, format });
+    const graine = `${graineSession()}|${niv}|${essai}`;
+    const ex = { ...composerExamen(lecons.flatMap((l) => poolComplet(l)), { graine, format }), graine };
+    const reprise = reprendreExamen();
     if (!ex.total) { aff(note({ type: 'info', texte: `Aucune question n’est disponible pour le niveau ${niv}.` })); return; }
     const t = h('h2', { tabindex: '-1' }, 'Déroulement');
     aff(h('p', { class: 'chapeau' }, `Un examen tiré de tout le parcours ${niv}, dans l’ordre de l’épreuve : ${ex.total} questions en ${ex.parties.length} parties. Chaque essai est différent.`),
@@ -61,9 +80,12 @@ export function vueExamen(ctx, r) {
         h('li', {}, 'Une question à la fois ; la correction vient à la fin, avec une explication pour chaque question.'),
         strict ? h('li', {}, 'Mode strict : chaque partie a un temps imparti (la durée indiquée) et s’arrête d’elle-même ; pas de retour en arrière. Les questions non abordées ne sont pas comptées fausses : elles sont signalées comme telles.')
           : h('li', {}, 'Le temps n’est pas limité : le temps passé est indiqué à la fin de chaque partie, à comparer à la durée indicative.'),
-        h('li', {}, 'Vous pouvez arrêter à tout moment : les réponses déjà données sont corrigées, et toutes sont enregistrées pour vos révisions. Recharger la page fait repartir l’examen du début.')),
+        h('li', {}, 'Vous pouvez arrêter à tout moment : les réponses déjà données sont corrigées, et toutes sont enregistrées pour vos révisions. Si l’examen est interrompu (page fermée, coupure), vous pourrez le reprendre là où il s’était arrêté.')),
       ex.complet ? null : note({ type: 'info', texte: `Examen incomplet : ${ex.manques.join(' ; ')}.` }),
-      h('div', { class: 'barre-actions' }, bouton('Commencer l’examen', 'btn-principal', async () => derouler(ex, strict))));
+      reprise ? note({ type: 'info', texte: `Un examen a été interrompu à la partie ${reprise.etat.ip + 1}, question ${reprise.etat.index + 1}${reprise.etat.strict ? ' (mode strict)' : ''}. Vos réponses sont enregistrées.` }) : null,
+      h('div', { class: 'barre-actions' },
+        reprise ? bouton('Reprendre l’examen', 'btn-principal', async () => derouler(reprise.ex, reprise.etat.strict, false, reprise.etat)) : null,
+        bouton('Commencer l’examen', reprise ? 'btn-secondaire' : 'btn-principal', async () => derouler(ex, strict))));
   }
 
   /** Format et mode strict : préférences du journal, l'accueil est redessiné après chaque choix. */
@@ -81,14 +103,39 @@ export function vueExamen(ctx, r) {
       h('label', { class: 'chk chk-case', for: 'exo-strict' }, c, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, 'Mode strict : temps imparti par partie, arrêt automatique à la fin du temps')));
   }
 
-  /** `rejeu` : série de reprise des questions manquées (jamais en mode strict ; mêmes réponses enregistrées, même résultat). */
-  function derouler(ex, strict = false, rejeu = false) {
-    const graine = `${graineSession()}|ex|${essai}`;
+  /** Examen interrompu à reprendre : recomposé avec la même graine et le même format, et identique au marque-page, sinon rien. */
+  function reprendreExamen() {
+    const etat = lireExamen(CLE_EXAMEN + niv);
+    if (!etat || !FORMATS_EXAMEN[etat.format]) return null;
+    const ex = { ...composerExamen(lecons.flatMap((l) => poolComplet(l)), { graine: etat.graine, format: etat.format }), graine: etat.graine };
+    const ids = ex.parties.map((p) => p.items.map((it) => it.id));
+    const ok = ids.length === etat.ids.length && ids.every((l, k) => Array.isArray(etat.ids[k]) && l.length === etat.ids[k].length && l.every((id, j) => id === etat.ids[k][j]))
+      && etat.ip < ids.length && etat.index < ids[etat.ip].length;
+    if (!ok) { ecrireExamen(CLE_EXAMEN + niv, null); return null; }
+    return { ex, etat };
+  }
+
+  /** `rejeu` : série de reprise des questions manquées (jamais en mode strict ; mêmes réponses enregistrées, même résultat).
+   * `reprise` : marque-page d'un examen interrompu (partie, question, réponses et temps déjà passés). */
+  function derouler(ex, strict = false, rejeu = false, reprise = null) {
+    const graine = reprise?.graineMelange ?? `${graineSession()}|ex|${essai}`;
     const parties = ex.parties.map((p) => ({ ...p, items: p.items.map((it) => melangerItem(it, graine)) }));
-    const reponses = new Map(), justes = new Map(), durees = new Map(), temps = [];
-    let ip = 0;
+    const reponses = new Map(reprise?.reponses ?? []), justes = new Map(reprise?.justes ?? []), durees = new Map(reprise?.durees ?? []), temps = [...(reprise?.temps ?? [])];
+    let ip = reprise?.ip ?? 0;
     let annonce = null;
-    const finir = () => { couperMinuteur(); essai++; resultat({ parties }, reponses, justes, temps, { format: ex.format, strict, rejeu, durees }); };
+    // position et temps déjà passé dans la partie en cours, pour le marque-page
+    let depart = reprise?.index ?? 0, ecoule = reprise?.ecoule ?? 0, mesure = () => ecoule;
+    const cle = CLE_EXAMEN + niv, garder = !rejeu && ex.graine;
+    const noter = (index) => {
+      if (!garder || !reponses.size) return;
+      ecrireExamen(cle, { v: 1, at: Date.now(), graine: ex.graine, graineMelange: graine, format: ex.format, strict, ids: ex.parties.map((p) => p.items.map((it) => it.id)),
+        ip, index, ecoule: Math.round(mesure()), reponses: [...reponses], justes: [...justes], durees: [...durees], temps });
+    };
+    let indexCourant = depart;
+    const surCache = () => { if (document.visibilityState === 'hidden') noter(indexCourant); };
+    if (garder) document.addEventListener('visibilitychange', surCache);
+    if (garder && !reprise) ecrireExamen(cle, null); // un nouvel examen remplace le marque-page
+    const finir = () => { couperMinuteur(); document.removeEventListener('visibilitychange', surCache); if (garder) ecrireExamen(cle, null); essai++; resultat({ parties }, reponses, justes, temps, { format: ex.format, strict, rejeu, durees }); };
 
     function introPartie() {
       const p = parties[ip];
@@ -100,16 +147,19 @@ export function vueExamen(ctx, r) {
     }
 
     function questions() {
-      const p = parties[ip], s = creerSession(p.items), debutPartie = performance.now();
+      const p = parties[ip], dec = depart, deja = ecoule, s = creerSession(p.items.slice(dec)), debutPartie = performance.now() - deja;
+      depart = 0; ecoule = 0;
+      mesure = () => performance.now() - debutPartie;
       let tempsEcoule = false, enregistrement = false;
       const montre = strict ? h('p', { class: 'ex-minuteur', role: 'timer', 'aria-live': 'off' }) : null;
       const finPartie = () => {
         couperMinuteur();
         temps[ip] = performance.now() - debutPartie;
         const restantes = s.total - s.index - (s.repondue ? 1 : 0);
+        mesure = () => 0;
         if (tempsEcoule && restantes > 0) annonce = `Temps écoulé pour « ${p.titre} » : ${restantes} question${restantes > 1 ? 's' : ''} non abordée${restantes > 1 ? 's' : ''}, non comptée${restantes > 1 ? 's' : ''}.`;
         ip++;
-        if (ip < parties.length) introPartie(); else finir();
+        if (ip < parties.length) { indexCourant = 0; noter(0); introPartie(); } else finir();
       };
       if (strict) {
         const limite = debutPartie + p.minutes * 60_000;
@@ -121,12 +171,13 @@ export function vueExamen(ctx, r) {
         couperMinuteur(); maj(); minuteur = setInterval(maj, 1000);
       }
       const question = () => {
-        const q = s.courant, n = `exam-${ip}-${s.index}`, debut = performance.now();
+        const q = s.courant, n = `exam-${ip}-${dec + s.index}`, debut = performance.now();
+        indexCourant = dec + s.index;
         let msQuestion = 0; // temps de réflexion, mesuré à la validation (sert à repérer les réponses justes mais lentes)
         const retour = h('div', { id: `${n}-retour`, role: 'status', class: 'note-zone' }); // messages en ligne (réponse manquante, enregistrement)
         const groupe = h('fieldset', { class: 'chk-groupe', id: n }, h('legend', { id: `${n}-q`, class: 'question' }, melange(q.question)));
         const rep = q.type === 'ordonner' ? reponseOrdre(q, n, groupe) : reponseOptions(q, n, groupe);
-        const entete = h('p', { class: 'ex-position' }, `${p.titre} · question ${s.index + 1} sur ${s.total}`);
+        const entete = h('p', { class: 'ex-position' }, `${p.titre} · question ${dec + s.index + 1} sur ${dec + s.total}`);
         const derniere = () => s.index + 1 >= s.total;
         const avancer = () => {
           if (tempsEcoule) { s.suivante(); return finPartie(); }
@@ -153,7 +204,7 @@ export function vueExamen(ctx, r) {
           conclure(c);
         });
         let choixEnAttente = null;
-        const conclure = (c) => { const r = s.repondre(c); reponses.set(q.id, c); justes.set(q.id, r.juste); durees.set(q.id, msQuestion); avancer(); };
+        const conclure = (c) => { const r = s.repondre(c); reponses.set(q.id, c); justes.set(q.id, r.juste); durees.set(q.id, msQuestion); noter(dec + s.index + 1); avancer(); };
         const reessayer = bouton('Réessayer l’enregistrement', 'btn-principal', async () => {
           const ok = await ctx.journal.retry();
           if (ok || ctx.journal.canStartActivity()) conclure(choixEnAttente);
@@ -167,7 +218,7 @@ export function vueExamen(ctx, r) {
       };
       question();
     }
-    introPartie();
+    if (reprise && depart > 0) questions(); else introPartie();
   }
 
   function resultat(ex, reponses, justes, temps, { format = 'court', strict = false, rejeu = false, durees = new Map() } = {}) {

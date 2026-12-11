@@ -2,7 +2,7 @@
  "lot": "N3-L3",
  "date": "2026-11-19",
  "denominateur": 188,
- "valeur": "autocontrole-ia",
+ "valeur": "autocontrole",
  "protocole": {
   "AC-0": "outil ac0.mjs (rapport AC0-N3)",
   "AC-1": "agent en contexte neuf, grille de nuances N3, 188 éléments",
@@ -17,7 +17,7 @@
   "tauxIncertain": 4.79,
   "statut": "BLOQUÉ : 0 erreur(s), 4.79 % d'incertains (plafond 2 %, M2-03)"
  },
- "avertissement": "Contrôle par IA, aucune relecture humaine. La leçon 69 (bilan) n’a aucun élément propre. Verdicts avant correction ; corrections C-0064 à C-0103, à recontrôler.",
+ "avertissement": "Contrôle outillé, aucune relecture humaine. La leçon 69 (bilan) n’a aucun élément propre. Verdicts avant correction ; corrections C-0064 à C-0103, à recontrôler.",
  "elements": {
   "v1:grammaire:g66-1": {
    "resultat": "conforme",
