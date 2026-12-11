@@ -16,6 +16,7 @@ import { serviceCompte } from '../../infra/compte.js';
 import { enteteVue } from './art/ornements.js';
 import { carteInstallation } from './installation.js';
 import { choixFurigana } from './choix-furigana.js';
+import { lancerTuto } from './tuto-lanceur.js';
 import { jouerOuverture, ouvertureActive, reglerOuverture, sonActif, reglerSon, choixOuverture, reglerChoix, volumeOuverture, reglerVolume } from './ouverture.js';
 
 const NB = ' ';
@@ -63,6 +64,8 @@ export function vueReglages(ctx) {
     ...radiosOuv.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_OUV[r.value]))));
   const btnOuv = bouton('Revoir l’ouverture', 'btn-secondaire', () => jouerOuverture({ son: sonActif(), geste: true }));
   btnOuv.id = 'reg-revoir-ouverture';
+  const btnTuto = bouton('Revoir la présentation', 'btn-secondaire', () => { lancerTuto(ctx, { relecture: true }); });
+  btnTuto.id = 'reg-revoir-tuto';
   // aperçu de chaque scène, sans changer le choix
   const NOMS_OUV = { printemps: ['Printemps', 'du printemps'], ete: ['Été', 'de l’été'], automne: ['Automne', 'de l’automne'], hiver: ['Hiver', 'de l’hiver'] };
   const apercus = h('p', { class: 'reg-apercus' }, h('span', { id: 'reg-apercu-libelle' }, `Voir : `),
@@ -277,7 +280,9 @@ export function vueReglages(ctx) {
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
       choixTheme, choixSaison,
       h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Ces réglages suivent votre compte sur vos autres appareils. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, blocVolume, choixOuv, apercus,
-      h('p', {}, btnOuv)),
+      h('p', {}, btnOuv),
+      h('p', { class: 'aide-courte' }, 'Kitsune, le renard, refait le tour du site : à quoi il sert, ce qu’il contient, comment bien l’utiliser. Vos réponses actuelles sont reprises ; rien ne change sans votre accord.'),
+      h('p', {}, btnTuto)),
     sectionSeance,
     h('section', { class: 'carte', 'aria-labelledby': 'reg-etude' }, h('h2', { id: 'reg-etude' }, 'Étude'),
       h('p', { class: 'aide-courte' }, `Étude personnelle${NB}: proposer aussi les exercices dont le niveau est seulement estimé (corpus de la première version de KOTONOHA, parcours N5 et N1 rédigés pour la version 2). Activée par défaut. Ils sont signalés comme tels et leur niveau n’est pas certifié. Les examens d’entraînement puisent aussi dans le corpus de la première version : ce ne sont pas des épreuves officielles du JLPT.`), swPerso.element),
