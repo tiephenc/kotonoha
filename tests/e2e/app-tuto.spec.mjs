@@ -28,7 +28,7 @@ test('premier lancement : la présentation s’ouvre d’elle-même, première �
   await expect(dlg(page).getByRole('heading', { level: 2, name: 'Bonjour !' })).toBeVisible();
   await expect(page.locator('.tuto-prog')).toHaveText(`1 sur ${NB_ETAPES}`);
   await expect(page.locator('.tuto-nom')).toHaveText('Kitsune');
-  await expect(page.locator('.tuto-renard svg.rp')).toHaveCount(1);
+  await expect(page.locator('.tuto-renard .rp')).toHaveCount(1);
   await expect(page.locator('.film-scene')).not.toHaveCount(0);
   await expect(dlg(page)).toHaveAttribute('data-scene', 'bonjour');
   // la région vocale porte le texte entier dès le début ; l'effet machine à écrire est seulement visuel
@@ -242,7 +242,7 @@ test('mouvement réduit : le texte s’affiche d’un coup, le renard ne marche 
   expect(await ecrit(page)).toBe(true);
   expect(await page.locator('.tuto-parole .tc').first().textContent()).toBe('');
   await expect(page.locator('.tuto-renard')).not.toHaveClass(/entre/);
-  const anim = await page.locator('.tuto-renard .rp-corps').evaluate((el) => getComputedStyle(el).animationName);
+  const anim = await page.locator('.tuto-renard .rp-f0').evaluate((el) => getComputedStyle(el).animationName);
   expect(anim).toBe('none');
 });
 
@@ -253,7 +253,7 @@ test('mouvement réduit choisi dans le site (data-mouvement) : texte d’un coup
   await page.locator('#reg-revoir-tuto').click();
   await expect(dlg(page)).toBeVisible();
   expect(await ecrit(page)).toBe(true);
-  expect(await page.locator('.tuto-renard .rp-corps').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  expect(await page.locator('.tuto-renard .rp-f0').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
 });
 
 const VUES = [['téléphone 375', 375, 667], ['petit téléphone 320', 320, 568], ['grand téléphone 430', 430, 932], ['tablette 820', 820, 1180], ['tablette paysage 1024', 1024, 768], ['téléphone paysage 844', 844, 390], ['ordinateur 1440', 1440, 900]];
@@ -275,10 +275,11 @@ for (const [nom, w, hh] of VUES) {
       expect(suiv.height, id).toBeGreaterThanOrEqual(43.5); expect(suiv.width, id).toBeGreaterThanOrEqual(43.5);
       expect(suiv.y + suiv.height, id).toBeLessThanOrEqual(hh);
       // le renard est visible, au-dessus de la boîte (portrait) ou à côté (paysage)
-      await expect(page.locator('.tuto-renard svg.rp'), id).toHaveCount(1);       // transition finie
-      // cadre du sprite (80 × 48) : la boîte englobante du SVG inclurait les images voisines de la planche, rognées à l'écran
-      const r = await page.locator('.tuto-renard svg.rp').last().evaluate((el) => { const m = el.getScreenCTM(); return { x: m.e, y: m.f, width: 80 * m.a }; });
-      expect(r.width, id).toBeGreaterThan(40); expect(r.x + r.width, id).toBeLessThanOrEqual(w + 0.5); expect(r.y, id).toBeGreaterThanOrEqual(0);
+      await expect(page.locator('.tuto-renard .rp'), id).toHaveCount(1);       // transition finie
+      await expect(page.locator('.tuto-renard.entre'), id).toHaveCount(0);     // le renard a fini d'entrer
+      // le renard (enveloppe de ses images) est entier dans la scène, et d'une taille lisible
+      const r = await page.locator('.tuto-renard .rp').last().evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, bas: b.bottom }; });
+      expect(r.width, id).toBeGreaterThan(40); expect(r.x, id).toBeGreaterThanOrEqual(-0.5); expect(r.x + r.width, id).toBeLessThanOrEqual(w + 0.5); expect(r.y, id).toBeGreaterThanOrEqual(0);
     }
     // questions : chaque carte atteint 44 px de haut
     await aller(page, 'depart');
@@ -322,7 +323,7 @@ test('film : chaque étape montre sa scène (data-scene), soignée, avec un nomb
   for (const id of ORDRE) {
     await aller(page, id);
     await expect(dlg(page)).toHaveAttribute('data-scene', id);
-    await expect(page.locator('.tuto-renard svg.rp')).toHaveCount(1);   // la transition est finie : une seule scène
+    await expect(page.locator('.tuto-renard .rp')).toHaveCount(1);   // la transition est finie : une seule scène
     const n = await page.locator('#tuto .tuto-scene *').count();
     expect(n, id).toBeGreaterThan(40); expect(n, id).toBeLessThan(8000);   // scène courante + suivante au plus
   }
@@ -383,4 +384,156 @@ test('musique : coupée dès le départ si le son de l’ouverture est désactiv
   await page.locator('#tuto-suivant').click();
   await page.waitForTimeout(600);
   expect(await page.evaluate(() => window.__ctx.length)).toBe(0);
+});
+
+// ——— Le film : renard sans image coupée, accessoires sans chevauchement, une seule échelle ———
+
+/** Attend qu'une seule scène soit dans la page (fondu fini). */
+const sceneSeule = async (page) => { await expect(page.locator('#tuto .film-scene')).toHaveCount(1); await expect(page.locator('#tuto .film-rideau.film-joue')).toHaveCount(0, { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(120); };
+
+/** Échantillonne le renard visible pendant `ms` millisecondes, à chaque image d'écran : nombre d'images visibles et position dans le cadre. */
+const echantillonner = (page, ms) => page.evaluate(async (ms) => { const { FW, FH } = await import('/src/ui/app/art/renard-pied.js'); return new Promise((fin) => {
+  const mal = [], vu = { echantillons: 0, images: new Set() }, t0 = performance.now();
+  const boucle = () => {
+    for (const rp of document.querySelectorAll('#tuto .tuto-renard .rp')) {
+      if (!rp.getClientRects().length) continue;                         // scène pas encore montrée (fondu) : pas de rendu
+      const frames = [...rp.querySelectorAll(':scope > .rp-f')], visibles = frames.filter((g) => getComputedStyle(g).visibility === 'visible');
+      vu.echantillons++;
+      if (visibles.length !== 1) { mal.push(`${rp.getAttribute('class')} : ${visibles.length} images visibles`); continue; }
+      vu.images.add(`${rp.getAttribute('class')}/${frames.indexOf(visibles[0])}`);
+      const b = visibles[0].getBBox();
+      if (b.x < 1 || b.y < 1 || b.x + b.width > FW - 1 || b.y + b.height > FH - 1) mal.push(`${rp.getAttribute('class')} : image rognée ${JSON.stringify([b.x, b.y, b.width, b.height])}`);
+    }
+    if (performance.now() - t0 < ms) requestAnimationFrame(boucle); else fin({ mal: [...new Set(mal)], n: vu.echantillons, images: [...vu.images] });
+  };
+  requestAnimationFrame(boucle);
+}); }, ms);
+
+test('renard : à tout instant une seule image visible et entière (marche d’entrée, repos, changements de scène), sur ordinateur et petit téléphone', async ({ page }) => {
+  for (const [w, h] of [[1280, 720], [375, 667]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('about:blank');
+    await ouvrir(page, { tuto: true }, '#/reglages');
+    // marche d'entrée de la première scène : la présentation est rouverte depuis les Réglages, l'échantillonnage commence aussitôt
+    await page.locator('#reg-revoir-tuto').click();
+    await expect(dlg(page)).toBeVisible();
+    const marche = await echantillonner(page, 1800);
+    expect(marche.mal, `${w} marche`).toEqual([]); expect(marche.n, `${w} marche`).toBeGreaterThan(20);
+    expect(marche.images.filter((i) => i.includes('rp-marche')).length, 'les quatre images de la marche défilent').toBeGreaterThanOrEqual(3);
+    await expect(page.locator('.tuto-renard.entre')).toHaveCount(0, { timeout: 5000 });
+    // poses de repos : plusieurs scènes, plusieurs secondes (assis, montre, debout, retour)
+    for (const id of ['but', 'apprendre', 'pratiquer', 'fin']) {
+      await page.locator('#tuto-suivant').click();
+      if (id === 'fin') await aller(page, id);
+      const e = await echantillonner(page, 2500);   // pendant le fondu et après
+      expect(e.mal, `${w} ${id}`).toEqual([]);
+    }
+  }
+});
+
+test('renard : toutes les poses, à chaque pas et à chaque frontière de pas, une seule image visible et entière (animations CSS réelles, temps imposé)', async ({ page }) => {
+  await ouvrirTuto(page);
+  await expect(page.locator('.tuto-renard.entre')).toHaveCount(0, { timeout: 5000 });
+  const mal = await page.evaluate(async () => {
+    const { renardPied, POSES_PIED, FW, FH, CYCLES } = await import('/src/ui/app/art/renard-pied.js');
+    const NS = 'http://www.w3.org/2000/svg', res = [];
+    for (const p of POSES_PIED) {
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', `0 0 ${FW} ${FH}`); svg.setAttribute('width', '184'); svg.setAttribute('height', '132');
+      const conteneur = document.createElement('div'); conteneur.className = 'tuto-renard'; conteneur.style.setProperty('position', 'fixed'); conteneur.style.setProperty('left', '0'); conteneur.style.setProperty('top', '0');
+      const rp = renardPied(p); svg.append(rp); conteneur.append(svg); document.body.append(conteneur);
+      getComputedStyle(rp).visibility;
+      const { seq, pas, images } = CYCLES[p], anims = rp.getAnimations({ subtree: true }), n = seq.length, pasMs = pas * 1000;
+      if (anims.length !== images.length) res.push(`${p} : ${anims.length} animations pour ${images.length} images`);
+      anims.forEach((a) => a.pause());
+      const etat = (t) => { anims.forEach((a) => { a.currentTime = t; }); return [...rp.querySelectorAll(':scope > .rp-f')].map((g, i) => [i, g, getComputedStyle(g).visibility === 'visible']).filter((x) => x[2]); };
+      const vus = new Set();
+      for (let j = 0; j < n; j++) {
+        for (const [t, attendu] of [[(j + 0.5) * pasMs, seq[j]], [j * pasMs + 0.2, seq[j]], [(j + 1) * pasMs - 0.2, seq[j]]]) {
+          const v = etat(t);
+          if (v.length !== 1) { res.push(`${p} t=${t} : ${v.length} images visibles`); continue; }
+          if (v[0][0] !== attendu) res.push(`${p} t=${t} : image ${v[0][0]} au lieu de ${attendu}`);
+          vus.add(v[0][0]);
+          const b = v[0][1].getBBox(); if (b.x < 1 || b.y < 1 || b.x + b.width > FW - 1 || b.y + b.height > FH - 1) res.push(`${p} image ${v[0][0]} rognée`);
+        }
+      }
+      if (vus.size !== images.length) res.push(`${p} : ${vus.size} images sur ${images.length}`);
+      conteneur.remove();
+    }
+    return res;
+  });
+  expect(mal).toEqual([]);
+});
+
+const TAILLES = [[320, 568], [375, 667], [430, 932], [768, 1024], [1024, 768], [1280, 720], [1440, 900], [844, 390]];
+const croise = (a, b, marge = 0) => a.x < b.x + b.width + marge && b.x < a.x + a.width + marge && a.y < b.y + b.height + marge && b.y < a.y + a.height + marge;
+const AUTOUR = (r) => `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+
+test('film : dans chaque scène et à toutes les tailles, les accessoires (2 ou 3) ne se chevauchent pas, ne touchent pas le renard et restent dans la scène, au-dessus de la boîte', async ({ page }) => {
+  test.setTimeout(240_000);
+  const erreurs = surveillerConsole(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await ouvrirTuto(page);
+  for (const id of ORDRE) {
+    await aller(page, id);
+    await sceneSeule(page);
+    for (const [w, h] of TAILLES) {
+      await page.setViewportSize({ width: w, height: h });
+      await page.waitForTimeout(60);
+      const m = await page.evaluate(() => {
+        const r = (e) => { const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; };
+        return {
+          scene: r(document.querySelector('#tuto .tuto-scene')), boite: r(document.querySelector('#tuto .tuto-boite')),
+          renard: r(document.querySelector('#tuto .tuto-renard .rp')),
+          acc: [...document.querySelectorAll('#tuto .film-scene [data-acc]')].map((e) => ({ nom: e.dataset.acc, ...r(e) })),
+        };
+      });
+      const q = `${id} ${w}×${h}`;
+      expect(m.acc.length, `${q} : nombre d'accessoires`).toBeGreaterThanOrEqual(1); expect(m.acc.length, q).toBeLessThanOrEqual(3);
+      const paysage = m.boite.x > m.scene.x + m.scene.width - 2;
+      for (const a of m.acc) {
+        const dans = a.x >= m.scene.x - 0.5 && a.y >= m.scene.y - 0.5 && a.x + a.width <= m.scene.x + m.scene.width + 0.5 && a.y + a.height <= m.scene.y + m.scene.height + 0.5;
+        expect(dans, `${q} : « ${a.nom} » sort de la scène (${AUTOUR(a)} dans ${AUTOUR(m.scene)})`).toBe(true);
+        // au-dessus de la boîte de dialogue (portrait) ou à sa gauche (paysage)
+        if (paysage) expect(a.x + a.width, `${q} : « ${a.nom} » touche la boîte`).toBeLessThanOrEqual(m.boite.x + 0.5);
+        else expect(a.y + a.height, `${q} : « ${a.nom} » touche la boîte`).toBeLessThanOrEqual(m.boite.y + 0.5);
+        expect(croise(a, m.renard, 1), `${q} : « ${a.nom} » touche le renard (${AUTOUR(a)} / ${AUTOUR(m.renard)})`).toBe(false);
+        expect(a.width, `${q} : « ${a.nom} » trop petit`).toBeGreaterThan(14);
+      }
+      for (let i = 0; i < m.acc.length; i++) for (let j = i + 1; j < m.acc.length; j++) expect(croise(m.acc[i], m.acc[j], 1), `${q} : « ${m.acc[i].nom} » et « ${m.acc[j].nom} » se chevauchent (${AUTOUR(m.acc[i])} / ${AUTOUR(m.acc[j])})`).toBe(false);
+    }
+    await page.setViewportSize({ width: 375, height: 667 });
+  }
+  expect(erreurs).toEqual([]);
+});
+
+test('film : une seule échelle pour le décor et le plateau (écart inférieur à 1 %), à toutes les tailles', async ({ page }) => {
+  for (const [w, h] of TAILLES) {
+    await page.setViewportSize({ width: w, height: h });
+    await ouvrirTuto(page);
+    for (const id of ['but', 'secrets']) {
+      await aller(page, id); await sceneSeule(page);
+      const e = await page.evaluate(() => {
+        const plateau = document.querySelector('#tuto .film-plateau').getBoundingClientRect(), plan = document.querySelector('#tuto .film-plan').getBoundingClientRect();
+        return { plateau: plateau.height / 144, plan: plan.height / 144, plateauL: plateau.width / 192, scene: document.querySelector('#tuto .tuto-scene').getBoundingClientRect().height };
+      });
+      expect(Math.abs(e.plateau - e.plan) / e.plateau, `${id} ${w}×${h}`).toBeLessThan(0.01);
+      expect(Math.abs(e.plateau - e.plateauL) / e.plateau, `${id} ${w}×${h} : plateau déformé`).toBeLessThan(0.01);
+    }
+  }
+});
+
+test('film : décor calme : pas de calque de premier plan, une seule animation d’ambiance par scène (hors renard), aucune classe générique hors du film', async ({ page }) => {
+  await ouvrirTuto(page);
+  for (const id of ORDRE) {
+    await aller(page, id); await sceneSeule(page);
+    const e = await page.evaluate(() => {
+      const scene = document.querySelector('#tuto .film-scene');
+      const mouvements = [...scene.querySelectorAll('.film-acc *')].filter((el) => { const c = getComputedStyle(el); return c.animationName !== 'none' && c.animationDuration !== '0s'; }).map((el) => el.getAttribute('class')).filter(Boolean);
+      const anim = [...new Set(mouvements.map((c) => c.split(' ')[0]))];
+      return { calques: scene.querySelectorAll('.film-plan').length, animations: anim, dansCalques: [...scene.querySelectorAll('.film-fond *')].filter((el) => getComputedStyle(el).animationName !== 'none').length };
+    });
+    expect(e.calques, id).toBeLessThanOrEqual(5);
+    expect(e.animations.length, `${id} : ${e.animations.join(', ')}`).toBeLessThanOrEqual(1);
+    expect(e.dansCalques, `${id} : le décor ne bouge pas`).toBe(0);
+  }
 });

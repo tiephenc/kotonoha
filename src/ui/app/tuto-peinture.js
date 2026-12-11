@@ -9,11 +9,27 @@ export const L = 520, H = 144, CX = 92;   // décor : 520 de large, dont le cœu
 export const LS = 192;                // plateau : 4 × 3, même hauteur
 export const SOL = 136;               // ligne de pied du renard
 
-const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hx = (h) => (h.length === 4 ? [...h.slice(1)].map((c) => parseInt(c + c, 16)) : [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
 /** Éclaircit (f > 0) ou assombrit (f < 0) une couleur « #rrggbb ». */
 export const ajuste = (h, f) => { const [r, g, b] = hx(h), c = f > 0 ? 255 : 0, a = Math.abs(f); return `#${[r, g, b].map((v) => Math.round(v + (c - v) * a).toString(16).padStart(2, '0')).join('')}`; };
 /** Mélange de deux couleurs. */
 export const mix = (h1, h2, t) => { const a = hx(h1), b = hx(h2); return `#${a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('')}`; };
+/** Atténue une toile de décor : désature (`sat`, 0 à 1) puis fond vers la brume `vers` (`f`, 0 à 1). L'arrière-plan reste calme : le renard et l'accessoire ressortent. */
+export function attenuer(t, sat, f, vers) {
+  t.pal = t.pal.map((c, i) => {
+    if (!i || !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)) return c;
+    const [r, g, b] = hx(c), y = Math.round(0.3 * r + 0.59 * g + 0.11 * b), gris = `#${[y, y, y].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+    return mix(mix(c, gris, sat), vers, f);
+  });
+}
+/** Couleur la plus fréquente de la rangée `y` d'une toile (« #rrggbb » ou null) : teinte de la bande au-dessus du décor. */
+export function couleurDeRangee(t, y) {
+  const n = new Map();
+  for (let x = 0; x < t.w; x++) { const v = t.p[y * t.w + x]; if (v) n.set(v, (n.get(v) ?? 0) + 1); }
+  const [v] = [...n.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0];
+  const c = v ? t.pal[v] : null;
+  return c && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? (c.length === 4 ? `#${[...c.slice(1)].map((k) => k + k).join('')}` : c) : null;
+}
 /** Rampe de quatre tons (reflet, lumière, base, ombre) à partir d'une couleur. */
 export const rampe = (h, a = 0.34, b = 0.14, c = -0.3) => [ajuste(h, a), ajuste(h, b), h, ajuste(h, c)];
 

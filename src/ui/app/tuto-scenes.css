@@ -1,86 +1,95 @@
-/* KOTONOHA · présentation de premier lancement : le film (tuto-film.js). Calques de décor à parallaxe, plateau (illustration et
-   Kitsune en pied), transitions de cinéma, animations « pas à pas ». Aucun attribut style : la profondeur d'un calque passe par --k.
-   Seuls transform et opacity sont animés (clip-path seulement pendant les transitions). Mouvement réduit : tout est coupé (fin du fichier). */
+/* KOTONOHA · présentation de premier lancement : le film (tuto-film.js). Décor calme en calques, accessoires du plateau, Kitsune en pied,
+   fondu entre les scènes. Aucun attribut style. Une seule échelle pour le décor et le plateau : --u (pixels d'écran par unité de la
+   grille de 144 de haut), calculée sur la taille de la scène (.tuto-scene est un conteneur). Toute règle de ce fichier est confinée
+   sous `.film-scene` ou `.tuto-renard`, ou porte un nom préfixé `film-` / `rp-` : la feuille reste chargée après la présentation et
+   ne doit jamais toucher le reste du site. Mouvement réduit : tout est coupé (fin du fichier). */
 
-.film-scene { position: absolute; inset: 0; overflow: hidden; background: #1b1530; }
-.film-fond { position: absolute; inset: 0; }
-.film-plan { position: absolute; top: 0; bottom: 0; left: -4%; width: 108%; height: 100%; display: block; shape-rendering: crispEdges;
-  transform: translateX(0); animation: film-pan 34s steps(68) infinite alternate; will-change: transform; }
-.film-scene[data-sens="-1"] .film-plan { animation-direction: alternate-reverse; }
-@keyframes film-pan { from { transform: translateX(calc(var(--k, 0) * -15px)); } to { transform: translateX(calc(var(--k, 0) * 15px)); } }
-.film-plateau { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; shape-rendering: crispEdges; transform-origin: 50% 100%; animation: film-zoom 40s steps(40) infinite alternate; }
-@keyframes film-zoom { from { transform: scale(1); } to { transform: scale(1.035); } }
-.tuto-kana { font-family: var(--font-title, "Shippori Mincho B1", serif); font-weight: 800; paint-order: stroke; stroke-linejoin: round; }
-.film-acc { shape-rendering: crispEdges; }
+.film-scene { position: absolute; inset: 0; overflow: hidden; background: #1b1530; --u: min(100cqw / 192, 100cqh / 144); }
+.film-scene .film-fond { position: absolute; inset: 0; background: var(--haut, #1b1530); }
+/* décor : 520 de large et 144 de haut en unités, posé au bas de la scène ; au-dessus, la teinte du haut de l'image */
+.film-scene .film-plan { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: max(calc(var(--u) * 520), 100cqw); height: calc(var(--u) * 144); display: block; shape-rendering: crispEdges; }
+/* plateau : 192 × 144 unités, même échelle, jamais rogné (le renard à gauche, les accessoires à droite) */
+.film-scene .film-plateau { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: calc(var(--u) * 192); height: calc(var(--u) * 144); display: block; overflow: visible; shape-rendering: crispEdges; }
+.film-scene .tuto-kana { font-family: var(--font-title, "Shippori Mincho B1", serif); font-weight: 800; paint-order: stroke; stroke-linejoin: round; }
+.film-scene .film-acc { shape-rendering: crispEdges; }
 
-/* ——— Kitsune en pied : feuilles de dessins qui défilent par pas ——— */
-.rp { overflow: hidden; display: block; shape-rendering: crispEdges; }
-.rp-corps, .rp-queue { transform: translateX(0); }
-@keyframes rp-s4 { to { transform: translateX(-320px); } }
-@keyframes rp-q3 { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-80px); } 50% { transform: translateX(-160px); } }
-@keyframes rp-idle { 0%, 57.9% { transform: translateX(0); } 58%, 61.9% { transform: translateX(-160px); } 62%, 84.9% { transform: translateX(0); } 85%, 89.9% { transform: translateX(-80px); } 90%, 100% { transform: translateX(0); } }
-@keyframes rp-saut { 0%, 19.9% { transform: translateX(0); } 20%, 33.9% { transform: translateX(-80px); } 34%, 59.9% { transform: translateX(-160px); } 60%, 79.9% { transform: translateX(-240px); } 80%, 100% { transform: translateX(0); } }
-@keyframes rp-saut-y { 0%, 19.9% { transform: translateY(0); } 20%, 33.9% { transform: translateY(-14px); } 34%, 59.9% { transform: translateY(-26px); } 60%, 79.9% { transform: translateY(-8px); } 80%, 100% { transform: translateY(0); } }
-@keyframes rp-rev { 0%, 24.9% { transform: translateX(0); } 25%, 39.9% { transform: translateX(-80px); } 40%, 64.9% { transform: translateX(-160px); } 65%, 79.9% { transform: translateX(-240px); } 80%, 100% { transform: translateX(0); } }
-.rp-marche .rp-corps { animation: rp-s4 0.56s steps(4) infinite; }
-.rp-marche .rp-queue, .rp-debout .rp-queue, .rp-montre .rp-queue, .rp-retour .rp-queue { animation: rp-q3 1.4s step-end infinite; }
-.rp-assis .rp-queue { animation: rp-q3 2.6s step-end infinite; }
-.rp-debout .rp-corps, .rp-montre .rp-corps, .rp-assis .rp-corps, .rp-retour .rp-corps { animation: rp-idle 6s step-end infinite; }
-.rp-saut .rp-corps, .rp-saut .rp-queue { animation: rp-saut 1.9s step-end infinite; }
-.tuto-renard[data-pose="saut"] .rp-mouv { animation: rp-saut-y 1.9s step-end infinite; }
-.rp-reverence .rp-corps, .rp-reverence .rp-queue { animation: rp-rev 4.4s step-end infinite; }
+/* ——— Kitsune en pied : une image par groupe, une seule visible à la fois ——— */
+.tuto-renard .rp { shape-rendering: crispEdges; }
+.tuto-renard .rp-f { visibility: hidden; }
+.tuto-renard .rp-f0 { visibility: visible; }
 @keyframes film-marche { from { transform: translateX(-260px); } to { transform: translateX(0); } }
 .tuto-renard.entre { animation: film-marche 2.8s steps(28) 1 both; }
+/* cycles d'images (générés par cssCycles de art/renard-pied.js ; un test vérifie qu'ils correspondent) */
+/* >>> cycles */
+@keyframes rp-marche-0 { 0% { visibility: visible; } 25% { visibility: hidden; } }
+@keyframes rp-marche-1 { 0% { visibility: hidden; } 25% { visibility: visible; } 50% { visibility: hidden; } }
+@keyframes rp-marche-2 { 0% { visibility: hidden; } 50% { visibility: visible; } 75% { visibility: hidden; } }
+@keyframes rp-marche-3 { 0% { visibility: hidden; } 75% { visibility: visible; } }
+.rp-marche .rp-f { animation-duration: 0.6s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-marche .rp-f0 { animation-name: rp-marche-0; } .rp-marche .rp-f1 { animation-name: rp-marche-1; } .rp-marche .rp-f2 { animation-name: rp-marche-2; } .rp-marche .rp-f3 { animation-name: rp-marche-3; }
+@keyframes rp-debout-0 { 0% { visibility: visible; } 5% { visibility: hidden; } 10% { visibility: visible; } 15% { visibility: hidden; } 20% { visibility: visible; } 25% { visibility: hidden; } 30% { visibility: visible; } 35% { visibility: hidden; } 40% { visibility: visible; } 45% { visibility: hidden; } 60% { visibility: visible; } 65% { visibility: hidden; } 70% { visibility: visible; } 75% { visibility: hidden; } 90% { visibility: visible; } 95% { visibility: hidden; } }
+@keyframes rp-debout-1 { 0% { visibility: hidden; } 5% { visibility: visible; } 10% { visibility: hidden; } 25% { visibility: visible; } 30% { visibility: hidden; } 45% { visibility: visible; } 50% { visibility: hidden; } 55% { visibility: visible; } 60% { visibility: hidden; } 75% { visibility: visible; } 80% { visibility: hidden; } 85% { visibility: visible; } 90% { visibility: hidden; } }
+@keyframes rp-debout-2 { 0% { visibility: hidden; } 15% { visibility: visible; } 20% { visibility: hidden; } 35% { visibility: visible; } 40% { visibility: hidden; } 65% { visibility: visible; } 70% { visibility: hidden; } 95% { visibility: visible; } }
+@keyframes rp-debout-3 { 0% { visibility: hidden; } 50% { visibility: visible; } 55% { visibility: hidden; } }
+@keyframes rp-debout-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 85% { visibility: hidden; } }
+.rp-debout .rp-f { animation-duration: 9s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-debout .rp-f0 { animation-name: rp-debout-0; } .rp-debout .rp-f1 { animation-name: rp-debout-1; } .rp-debout .rp-f2 { animation-name: rp-debout-2; } .rp-debout .rp-f3 { animation-name: rp-debout-3; } .rp-debout .rp-f4 { animation-name: rp-debout-4; }
+@keyframes rp-montre-0 { 0% { visibility: visible; } 5% { visibility: hidden; } 10% { visibility: visible; } 15% { visibility: hidden; } 20% { visibility: visible; } 25% { visibility: hidden; } 30% { visibility: visible; } 35% { visibility: hidden; } 40% { visibility: visible; } 45% { visibility: hidden; } 60% { visibility: visible; } 65% { visibility: hidden; } 70% { visibility: visible; } 75% { visibility: hidden; } 90% { visibility: visible; } 95% { visibility: hidden; } }
+@keyframes rp-montre-1 { 0% { visibility: hidden; } 5% { visibility: visible; } 10% { visibility: hidden; } 25% { visibility: visible; } 30% { visibility: hidden; } 45% { visibility: visible; } 50% { visibility: hidden; } 55% { visibility: visible; } 60% { visibility: hidden; } 75% { visibility: visible; } 80% { visibility: hidden; } 85% { visibility: visible; } 90% { visibility: hidden; } }
+@keyframes rp-montre-2 { 0% { visibility: hidden; } 15% { visibility: visible; } 20% { visibility: hidden; } 35% { visibility: visible; } 40% { visibility: hidden; } 65% { visibility: visible; } 70% { visibility: hidden; } 95% { visibility: visible; } }
+@keyframes rp-montre-3 { 0% { visibility: hidden; } 50% { visibility: visible; } 55% { visibility: hidden; } }
+@keyframes rp-montre-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 85% { visibility: hidden; } }
+.rp-montre .rp-f { animation-duration: 9s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-montre .rp-f0 { animation-name: rp-montre-0; } .rp-montre .rp-f1 { animation-name: rp-montre-1; } .rp-montre .rp-f2 { animation-name: rp-montre-2; } .rp-montre .rp-f3 { animation-name: rp-montre-3; } .rp-montre .rp-f4 { animation-name: rp-montre-4; }
+@keyframes rp-assis-0 { 0% { visibility: visible; } 5% { visibility: hidden; } 10% { visibility: visible; } 15% { visibility: hidden; } 20% { visibility: visible; } 25% { visibility: hidden; } 30% { visibility: visible; } 35% { visibility: hidden; } 40% { visibility: visible; } 45% { visibility: hidden; } 60% { visibility: visible; } 65% { visibility: hidden; } 70% { visibility: visible; } 75% { visibility: hidden; } 90% { visibility: visible; } 95% { visibility: hidden; } }
+@keyframes rp-assis-1 { 0% { visibility: hidden; } 5% { visibility: visible; } 10% { visibility: hidden; } 25% { visibility: visible; } 30% { visibility: hidden; } 45% { visibility: visible; } 50% { visibility: hidden; } 55% { visibility: visible; } 60% { visibility: hidden; } 75% { visibility: visible; } 80% { visibility: hidden; } 85% { visibility: visible; } 90% { visibility: hidden; } }
+@keyframes rp-assis-2 { 0% { visibility: hidden; } 15% { visibility: visible; } 20% { visibility: hidden; } 35% { visibility: visible; } 40% { visibility: hidden; } 65% { visibility: visible; } 70% { visibility: hidden; } 95% { visibility: visible; } }
+@keyframes rp-assis-3 { 0% { visibility: hidden; } 50% { visibility: visible; } 55% { visibility: hidden; } }
+@keyframes rp-assis-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 85% { visibility: hidden; } }
+.rp-assis .rp-f { animation-duration: 10s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-assis .rp-f0 { animation-name: rp-assis-0; } .rp-assis .rp-f1 { animation-name: rp-assis-1; } .rp-assis .rp-f2 { animation-name: rp-assis-2; } .rp-assis .rp-f3 { animation-name: rp-assis-3; } .rp-assis .rp-f4 { animation-name: rp-assis-4; }
+@keyframes rp-saut-0 { 0% { visibility: visible; } 20% { visibility: hidden; } 85% { visibility: visible; } }
+@keyframes rp-saut-1 { 0% { visibility: hidden; } 20% { visibility: visible; } 35% { visibility: hidden; } }
+@keyframes rp-saut-2 { 0% { visibility: hidden; } 35% { visibility: visible; } 65% { visibility: hidden; } }
+@keyframes rp-saut-3 { 0% { visibility: hidden; } 65% { visibility: visible; } 85% { visibility: hidden; } }
+.rp-saut .rp-f { animation-duration: 2s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-saut .rp-f0 { animation-name: rp-saut-0; } .rp-saut .rp-f1 { animation-name: rp-saut-1; } .rp-saut .rp-f2 { animation-name: rp-saut-2; } .rp-saut .rp-f3 { animation-name: rp-saut-3; }
+@keyframes rp-reverence-0 { 0% { visibility: visible; } 22.7273% { visibility: hidden; } 72.7273% { visibility: visible; } }
+@keyframes rp-reverence-1 { 0% { visibility: hidden; } 22.7273% { visibility: visible; } 36.3636% { visibility: hidden; } }
+@keyframes rp-reverence-2 { 0% { visibility: hidden; } 36.3636% { visibility: visible; } 59.0909% { visibility: hidden; } }
+@keyframes rp-reverence-3 { 0% { visibility: hidden; } 59.0909% { visibility: visible; } 72.7273% { visibility: hidden; } }
+.rp-reverence .rp-f { animation-duration: 4.4s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-reverence .rp-f0 { animation-name: rp-reverence-0; } .rp-reverence .rp-f1 { animation-name: rp-reverence-1; } .rp-reverence .rp-f2 { animation-name: rp-reverence-2; } .rp-reverence .rp-f3 { animation-name: rp-reverence-3; }
+@keyframes rp-retour-0 { 0% { visibility: visible; } 5% { visibility: hidden; } 10% { visibility: visible; } 15% { visibility: hidden; } 20% { visibility: visible; } 25% { visibility: hidden; } 30% { visibility: visible; } 35% { visibility: hidden; } 40% { visibility: visible; } 45% { visibility: hidden; } 60% { visibility: visible; } 65% { visibility: hidden; } 70% { visibility: visible; } 75% { visibility: hidden; } 90% { visibility: visible; } 95% { visibility: hidden; } }
+@keyframes rp-retour-1 { 0% { visibility: hidden; } 5% { visibility: visible; } 10% { visibility: hidden; } 25% { visibility: visible; } 30% { visibility: hidden; } 45% { visibility: visible; } 50% { visibility: hidden; } 55% { visibility: visible; } 60% { visibility: hidden; } 75% { visibility: visible; } 80% { visibility: hidden; } 85% { visibility: visible; } 90% { visibility: hidden; } }
+@keyframes rp-retour-2 { 0% { visibility: hidden; } 15% { visibility: visible; } 20% { visibility: hidden; } 35% { visibility: visible; } 40% { visibility: hidden; } 65% { visibility: visible; } 70% { visibility: hidden; } 95% { visibility: visible; } }
+@keyframes rp-retour-3 { 0% { visibility: hidden; } 50% { visibility: visible; } 55% { visibility: hidden; } }
+@keyframes rp-retour-4 { 0% { visibility: hidden; } 80% { visibility: visible; } 85% { visibility: hidden; } }
+.rp-retour .rp-f { animation-duration: 9s; animation-timing-function: step-end; animation-iteration-count: infinite; }
+.rp-retour .rp-f0 { animation-name: rp-retour-0; } .rp-retour .rp-f1 { animation-name: rp-retour-1; } .rp-retour .rp-f2 { animation-name: rp-retour-2; } .rp-retour .rp-f3 { animation-name: rp-retour-3; } .rp-retour .rp-f4 { animation-name: rp-retour-4; }
+/* <<< cycles */
 
-/* ——— Animations des illustrations ——— */
-@keyframes film-chute { 0% { transform: translate(0, -6px); opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(16px, 150px); opacity: 0; } }
-.film-scene .chute { animation: film-chute 10s steps(50) infinite; }
-.film-scene .chute.c1 { animation-delay: -1s; } .film-scene .chute.c2 { animation-delay: -3.4s; } .film-scene .chute.c3 { animation-delay: -5.6s; } .film-scene .chute.c4 { animation-delay: -7.4s; } .film-scene .chute.c5 { animation-delay: -9s; }
-@keyframes film-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.film-scene .a-flotte { animation: film-flotte 3s steps(4) infinite; }
-@keyframes film-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.film-scene .a-lueur { animation: film-lueur 2.2s steps(3) infinite; }
-@keyframes film-tic { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-.film-scene .a-tic { transform-box: fill-box; transform-origin: 50% 80%; animation: film-tic 0.7s steps(2) infinite; }
+/* ——— Un mouvement discret par scène (pas à pas, comme une vieille machine) ——— */
+@keyframes film-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.film-scene .a-flotte { animation: film-flotte 3.4s steps(2) infinite; }
+@keyframes film-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+.film-scene .a-lueur { animation: film-lueur 2.6s steps(2) infinite; }
 @keyframes film-seq { 0% { opacity: 0; } 4%, 86% { opacity: 1; } 96%, 100% { opacity: 0; } }
-.film-scene .seq { animation: film-seq 9s step-end infinite backwards; }
-.film-scene .seq.q0 { animation-delay: 0.4s; } .film-scene .seq.q1 { animation-delay: 1.4s; } .film-scene .seq.q2 { animation-delay: 2.4s; } .film-scene .seq.q3 { animation-delay: 3.4s; } .film-scene .seq.q4 { animation-delay: 4.2s; } .film-scene .seq.q5 { animation-delay: 5s; }
-@keyframes film-pinceau { 0% { transform: translate(5px, 3px); } 10% { transform: translate(5px, 24px); } 11% { transform: translate(5px, 3px); } 14% { transform: translate(21px, 3px); } 24% { transform: translate(21px, 24px); } 25% { transform: translate(5px, 14px); } 36% { transform: translate(21px, 14px); } 37% { transform: translate(5px, 25px); } 46% { transform: translate(21px, 25px); } 52%, 100% { transform: translate(40px, 10px); } }
-.film-scene .pinceau { animation: film-pinceau 9s steps(36) infinite; }
-.film-scene .carte { transform-box: fill-box; transform-origin: 50% 100%; animation: film-tic 3.2s steps(4) infinite; }
-.film-scene .carte.k1 { animation-delay: -1s; } .film-scene .carte.k2 { animation-delay: -2s; }
-@keyframes film-onde { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
-.film-scene .onde { animation: film-onde 1.8s steps(3) infinite; } .film-scene .onde.o1 { animation-delay: 0.3s; } .film-scene .onde.o2 { animation-delay: 0.6s; }
-@keyframes film-tampon { 0%, 54.9% { opacity: 0; transform: scale(1.5); } 55%, 59.9% { opacity: 1; transform: scale(1.2); } 60%, 90% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
-.film-scene .tampon { transform-box: fill-box; transform-origin: 50% 50%; animation: film-tampon 6s step-end infinite; }
-@keyframes film-note { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(8px, -26px); opacity: 0; } }
-.film-scene .note { animation: film-note 3s steps(10) infinite; } .film-scene .note.n1 { animation-delay: -1s; } .film-scene .note.n2 { animation-delay: -2s; }
+.film-scene .a-seq { animation: film-seq 9s step-end infinite backwards; }
+.film-scene .a-seq.q0 { animation-delay: 0.4s; } .film-scene .a-seq.q1 { animation-delay: 1.4s; } .film-scene .a-seq.q2 { animation-delay: 2.4s; }
+.film-scene .a-seq.q3 { animation-delay: 3.4s; } .film-scene .a-seq.q4 { animation-delay: 4.2s; }
+@keyframes film-retourne { 0%, 40% { transform: scaleX(1); } 50% { transform: scaleX(0.1); } 60%, 100% { transform: scaleX(1); } }
+.film-scene .a-retourne { transform-box: fill-box; transform-origin: 50% 50%; animation: film-retourne 4.4s steps(6) infinite; }
+@keyframes film-tampon { 0%, 54.9% { opacity: 0; } 55%, 94% { opacity: 1; } 95%, 100% { opacity: 0; } }
+.film-scene .a-tampon { animation: film-tampon 6s step-end infinite; }
+@keyframes film-fume { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-6px); opacity: 0; } }
+.film-scene .a-fume { animation: film-fume 2.6s steps(6) infinite; }
 
-/* ——— Transitions de cinéma (scène entrante : .film-entre ; scène sortante : .film-sort) ——— */
+/* ——— Fondu au noir entre deux scènes ——— */
 .film-rideau { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #0b0710; opacity: 0; }
 .film-rideau.film-joue { animation: film-fondu 0.8s steps(8) 1 both; }
 @keyframes film-fondu { 0% { opacity: 0; } 45%, 55% { opacity: 1; } 100% { opacity: 0; } }
-.film-cache { visibility: hidden; }
-.film-scene.film-entre, .film-scene.film-sort { will-change: transform, opacity; }
-.film-scene.film-sort { z-index: 0; } .film-scene.film-entre { z-index: 1; }
-.film-scene[data-trans="volet"].film-entre { animation: film-volet 0.8s steps(10) 1 both; }
-.film-scene[data-trans="volet-r"].film-entre { animation: film-volet-r 0.8s steps(10) 1 both; }
-@keyframes film-volet { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes film-volet-r { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
-.film-scene[data-trans^="iris"].film-entre { animation: film-iris 0.9s steps(12) 1 both; }
-@keyframes film-iris { from { clip-path: circle(0% at 50% 66%); } to { clip-path: circle(90% at 50% 66%); } }
-.film-scene[data-trans="travelling"].film-entre { animation: film-trav-in 0.9s steps(14) 1 both; }
-.film-scene[data-trans="sort-travelling"].film-sort { animation: film-trav-out 0.9s steps(14) 1 both; }
-.film-scene[data-trans="travelling-r"].film-entre { animation: film-trav-in-r 0.9s steps(14) 1 both; }
-.film-scene[data-trans="sort-travelling-r"].film-sort { animation: film-trav-out-r 0.9s steps(14) 1 both; }
-@keyframes film-trav-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes film-trav-out { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-@keyframes film-trav-in-r { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-@keyframes film-trav-out-r { from { transform: translateX(0); } to { transform: translateX(100%); } }
-.film-scene[data-trans^="zoom"].film-entre { animation: film-zoom-in 0.8s steps(8) 1 both; }
-.film-scene[data-trans^="sort-zoom"].film-sort { animation: film-zoom-out 0.8s steps(8) 1 both; }
-@keyframes film-zoom-in { from { transform: scale(0.72); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes film-zoom-out { from { transform: scale(1); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.film-scene.film-cache { display: none; }
 
 /* Jour et nuit de la scène « Votre confort » : suit le thème du site */
 .film-scene .nuit-seul { opacity: 0; transition: opacity 0.6s steps(6); }
@@ -94,13 +103,3 @@ html[data-theme="nuit"] .film-scene .jour-seul { opacity: 0; }
 }
 html[data-mouvement="reduit"] .film-scene, html[data-mouvement="reduit"] .film-scene *, html[data-mouvement="reduit"] .film-rideau,
 html[data-mouvement="reduit"] .tuto-renard, html[data-mouvement="reduit"] .tuto-renard * { animation: none !important; transition: none !important; }
-
-/* Illustrations des scènes 6 à 15 */
-@keyframes film-goutte { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-4px, 34px); opacity: 0; } }
-.film-scene .goutte { animation: film-goutte 1.6s steps(8) infinite; } .film-scene .goutte.g1 { animation-delay: -0.4s; } .film-scene .goutte.g2 { animation-delay: -0.8s; } .film-scene .goutte.g3 { animation-delay: -1.2s; }
-@keyframes film-retourne { 0%, 40% { transform: scaleX(1); } 50% { transform: scaleX(0.05); } 60%, 100% { transform: scaleX(1); } }
-.film-scene .retourne { transform-box: fill-box; transform-origin: 50% 50%; animation: film-retourne 4s steps(8) infinite; }
-@keyframes film-aiguille { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(40deg); } }
-.film-scene .aiguille { transform-box: fill-box; transform-origin: 50% 50%; animation: film-aiguille 5s steps(10) infinite; }
-@keyframes film-fume { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-9px); opacity: 0; } }
-.film-scene .fume { animation: film-fume 2.4s steps(6) infinite; } .film-scene .fume.f1 { animation-delay: -0.8s; } .film-scene .fume.f2 { animation-delay: -1.6s; }

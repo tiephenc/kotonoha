@@ -184,7 +184,7 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
     const sens = n >= i ? 1 : -1;
     i = n;
     const e = ETAPES[i];
-    dlg.dataset.etape = e.id; dlg.dataset.type = e.type; dlg.dataset.scene = e.id; dlg.style.setProperty('--t-sol', DECORS[e.id]?.sol ?? '#3E7A42');
+    dlg.dataset.etape = e.id; dlg.dataset.type = e.type; dlg.dataset.scene = e.id;
     musique?.ambiance(ambianceDe());
     film.montrer(e.id, { sens, premiere, suivante: ETAPES[i + 1]?.id ?? null });
     clearTimeout(preparation); preparation = setTimeout(() => { if (!termine) film.preparer(ETAPES[i + 1]?.id); }, 700);
