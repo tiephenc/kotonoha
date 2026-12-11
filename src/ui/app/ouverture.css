@@ -88,7 +88,9 @@ html:has(> body > .ouv) { overflow: hidden; }
 .ouv-commencer > * { grid-area: 1 / 1; }
 .ouv-commencer-enso { width: 100%; height: 100%; overflow: visible; animation: ouv-souffle 4.2s ease-in-out infinite; }
 .ouv-commencer-enso circle { fill: none; stroke: var(--color-text); stroke-width: 5.5; stroke-linecap: round; }
-.ouv-commencer-enso .ouv-commencer-enso-fin { stroke: var(--color-action); stroke-width: 1.6; animation: ouv-tour 9s linear infinite; transform-box: fill-box; transform-origin: center; }
+.ouv-commencer-enso .ouv-commencer-enso-fin { stroke: var(--color-action); stroke-width: 1.6; animation: ouv-tour 9s linear infinite;
+  /* centre de rotation = centre du dessin (50, 50 du viewBox) : avec fill-box, la boîte d'un cercle en pointillés varie selon le moteur et l'arc tournait décentré */
+  transform-box: view-box; transform-origin: 50px 50px; }
 .ouv-commencer-kanji { font: 800 clamp(42px, 7vmin, 62px)/1 "Shippori Mincho B1", "Yu Mincho", serif; color: var(--color-text); transform: translateY(-.08em); }
 .ouv-commencer-mot { align-self: end; transform: translateY(calc(100% + 18px)); font: 700 12px/1 "Zen Kaku Gothic New", system-ui, sans-serif;
   letter-spacing: .55em; text-indent: .55em; text-transform: uppercase; color: var(--color-text-2); white-space: nowrap; }
@@ -96,7 +98,7 @@ html:has(> body > .ouv) { overflow: hidden; }
 .ouv-commencer:hover .ouv-commencer-mot { color: var(--color-link); }
 .ouv-commencer:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 10px; }
 @keyframes ouv-souffle { 0%, 100% { transform: scale(.94) rotate(0deg); opacity: .78; } 50% { transform: scale(1.04) rotate(8deg); opacity: 1; } }
-@keyframes ouv-tour { to { transform: rotate(360deg); } }
+@keyframes ouv-tour { from { transform: rotate(150deg); } to { transform: rotate(510deg); } }
 @media (prefers-reduced-motion: reduce) { .ouv-commencer, .ouv-commencer-enso, .ouv-commencer-enso .ouv-commencer-enso-fin { animation: ouv-fondu .3s ease-out both; } }
 .ouv-reduite .ouv-commencer, .ouv-reduite .ouv-commencer-enso, .ouv-reduite .ouv-commencer-enso .ouv-commencer-enso-fin { animation: ouv-fondu .3s ease-out both; }
 .ouv-porte.ouv-reduite .ouv-svg { visibility: hidden; }

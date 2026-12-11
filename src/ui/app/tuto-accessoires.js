@@ -3,6 +3,8 @@
 // Chaque accessoire est un groupe `<g data-acc>` : les tests vérifient qu'ils ne se chevauchent pas, ne touchent pas le renard et
 // restent dans la scène. Au plus un mouvement discret par scène (classes `a-*` de tuto-scenes.css, toutes confinées sous `.film-scene`).
 import { Toile, partie, el, kana, rampe, nuage, table, livre, lanterneIshi, poteau } from './tuto-peinture.js';
+import { imageAvatar } from './espaces/maison/avatar.js';
+import { PALETTE } from './espaces/maison/pixel.js';
 
 const T = (w, h) => new Toile(w, h);
 /** Une toile placée dans un accessoire. */
@@ -176,7 +178,10 @@ export function plateauCreateur() {
   const la = T(30, 40); la.rect(4, 36, 22, 4, '#2a2630'); la.ligne(12, 36, 8, 18, '#8E94A0', 2); la.ligne(8, 18, 20, 6, '#8E94A0', 2); la.poly([[14, 2], [30, 8], [26, 16], [10, 10]], '#E8883A'); la.rect(14, 13, 10, 3, '#FFE9A8');
   enfants.push(tt(la, 5, 20 - 3));
   const ko = T(22, 20); partie(ko, (m) => m.poly([[1, 4], [17, 4], [15, 18], [3, 18]], 1), rampe('#29ABE0', 0.3, 0.1, -0.3), { pente: 0.5 }); ko.rect(1, 4, 16, 2, '#1d1418'); ko.rect(17, 7, 4, 2, '#29ABE0'); ko.rect(19, 7, 2, 6, '#29ABE0'); ko.rect(15, 12, 5, 2, '#29ABE0'); ko.poly([[5, 9], [13, 9], [9, 15]], '#E0473F'); ko.disc(7, 9, 2.2, '#E0473F'); ko.disc(11, 9, 2.2, '#E0473F');
-  return [acc('manuels', 100, 66, enfants, 'a-lueur'), acc('soutien', 154, 112, [tt(ko)])];
+  // le créateur en mini avatar (créateur d'avatar de la maison, 16 × 24), debout entre ses manuels et la tasse
+  const moi = T(16, 24);
+  imageAvatar({ tenue: 'haori', coiffure: 'courts', cheveux: 'noirs', peau: 'claire' }).forEach((l, y) => [...l].forEach((ch, x) => { if (PALETTE[ch]) moi.px(x, y, PALETTE[ch]); }));
+  return [acc('manuels', 100, 66, enfants, 'a-lueur'), acc('createur', 148, 108, [tt(moi)]), acc('soutien', 168, 112, [tt(ko)])];
 }
 
 // 15. C'est parti : deux lanternes de pierre au bord du chemin

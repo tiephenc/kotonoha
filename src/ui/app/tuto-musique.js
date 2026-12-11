@@ -1,22 +1,23 @@
 // KOTONOHA · présentation de premier lancement : la musique du film. Composition ORIGINALE (aucune piste, aucune mélodie existante),
-// synthétisée en direct avec le moteur et les instruments de l'ouverture (ouverture-son.js : koto, boîte à musique, chœur, cloche, taiko,
-// piano électrique, réverbération, écho) : un thème de huit mesures en gamme pentatonique, tempo calme (66 à la noire), qui change de
-// couleur selon le groupe de scènes (forêt, étude, voyage, nuit, final). Les changements se font à la mesure suivante, en fondu :
-// les notes en cours s'éteignent d'elles-mêmes, jamais de coupure sèche. Rien ne démarre avant un geste ; l'arrêt est un fondu court
-// suivi de la fermeture du contexte audio (aucun contexte laissé ouvert).
+// synthétisée en direct avec le moteur et les instruments de l'ouverture (ouverture-son.js). Ambient instrumental, très en retrait :
+// nappe douce, quelques notes de koto, de boîte à musique ou de cloche sur un thème pentatonique de huit mesures, arpège clairsemé,
+// tempo lent (52 à la noire), sans voix ni percussions ; la couleur change selon le groupe de scènes (forêt, étude, voyage, nuit, final),
+// à la mesure suivante, sans coupure. Rien ne démarre avant un geste ; l'arrêt est un fondu court suivi de la fermeture du contexte audio.
 import { fabriquerKit, HZ } from './ouverture-son.js';
 
-const TEMPO = 66, B = 60 / TEMPO;                 // une noire
+const TEMPO = 52, B = 60 / TEMPO;                 // une noire : lent, presque suspendu
 const MODES = { maj: [0, 2, 4, 7, 9], in: [0, 2, 3, 7, 8] };
 /** Groupe d'ambiance de chaque étape. */
 export const AMBIANCE_DE = Object.freeze({ bonjour: 'foret', but: 'foret', apprendre: 'etude', pratiquer: 'etude', conseils: 'etude', session: 'etude', depart: 'etude', rythme: 'etude',
   explorer: 'voyage', perso: 'voyage', compte: 'voyage', regles: 'voyage', secrets: 'nuit', createur: 'nuit', fin: 'final' });
+// Ambient instrumental : nappe douce (ondes sinus légèrement désaccordées), quelques notes de koto, de boîte à musique ou de cloche,
+// arpège clairsemé ; ni voix, ni percussions.
 const AMBIANCES = {
-  foret: { mode: 'maj', tonique: 62, melodie: 'koto', arpege: 0.7, pad: 1, vent: 1, taiko: 0, boite: 0 },
-  etude: { mode: 'maj', tonique: 62, melodie: 'boite', arpege: 0.35, pad: 0.6, vent: 0, taiko: 0, rhodes: 1 },
-  voyage: { mode: 'maj', tonique: 64, melodie: 'flute', arpege: 0.8, pad: 1, vent: 0, taiko: 1, boite: 0 },
-  nuit: { mode: 'in', tonique: 62, melodie: 'cloche', arpege: 0.4, pad: 1.2, vent: 1, taiko: 0, boite: 1 },
-  final: { mode: 'maj', tonique: 62, melodie: 'flute', arpege: 1, pad: 1.2, vent: 0, taiko: 1, boite: 1, rhodes: 1, ample: 1 },
+  foret: { mode: 'maj', tonique: 62, melodie: 'koto', arpege: 0.5, nappe: 1, vent: 1 },
+  etude: { mode: 'maj', tonique: 62, melodie: 'boite', arpege: 0.35, nappe: 0.8, rhodes: 1 },
+  voyage: { mode: 'maj', tonique: 64, melodie: 'koto', arpege: 0.6, nappe: 1 },
+  nuit: { mode: 'in', tonique: 62, melodie: 'cloche', arpege: 0.3, nappe: 1.1, vent: 1 },
+  final: { mode: 'maj', tonique: 62, melodie: 'boite', arpege: 0.7, nappe: 1.2, rhodes: 1 },
 };
 /** Thème de huit mesures : [temps dans la mesure, degré de la gamme, durée en temps]. Les degrés dépassant 4 montent d'une octave. */
 export const THEME = Object.freeze([
@@ -34,34 +35,34 @@ export const hauteur = (mode, tonique, degre) => tonique + 12 * Math.floor(degre
  */
 export function creerMusiqueTuto({ volume = 1, creerContexte } = {}) {
   let ac = null, kit = null, minuteur = 0, joue = false, detruit = false, ambiance = 'foret', suivante = null, mesure = 0, debut = 0, courante = null;
-  const niveau = 0.62 * Math.min(1, Math.max(0.0005, volume)) * 0.7;      // musique de fond : sous les voix et les effets
+  const niveau = 0.48 * Math.min(1, Math.max(0.0005, volume)) * 0.7;       // musique de fond, très en retrait
 
-  const flute = (f, t, dur, n = 0.05) => {
-    const g = kit.vers(kit.env(t, 0.12, Math.max(0.05, dur - 0.3), 0.3, n), kit.maitre, kit.envoi, kit.echo);
-    kit.osc('sine', f, t, dur + 0.5, g); kit.osc('triangle', f * 2.003, t, dur + 0.5, kit.vers(kit.env(t, 0.2, Math.max(0.05, dur - 0.3), 0.3, n * 0.18), kit.maitre));
-    kit.souffle(t, Math.min(dur, 0.9), 0.006, 2400, 3600);
+  /** Nappe : deux ondes sinus à peine désaccordées, attaque et relâche lentes, envoyées dans la réverbération. */
+  const nappe = (notes, t, dur, n) => {
+    for (const m of notes) for (const d of [-4, 4]) {
+      const g = kit.vers(kit.env(t, Math.min(2.5, dur * 0.35), Math.max(0.1, dur * 0.3), dur * 0.5, n), kit.maitre, kit.envoi);
+      kit.osc('sine', HZ(m), t, dur + 0.2, g, d);
+    }
   };
   function mesureSuivante(m, t) {
     const A = AMBIANCES[ambiance], mode = A.mode, ton = A.tonique, phrase = THEME[m % 8], [racine, tierce] = ACCORDS[mode][m % 4], base = ton - 12 + racine;
     const accord = [base, base + 7, base + 12, base + 12 + tierce];
-    // thème
-    for (const [temps, degre, dur] of phrase) {
-      const tt = t + temps * B, d = dur * B;
-      if (A.melodie === 'koto') kit.koto(HZ(hauteur(mode, ton, degre)), tt, 0.07, Math.min(2.2, d + 0.9));
-      else if (A.melodie === 'boite') kit.boite(HZ(hauteur(mode, ton, degre) + 12), tt, 0.04, Math.min(1.4, d + 0.5));
-      else if (A.melodie === 'flute') { flute(HZ(hauteur(mode, ton, degre)), tt, d, A.ample ? 0.06 : 0.048); if (A.ample) kit.koto(HZ(hauteur(mode, ton, degre) - 12), tt, 0.04, d + 0.8); }
-      else kit.cloche(tt, [[HZ(hauteur(mode, ton, degre) + 12), 0.026], [HZ(hauteur(mode, ton, degre) + 24), 0.008]]);
-      if (A.boite && A.melodie !== 'boite' && temps === 0) kit.boite(HZ(hauteur(mode, ton, degre) + 12), tt + 0.02, 0.022, 1.1);
+    // thème clairsemé : une mesure sur deux, et seulement ses notes tenues
+    if (m % 2 === 0) for (const [temps, degre, dur] of phrase) {
+      if (dur < 1) continue;
+      const tt = t + temps * B, d = dur * B, f = HZ(hauteur(mode, ton, degre));
+      if (A.melodie === 'koto') kit.koto(f, tt, 0.045, Math.min(2.6, d + 1.2));
+      else if (A.melodie === 'boite') kit.boite(f * 2, tt, 0.026, Math.min(1.8, d + 0.8));
+      else kit.cloche(tt, [[f * 2, 0.016], [f * 4, 0.004]]);
     }
-    // arpège de koto (croches), très doux
-    if (A.arpege) [0, 1, 2, 3, 2, 1, 2, 1].forEach((k, i) => kit.koto(HZ(accord[k] + 12), t + i * B * 0.5, 0.03 * A.arpege, 1.1));
-    // nappe de chœur sur deux mesures, basse au piano électrique
-    if (m % 2 === 0 && A.pad) kit.choeur(accord, t, 8 * B + 0.6, 0.011 * A.pad, m > 0);
-    if (A.rhodes) kit.rhodes([accord[0] - 12 + 12, accord[1]], t, 3.6 * B, 0.026);
-    if (A.taiko && m % 2 === 0) kit.taiko(t + 0.01, 0.1, 80);
-    if (A.vent && m % 4 === 0) kit.vent(t, 6 * B, 0.018);
-    // la scène change : une petite cloche et un souffle marquent le passage
-    if (courante !== ambiance) { if (courante) { kit.souffle(t, 0.7, 0.025, 700, 3600); kit.cloche(t + 0.05, [[HZ(ton + 24), 0.02]]); } courante = ambiance; }
+    // arpège très doux, en noires
+    if (A.arpege) [0, 2, 1, 3].forEach((k, i) => kit.koto(HZ(accord[k] + 12), t + i * B + 0.02, 0.016 * A.arpege, 1.6));
+    // nappe sur deux mesures, basse ronde au piano électrique
+    if (m % 2 === 0 && A.nappe) nappe([accord[0], accord[1], accord[3]], t, 8 * B + 1, 0.007 * A.nappe);
+    if (A.rhodes && m % 2 === 0) kit.rhodes([accord[0], accord[1]], t, 6 * B, 0.014);
+    if (A.vent && m % 4 === 0) kit.vent(t, 6 * B, 0.01);
+    // la scène change : un souffle à peine audible marque le passage
+    if (courante !== ambiance) { if (courante) kit.souffle(t, 0.9, 0.01, 700, 3200); courante = ambiance; }
   }
   function boucle() {
     if (!ac || detruit) return;
