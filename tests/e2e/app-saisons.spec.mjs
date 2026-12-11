@@ -37,7 +37,6 @@ for (const saison of SAISONS) {
   test(`accessibilité des pages principales, ${saison}, jour et nuit`, async ({ page }) => {
     test.setTimeout(240_000);
     await ouvrir(page, {}, '#/');
-    await page.locator('#bv-plus-tard').click({ timeout: 5000 }).catch(() => {});
     await regler(page, 'affichage.saison', saison);
     for (const theme of ['jour', 'nuit']) {
       await regler(page, 'affichage.theme', theme);

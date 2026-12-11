@@ -37,6 +37,7 @@ const mouvementReduit = () => document.documentElement.dataset.mouvement === 're
  */
 export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } = {}) {
   await chargerStyle();
+  if (!ctx.cat) { try { await ctx.chargerCatalogue?.(); } catch { /* sans catalogue : les niveaux ne sont pas détaillés, le test reste proposé */ } }
   const j = ctx.journal, html = document.documentElement;
   const aujourdhui = jourLocal(ctx.maintenant());
   const rep = reponsesInitiales({ prefs: ctx.prefs(), aujourdhui, relecture });

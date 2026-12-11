@@ -25,6 +25,8 @@ export const ITEMS_DEMO = `(l) => Array.from({ length: 8 }, (_, i) => ({ id: 'de
  */
 export async function ouvrir(page, essai = null, hash = '') {
   await page.route((u) => !u.toString().startsWith(ORIGINE + '/'), (r) => r.abort());
+  // La présentation de premier lancement (tuto.js) est écartée sur l'appareil de test, sauf demande (`essai.tuto`) : elle est modale.
+  if (!essai?.tuto) await page.addInitScript(() => { try { localStorage.setItem('kotonoha2.tuto', 'non'); } catch { /* sans stockage */ } });
   if (essai) {
     // Le point d'entrée de test est un FICHIER (pas de script inline) : la politique de sécurité du contenu de index.html reste celle de la production.
     const corps = `

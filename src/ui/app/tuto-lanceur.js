@@ -6,6 +6,8 @@ import { analyser } from './routeur.js';
 
 const attendre = (ms) => new Promise((ok) => setTimeout(ok, ms));
 let ouverte = false;
+/** « non » dans `kotonoha2.tuto` : la présentation ne s'ouvre pas d'elle-même sur cet appareil (tests automatisés, installations préparées). Les Réglages la rouvrent toujours. */
+const desactivee = () => { try { return localStorage.getItem('kotonoha2.tuto') === 'non'; } catch { return false; } };
 
 /** Ouverture animée en cours (rideau posé ou page encore masquée) ? */
 const ouvertureActive = () => !!ouvertureEnCours() || !!document.documentElement.dataset.ouverture;
@@ -21,6 +23,7 @@ export async function lancerTuto(ctx, { relecture = false, encore = () => true, 
   ouverte = true;
   try {
     if (!relecture) {
+      if (desactivee()) return;
       for (let t = 0; ouvertureActive() && t < 15000; t += 200) await attendre(200);
       if (!encore() || analyser(location.hash).vue !== 'accueil') return;
     }

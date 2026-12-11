@@ -8,7 +8,6 @@ const nuit = (page) => page.evaluate(() => { document.documentElement.dataset.th
 test('XP, niveau, quêtes du jour, série et trophées dérivés du journal', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/');
-  await page.locator('#bv-plus-tard').click({ timeout: 5000 }).catch(() => {});
   const pastille = page.locator('#btn-jeu');
   await expect(pastille).toContainText('Niv. 1');
   await expect(page.locator('#acc-quetes')).toContainText('Quêtes du jour');

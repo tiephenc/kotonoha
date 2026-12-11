@@ -1,4 +1,4 @@
-// Lot A « accueil et cadre » (reprise de la première version) : Bienvenue au premier lancement, bandeau de chiffres de l'affiche, journal de la
+// Lot A « accueil et cadre » (reprise de la première version) : (la présentation de premier lancement est dans app-tuto.spec.mjs), bandeau de chiffres de l'affiche, journal de la
 // semaine, Focus et lanterne dans l'en-tête, recherche étendue (mots, lectures, grammaire), installation de l'application.
 import { test, expect } from '@playwright/test';
 import { ouvrir, axe, surveillerConsole, sansDefilementHorizontal } from '../lib/app-aide.mjs';
@@ -9,79 +9,9 @@ const lancerFocus = (page, travailMin = 25) => page.evaluate(async (m) => {
   localStorage.setItem('kotonoha2.focus.v1', F.serialiser(F.demarrer(F.creer({ travailMin: m, pauseMin: 5 }), Date.now())));
 }, travailMin);
 
-test('Bienvenue : premier lancement, trois réglages enregistrés dans le journal, ne revient pas ; l’accueil reste accessible dessous', async ({ page }) => {
-  const erreurs = surveillerConsole(page);
-  await ouvrir(page, {}, '#/');
-  const bv = page.locator('#bienvenue');
-  await expect(bv.getByRole('heading', { level: 2, name: 'Bienvenue' })).toBeVisible();
-  // non bloquant : l'accueil est là, dessous
-  await expect(page.getByRole('link', { name: /^Commencer la leçon N5-1$/ })).toBeVisible();
-  await expect(bv.getByRole('group', { name: /Quelle session visez-vous/ }).getByRole('radio')).toHaveCount(4);
-  await expect(bv.getByRole('radio', { name: /^Faire le test de positionnement/ })).toBeChecked();
-  await expect(bv.getByRole('radio', { name: /^Régulier/ })).toBeChecked();
-  expect(await axe(page)).toEqual([]);
-  const session = bv.getByRole('group', { name: /Quelle session/ }).getByRole('radio').first();
-  const iso = await session.getAttribute('value');
-  await session.check();
-  await bv.getByRole('radio', { name: /^N4 · / }).check();
-  await bv.getByRole('radio', { name: /^Intensif/ }).check();
-  await bv.getByRole('button', { name: 'Commencer' }).click();
-  await expect(bv).toHaveCount(0);
-  await expect(page.locator('#kds-toasts')).toContainText('C’est parti');
-  const p = await prefs(page);
-  expect(p).toMatchObject({ 'profil.examen': iso, 'profil.depart': 'n4', 'seance.duree': 60, 'profil.bienvenue': true });
-  // le niveau de départ choisi est proposé tant que rien n'est commencé ; le J-n de la session apparaît dans le bandeau
-  await expect(page.getByRole('link', { name: 'Commencer la leçon 1', exact: true })).toBeVisible();
-  const jlpt = page.locator('#acc-faits [data-fait="jlpt"]');
-  await expect(jlpt.locator('dd')).toContainText(/^J-\d+session de (juillet|décembre) \d{4}$/);
-  await expect(page.locator('#acc-faits [data-fait="seance"] dd')).toContainText('1 h 00');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
-  await expect(page.locator('#acc-faits')).toBeVisible();
-  await expect(page.locator('#bienvenue')).toHaveCount(0);
-  expect(erreurs).toEqual([]);
-});
-
-test('Bienvenue : le test de positionnement est proposé d’abord, et s’ouvre juste après les réglages', async ({ page }) => {
-  const erreurs = surveillerConsole(page);
-  await ouvrir(page, {}, '#/');
-  const bv = page.locator('#bienvenue');
-  await expect(bv.getByRole('radio', { name: /^Faire le test de positionnement/ })).toBeChecked();
-  await bv.getByRole('button', { name: 'Commencer' }).click();
-  await expect(page).toHaveURL(/#\/positionnement$/);
-  await expect(page.getByRole('heading', { name: 'Faire le point sur mon niveau' })).toBeVisible();
-  await expect(page.getByText(/12 questions par niveau/)).toBeVisible();
-  const p = await prefs(page);
-  expect(p['profil.bienvenue']).toBe(true);
-  expect(p['profil.depart']).toBeUndefined();
-  expect(erreurs).toEqual([]);
-});
-
-test('Bienvenue : « Plus tard » l’écarte pour de bon ; jamais affiché si l’appareil a déjà des données', async ({ page }) => {
-  await ouvrir(page, {}, '#/');
-  await page.locator('#bienvenue').getByRole('button', { name: 'Plus tard' }).click();
-  await expect(page.locator('#bienvenue')).toHaveCount(0);
-  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
-  expect((await prefs(page))['profil.bienvenue']).toBe('plus-tard');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-pret', '1');
-  await expect(page.locator('#acc-faits')).toBeVisible();
-  await expect(page.locator('#bienvenue')).toHaveCount(0);
-});
-
-test('Bienvenue : absent quand le journal contient déjà de l’étude (migration, sauvegarde, autre appareil)', async ({ page }) => {
-  await ouvrir(page, {}, '#/reglages');
-  await page.getByRole('switch', { name: 'Étude personnelle' }).click();
-  await page.waitForTimeout(300);
-  await page.evaluate(() => { location.hash = '#/'; });
-  await expect(page.locator('#acc-faits')).toBeVisible();
-  await expect(page.locator('#bienvenue')).toHaveCount(0);
-});
-
 test('accueil : bandeau de cinq chiffres réels et journal de la semaine (sept jours, semaines passées), accessibles', async ({ page }) => {
   const erreurs = surveillerConsole(page);
   await ouvrir(page, {}, '#/');
-  await page.locator('#bienvenue').getByRole('button', { name: 'Plus tard' }).click();
   const faits = page.locator('#acc-faits');
   await expect(faits.locator('dt')).toHaveText(['Séance du jour', 'À réviser', 'Parcours', 'JLPT', 'En voyage']);
   await expect(faits.locator('[data-fait="parcours"] dd')).toContainText('0/240');
@@ -221,10 +151,9 @@ test('Réglages sur iPhone : consigne « Partager », puis « Sur l’écran d�
   await ctx.close();
 });
 
-test('320 px : accueil (bienvenue, bandeau, journal) et en-tête avec un Focus en cours, sans défilement horizontal', async ({ page }) => {
+test('320 px : accueil (bandeau, journal) et en-tête avec un Focus en cours, sans défilement horizontal', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
   await ouvrir(page, {}, '#/');
-  await expect(page.locator('#bienvenue')).toBeVisible();
   await expect(page.locator('.journal-semaine .sj-jour')).toHaveCount(7);
   expect(await sansDefilementHorizontal(page)).toBe(true);
   await lancerFocus(page, 50);
