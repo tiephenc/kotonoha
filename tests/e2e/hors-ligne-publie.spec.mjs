@@ -80,6 +80,8 @@ async function nouveauContexte(browser, use) {
     page.on('requestfailed', (r) => suivi.echecs.push(`${r.url()} : ${r.failure()?.errorText}`));
   };
   context.on('page', surveiller);
+  // la présentation de premier lancement est modale : écartée ici comme dans les autres suites (tests/lib/app-aide.mjs)
+  await context.addInitScript(() => { try { localStorage.setItem('kotonoha2.tuto', 'non'); } catch { /* sans stockage */ } });
   return { context, suivi };
 }
 
