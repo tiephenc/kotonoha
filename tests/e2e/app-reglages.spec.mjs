@@ -103,3 +103,21 @@ test('tampon d’échec : action non enregistrée signalée, exportable, nouvell
   await expect(page.locator('#banniere-journal')).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Section étudiée' }).first()).toBeChecked();
 });
+
+// Les animations du film de la présentation (tuto-scenes.css, chargée à l'ouverture de la présentation puis gardée) restent dans ses
+// scènes : la classe générique `.carte` des sections des Réglages balançait sans fin (animation « film-tic » d'une scène).
+test('après la présentation, les réglages restent immobiles : aucune animation du film hors de ses scènes', async ({ page }) => {
+  await ouvrir(page, null, '#/reglages');
+  await page.locator('#reg-revoir-tuto').click();
+  await expect(page.locator('#tuto .film-scene')).not.toHaveCount(0);
+  await page.locator('.tuto-passer').click();
+  await page.locator('#tuto-passer-oui').click();
+  await expect(page.locator('#tuto')).toHaveCount(0);
+  await page.waitForTimeout(800);
+  const fuites = await page.evaluate(() => document.getAnimations()
+    .filter((a) => /^(film-|rp-)/.test(a.animationName || '') && !a.effect?.target?.closest?.('.film-scene, .tuto-renard'))
+    .map((a) => `${a.animationName} sur ${a.effect.target.tagName}.${a.effect.target.className?.baseVal ?? a.effect.target.className}`));
+  expect(fuites).toEqual([]);
+  const penchees = await page.evaluate(() => [...document.querySelectorAll('.vue-reglages .carte')].map((c) => getComputedStyle(c).transform).filter((t) => t !== 'none'));
+  expect(penchees).toEqual([]);
+});
