@@ -89,6 +89,22 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   const neuve = toile(W, H), gn = neuve.getContext('2d');
   const eclairage = g ? creerEclairage(W, H) : null;
   if (g) g.imageSmoothingEnabled = false;
+  // Netteté : la pièce est peinte en 384 × 216, mais la toile affichée est agrandie d'un facteur ENTIER (k) qui couvre au moins sa taille
+  // à l'écran en pixels physiques ; le navigateur la réduit ensuite en douceur. Sans cela, un agrandissement non entier (× 3,12 à
+  // 1 200 px de large, × 3,9 avec un zoom d'affichage de 125 %) faisait des pixels de 3 et 4 points et changeait les trames en rayures.
+  let echelle = 1;
+  const reglerEchelle = () => {
+    if (!g) return false;
+    const larg = cv.getBoundingClientRect().width;
+    if (!larg) return false;
+    const k = Math.max(1, Math.min(8, Math.ceil((larg * (globalThis.devicePixelRatio || 1)) / W - 0.02)));
+    if (k === echelle) return false;
+    echelle = k; cv.width = W * k; cv.height = H * k;   // remet aussi l'état du contexte à zéro
+    g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
+    return true;
+  };
+  /** Copie de l'image affichée à la taille de la pièce (384 × 216), sans lissage. */
+  const copierAffichage = (gg) => { gg.imageSmoothingEnabled = false; gg.drawImage(cv, 0, 0, W, H); };
 
   let S = lire(), cleFond = '', debut = performance.now(), raf = 0, vivant = true, fige = reduit();
   let av = null, cheminAv = [], arrivee = null, phase = 0, tPas = 0;
@@ -158,7 +174,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     if (fige || !g) { trajetVoulu = null; return; }
     const snap = toile(W, H), gs = snap.getContext('2d');
     if (!gs) return;
-    gs.drawImage(cv, 0, 0);
+    copierAffichage(gs);
     const retour = avant ? passageVers(S.piece, avant) : null;
     const sens = attendue?.sens ?? trajetVoulu ?? (retour ? inverse(retour.passage.sens) : 'porte');
     trajetVoulu = null;
@@ -272,7 +288,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
   function dessinerTransition() {
     const p = Math.min(1, (performance.now() - trans.debut) / trans.duree), e = p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2;
     if (!gn) { trans = null; delete cv.dataset.enTransition; return; }
-    gn.clearRect(0, 0, W, H); gn.drawImage(cv, 0, 0);
+    gn.clearRect(0, 0, W, H); copierAffichage(gn);
     g.clearRect(0, 0, W, H);
     if (trans.sens === 'haut' || trans.sens === 'bas') {
       const monte = trans.sens === 'haut', d = Math.round(e * H) * (monte ? 1 : -1);
@@ -439,7 +455,9 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     cv.classList.toggle('mai-toile-main', !!c || !!S.amenager);
     if (!c || S.amenager && c.type !== 'objet') { bulle.hidden = true; return; }
     bulle.textContent = c.nom; bulle.hidden = false;
-    bulle.style.setProperty('--bx', `${((x / W) * 100).toFixed(2)}%`); bulle.style.setProperty('--by', `${((y / H) * 100).toFixed(2)}%`);
+    // position par rapport au cadre, d'après la boîte réelle de l'image (en plein écran, elle peut déborder du cadre et y être centrée)
+    const rc = cv.getBoundingClientRect(), rf = cadre.getBoundingClientRect();
+    bulle.style.setProperty('--bx', `${(rc.left - rf.left + (x / W) * rc.width).toFixed(1)}px`); bulle.style.setProperty('--by', `${(rc.top - rf.top + (y / H) * rc.height).toFixed(1)}px`);
   }
 
   cv.addEventListener('pointerdown', (e) => {
@@ -508,6 +526,8 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
 
   const obs = typeof MutationObserver === 'function' ? new MutationObserver(() => maj()) : null;
   obs?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-saison', 'data-mouvement'] });
+  const obsTaille = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (reglerEchelle() && !trans) dessiner(); }) : null;
+  obsTaille?.observe(cv);
 
   function maj() { majEtat(); dessiner(); if (!fige && !raf && vivant && typeof requestAnimationFrame === 'function') { dernier = performance.now(); raf = requestAnimationFrame(boucle); } }
   maj();
@@ -523,7 +543,7 @@ export function creerScene({ lire, surCoin, surAction, surPose, surSelection, su
     partir(id, choisi) { const m = geo().meubles.find((x) => x.id === id); if (!m || occupe()) return false; allerA(m.acces[0], m.acces[1], () => franchir(m, choisi)); return true; },
     /** Le prochain changement de lieu sans passage se fera par ce trajet (train, taxi, avion). */
     trajet(sens) { trajetVoulu = TRAJETS.has(sens) ? sens : null; },
-    arreter() { vivant = false; cancelAnimationFrame(raf); clearTimeout(minuteurPose); obs?.disconnect(); if (av) POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); },
+    arreter() { vivant = false; cancelAnimationFrame(raf); clearTimeout(minuteurPose); obs?.disconnect(); obsTaille?.disconnect(); if (av) POSITIONS.set(S.piece, { x: Math.round(av.x), y: Math.round(av.y) }); },
     /** État de test : position de l'avatar, compagnons, objets. */
     sonde: () => ({ piece: S.piece, avatar: av && { x: Math.round(av.x), y: Math.round(av.y) }, marche: cheminAv.length > 0, passage: passage?.mode ?? null, transition: trans?.sens ?? null, trajet: trans && TRAJETS.has(trans.sens) ? trans.sens : null, compagnons: [...compagnons.keys()], survol: survol?.nom ?? null }),
   };
