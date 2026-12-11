@@ -34,27 +34,27 @@
 
 /* ——— Animations des illustrations ——— */
 @keyframes film-chute { 0% { transform: translate(0, -6px); opacity: 0; } 6% { opacity: 1; } 88% { opacity: 1; } 100% { transform: translate(16px, 150px); opacity: 0; } }
-.chute { animation: film-chute 10s steps(50) infinite; }
-.chute.c1 { animation-delay: -1s; } .chute.c2 { animation-delay: -3.4s; } .chute.c3 { animation-delay: -5.6s; } .chute.c4 { animation-delay: -7.4s; } .chute.c5 { animation-delay: -9s; }
+.film-scene .chute { animation: film-chute 10s steps(50) infinite; }
+.film-scene .chute.c1 { animation-delay: -1s; } .film-scene .chute.c2 { animation-delay: -3.4s; } .film-scene .chute.c3 { animation-delay: -5.6s; } .film-scene .chute.c4 { animation-delay: -7.4s; } .film-scene .chute.c5 { animation-delay: -9s; }
 @keyframes film-flotte { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.a-flotte { animation: film-flotte 3s steps(4) infinite; }
+.film-scene .a-flotte { animation: film-flotte 3s steps(4) infinite; }
 @keyframes film-lueur { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
-.a-lueur { animation: film-lueur 2.2s steps(3) infinite; }
+.film-scene .a-lueur { animation: film-lueur 2.2s steps(3) infinite; }
 @keyframes film-tic { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
-.a-tic { transform-box: fill-box; transform-origin: 50% 80%; animation: film-tic 0.7s steps(2) infinite; }
+.film-scene .a-tic { transform-box: fill-box; transform-origin: 50% 80%; animation: film-tic 0.7s steps(2) infinite; }
 @keyframes film-seq { 0% { opacity: 0; } 4%, 86% { opacity: 1; } 96%, 100% { opacity: 0; } }
-.seq { animation: film-seq 9s step-end infinite backwards; }
-.seq.q0 { animation-delay: 0.4s; } .seq.q1 { animation-delay: 1.4s; } .seq.q2 { animation-delay: 2.4s; } .seq.q3 { animation-delay: 3.4s; } .seq.q4 { animation-delay: 4.2s; } .seq.q5 { animation-delay: 5s; }
+.film-scene .seq { animation: film-seq 9s step-end infinite backwards; }
+.film-scene .seq.q0 { animation-delay: 0.4s; } .film-scene .seq.q1 { animation-delay: 1.4s; } .film-scene .seq.q2 { animation-delay: 2.4s; } .film-scene .seq.q3 { animation-delay: 3.4s; } .film-scene .seq.q4 { animation-delay: 4.2s; } .film-scene .seq.q5 { animation-delay: 5s; }
 @keyframes film-pinceau { 0% { transform: translate(5px, 3px); } 10% { transform: translate(5px, 24px); } 11% { transform: translate(5px, 3px); } 14% { transform: translate(21px, 3px); } 24% { transform: translate(21px, 24px); } 25% { transform: translate(5px, 14px); } 36% { transform: translate(21px, 14px); } 37% { transform: translate(5px, 25px); } 46% { transform: translate(21px, 25px); } 52%, 100% { transform: translate(40px, 10px); } }
-.pinceau { animation: film-pinceau 9s steps(36) infinite; }
-.carte { transform-box: fill-box; transform-origin: 50% 100%; animation: film-tic 3.2s steps(4) infinite; }
-.carte.k1 { animation-delay: -1s; } .carte.k2 { animation-delay: -2s; }
+.film-scene .pinceau { animation: film-pinceau 9s steps(36) infinite; }
+.film-scene .carte { transform-box: fill-box; transform-origin: 50% 100%; animation: film-tic 3.2s steps(4) infinite; }
+.film-scene .carte.k1 { animation-delay: -1s; } .film-scene .carte.k2 { animation-delay: -2s; }
 @keyframes film-onde { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
-.onde { animation: film-onde 1.8s steps(3) infinite; } .onde.o1 { animation-delay: 0.3s; } .onde.o2 { animation-delay: 0.6s; }
+.film-scene .onde { animation: film-onde 1.8s steps(3) infinite; } .film-scene .onde.o1 { animation-delay: 0.3s; } .film-scene .onde.o2 { animation-delay: 0.6s; }
 @keyframes film-tampon { 0%, 54.9% { opacity: 0; transform: scale(1.5); } 55%, 59.9% { opacity: 1; transform: scale(1.2); } 60%, 90% { opacity: 1; transform: scale(1); } 94%, 100% { opacity: 0; transform: scale(1); } }
-.tampon { transform-box: fill-box; transform-origin: 50% 50%; animation: film-tampon 6s step-end infinite; }
+.film-scene .tampon { transform-box: fill-box; transform-origin: 50% 50%; animation: film-tampon 6s step-end infinite; }
 @keyframes film-note { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(8px, -26px); opacity: 0; } }
-.note { animation: film-note 3s steps(10) infinite; } .note.n1 { animation-delay: -1s; } .note.n2 { animation-delay: -2s; }
+.film-scene .note { animation: film-note 3s steps(10) infinite; } .film-scene .note.n1 { animation-delay: -1s; } .film-scene .note.n2 { animation-delay: -2s; }
 
 /* ——— Transitions de cinéma (scène entrante : .film-entre ; scène sortante : .film-sort) ——— */
 .film-rideau { position: absolute; inset: 0; z-index: 6; pointer-events: none; background: #0b0710; opacity: 0; }
@@ -97,10 +97,10 @@ html[data-mouvement="reduit"] .tuto-renard, html[data-mouvement="reduit"] .tuto-
 
 /* Illustrations des scènes 6 à 15 */
 @keyframes film-goutte { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(-4px, 34px); opacity: 0; } }
-.goutte { animation: film-goutte 1.6s steps(8) infinite; } .goutte.g1 { animation-delay: -0.4s; } .goutte.g2 { animation-delay: -0.8s; } .goutte.g3 { animation-delay: -1.2s; }
+.film-scene .goutte { animation: film-goutte 1.6s steps(8) infinite; } .film-scene .goutte.g1 { animation-delay: -0.4s; } .film-scene .goutte.g2 { animation-delay: -0.8s; } .film-scene .goutte.g3 { animation-delay: -1.2s; }
 @keyframes film-retourne { 0%, 40% { transform: scaleX(1); } 50% { transform: scaleX(0.05); } 60%, 100% { transform: scaleX(1); } }
-.retourne { transform-box: fill-box; transform-origin: 50% 50%; animation: film-retourne 4s steps(8) infinite; }
+.film-scene .retourne { transform-box: fill-box; transform-origin: 50% 50%; animation: film-retourne 4s steps(8) infinite; }
 @keyframes film-aiguille { 0%, 100% { transform: rotate(-30deg); } 50% { transform: rotate(40deg); } }
-.aiguille { transform-box: fill-box; transform-origin: 50% 50%; animation: film-aiguille 5s steps(10) infinite; }
+.film-scene .aiguille { transform-box: fill-box; transform-origin: 50% 50%; animation: film-aiguille 5s steps(10) infinite; }
 @keyframes film-fume { 0% { transform: translateY(0); opacity: 0; } 25% { opacity: 0.9; } 100% { transform: translateY(-9px); opacity: 0; } }
-.fume { animation: film-fume 2.4s steps(6) infinite; } .fume.f1 { animation-delay: -0.8s; } .fume.f2 { animation-delay: -1.6s; }
+.film-scene .fume { animation: film-fume 2.4s steps(6) infinite; } .film-scene .fume.f1 { animation-delay: -0.8s; } .film-scene .fume.f2 { animation-delay: -1.6s; }
