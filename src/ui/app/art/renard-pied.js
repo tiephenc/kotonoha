@@ -1,26 +1,47 @@
-// KOTONOHA · art partagé : Kitsune en pied, en pixel art détaillé (renard roux : corps allongé, quatre pattes à chaussettes sombres,
-// longue queue touffue au bout crème, museau fin, oreilles dressées au revers sombre, joues et poitrail crème, fourrure à quatre tons).
-// Il garde les signes du Kitsune du site (art/renard.js) : flamme et traits garance sur le front et les joues, col indigo au motif de
-// vagues (seigaiha) aux tons crème. Tout est peint par code sur des toiles de pixels (art/toile.js) : aucune image. Chaque pose est
-// une « feuille de dessins » (images côte à côte) que les feuilles de style font défiler par pas (tuto-scenes.css).
+// KOTONOHA · art partagé : Kitsune en pied, en pixel art. C'est le renard blanc du site (art/renard.js) : masque de kitsune anguleux
+// blanc crème (#FBF4E8, ombre #EFDFC6), oreilles triangulaires à l'intérieur brun-noir, yeux en amande sombres, flamme garance entre
+// les yeux et deux points garance, traits garance sur les joues et moustaches, col indigo à vagues (seigaiha) crème. Le corps est un
+// petit renard de profil, blanc à l'ombrage crème et beige, pattes sombres, queue au bout garance, contour sombre net pour rester
+// lisible sur tous les décors. Tout est peint par code sur des toiles de pixels (art/toile.js) : aucune image.
+//
+// Animation : chaque pose est une suite d'IMAGES complètes (corps, queue, tête et col dans la même image). Chaque image est son
+// propre groupe SVG dont on bascule la visibilité (feuilles de style : tuto-scenes.css, générées par `cssCycles`), sans bande
+// translatée, sans rognage : à tout instant une seule image est visible, entière.
 import { Toile, el, partie } from './toile.js';
 
-export const FW = 80, FH = 48;
-/** Hauteur de l'arrière du tronc de chaque image (la queue s'y accroche). */
+/** Image : 92 × 66 ; la ligne de pied est à PIED. */
+export const FW = 92, FH = 66, DY = 16, OX = 12;
+export const PIED = DY + 46 + 1;                      // ligne de pied (contour sous les pattes) dans l'image
+const SOL = 46;                                       // dessous des pattes dans le dessin du corps (toile de 48 de haut), avant décalage DY
+/** Hauteur de l'arrière du tronc de chaque image de saut (la queue s'y accroche). */
 const RY = { saut: [32, 28, 26, 29], reverence: [28, 27, 25, 27] };
 export const POSES_PIED = Object.freeze(['marche', 'debout', 'montre', 'assis', 'saut', 'reverence', 'retour']);
-/** Nombre d'images du corps et de la queue de chaque pose. */
-export const IMAGES = Object.freeze({ marche: 4, debout: 3, montre: 3, assis: 3, saut: 4, reverence: 4, retour: 3 });
-export const IMAGES_QUEUE = Object.freeze({ marche: 3, debout: 3, montre: 3, assis: 3, saut: 4, reverence: 4, retour: 3 });
+
+const f = (k, o = {}) => ({ k, ...o });
+/** Images de chaque pose : `k` image du corps (jambes), `s` balancement de la queue, `yeux`, `oreilles`, `levee` (saut, en pixels). */
+const IDLE = [f(0, { s: 0 }), f(0, { s: 1 }), f(0, { s: -1 }), f(0, { s: 0, oreilles: 'tilt' }), f(0, { s: 0, yeux: 'clos' })];
+const SEQ_IDLE = [0, 1, 0, 2, 0, 1, 0, 2, 0, 1, 3, 1, 0, 2, 0, 1, 4, 1, 0, 2];
+const rep = (...paires) => paires.flatMap(([i, n]) => Array(n).fill(i));
+/** Cycles : `images` (dessins), `seq` (image montrée à chaque pas), `pas` (secondes par pas). */
+export const CYCLES = Object.freeze({
+  marche: { images: [f(0, { s: -1 }), f(1, { s: 0 }), f(2, { s: 1 }), f(3, { s: 0 })], seq: [0, 1, 2, 3], pas: 0.15 },
+  debout: { images: IDLE, seq: SEQ_IDLE, pas: 0.45 },
+  montre: { images: IDLE.map((i) => ({ ...i, bouche: 'ouverte' })), seq: SEQ_IDLE, pas: 0.45 },
+  assis: { images: IDLE, seq: SEQ_IDLE, pas: 0.5 },
+  retour: { images: IDLE.map((i) => ({ ...i, bouche: 'ouverte' })), seq: SEQ_IDLE, pas: 0.45 },
+  saut: { images: [f(0, { levee: 0 }), f(1, { levee: 3 }), f(2, { levee: 3 }), f(3, { levee: 1 })], seq: rep([0, 4], [1, 3], [2, 6], [3, 4], [0, 3]), pas: 0.1 },
+  reverence: { images: [f(0), f(1), f(2), f(3)], seq: rep([0, 5], [1, 3], [2, 5], [3, 3], [0, 6]), pas: 0.2 },
+});
+/** Nombre d'images de chaque pose. */
+export const IMAGES = Object.freeze(Object.fromEntries(POSES_PIED.map((p) => [p, CYCLES[p].images.length])));
 
 const P = {
-  ligne: '#34160F', roux0: '#FFB75E', roux1: '#F28E34', roux2: '#D9621F', roux3: '#A8421A',
-  cre0: '#FFF8E8', cre1: '#FFEFD2', cre2: '#E8CBA2', cre3: '#C8A07A',
-  soc0: '#4A322E', soc1: '#2F2022', soc2: '#1D1416', dos: '#8E3416',
-  nez: '#1B1213', gar: '#A3302A', gar1: '#C44A3F', ind0: '#3E5698', ind1: '#2A3B70', ind2: '#1C2850', blanc: '#FFFFFF',
+  ligne: '#2B1D18', f0: '#FFFDF8', f1: '#FBF4E8', f2: '#EFDFC6', f3: '#D9C3A0', dos: '#C9AF88',
+  soc0: '#5A4038', soc1: '#3A2824', soc2: '#2B1D18', nez: '#241A13', gar: '#A3302A', gar1: '#C44A3F', gar2: '#7E2420',
+  ind0: '#3E5698', ind1: '#2A3B70', ind2: '#1C2850', blanc: '#FFFFFF', bouche: '#6B1F1A',
 };
-const ROUX = [P.roux0, P.roux1, P.roux2, P.roux3], CREME = [P.cre0, P.cre1, P.cre2, P.cre3], SOCK = [P.soc0, P.soc0, P.soc1, P.soc2];
-const ROUX_OMBRE = [P.roux1, P.roux2, P.roux3, P.dos], SOCK_OMBRE = [P.soc1, P.soc1, P.soc2, P.soc2];
+const FOURRURE = [P.f0, P.f1, P.f2, P.f3], VENTRE = [P.f0, P.f0, P.f1, P.f2], SOCK = [P.soc0, P.soc0, P.soc1, P.soc2];
+const FOURRURE_OMBRE = [P.f2, P.f3, P.dos, '#B49A74'], SOCK_OMBRE = [P.soc1, P.soc1, P.soc2, P.soc2];
 
 /** Membre épais : segments à largeur variable (points [x, y, largeur]). */
 function membre(m, pts) {
@@ -31,76 +52,93 @@ function membre(m, pts) {
   }
 }
 
-/** Une patte : cuisse ou épaule, genou, pied à chaussette sombre et petit coussinet. */
+/** Une patte : cuisse ou épaule, genou, pied à chaussette sombre. */
 function patte(t, [hx, hy], [kx, ky], [fx, fy], { ombre = false, largeur = 5, sens = 1, libre = false } = {}) {
   const pts = [[hx, hy, largeur + 1], [kx, ky, largeur - 1], [fx, fy - 1, largeur - 1.5]];
-  partie(t, (m) => membre(m, pts), ombre ? ROUX_OMBRE : ROUX, { pente: 0.2 });
+  partie(t, (m) => membre(m, pts), ombre ? FOURRURE_OMBRE : FOURRURE, { pente: 0.2 });
   partie(t, (m) => { membre(m, pts); m.ell(fx + sens * 1.5, fy - 1.2, 3.6, 2.1, 1); }, ombre ? SOCK_OMBRE : SOCK, { garde: libre ? (x, y) => Math.hypot(x - fx, y - fy) < 6.5 : (x, y) => y >= Math.round(fy - 6.5), seuils: [0.05, 0.3, 0.8] });
 }
 
-/** Corps sans la tête : dos, flancs, poitrail crème, cuisse. `ry` et `fy` : hauteurs de l'arrière et de l'avant du tronc. */
-function torse(t, ry, fy, { haut = 0 } = {}) {
+/** Corps sans la tête : dos, flancs, ventre clair, cuisse. `ry` et `fy` : hauteurs de l'arrière et de l'avant du tronc. */
+function torse(t, ry, fy) {
   const my = (ry + fy) / 2;
-  partie(t, (m) => m.poly([[11, ry - 1], [17, ry - 7 + haut * 0.3], [29, my - 9], [41, fy - 9 + haut * 0.4], [50, fy - 5], [51, fy + 3], [46, fy + 9], [34, my + 8], [21, ry + 7], [12, ry + 4]], 1), ROUX, { pente: 0 });
-  // ventre et poitrail crème
-  partie(t, (m) => { m.poly([[24, my + 5], [38, my + 6], [47, fy + 6], [44, fy + 9], [32, my + 8], [23, ry + 7]], 1); m.ell(46, fy + 1, 5, 8, 1); }, CREME, { seuils: [0.05, 0.2, 0.62] });
-  // arc des côtes et reflet du dos : quelques pixels clairs
-  for (let x = 20; x < 42; x += 2) t.px(x, Math.round(ry + (fy - ry) * (x - 11) / 40 - 8 + 1 + (x % 4 ? 0 : 0)), P.roux0);
+  partie(t, (m) => m.poly([[11, ry - 1], [17, ry - 7], [29, my - 9], [41, fy - 9], [50, fy - 5], [51, fy + 3], [46, fy + 9], [34, my + 8], [21, ry + 7], [12, ry + 4]], 1), FOURRURE, { pente: 0 });
+  partie(t, (m) => { m.poly([[24, my + 5], [38, my + 6], [47, fy + 6], [44, fy + 9], [32, my + 8], [23, ry + 7]], 1); m.ell(46, fy + 1, 5, 8, 1); }, VENTRE, { seuils: [0.05, 0.2, 0.62] });
+  for (let x = 20; x < 42; x += 2) t.px(x, Math.round(ry + (fy - ry) * (x - 11) / 40 - 7), P.blanc);
 }
 
-/** Cuisse arrière plus claire, par-dessus le flanc. */
-function cuisse(t, cx, cy, rx = 8, ry = 8.5) { partie(t, (m) => m.ell(cx, cy, rx, ry, 1), ROUX, { seuils: [0.2, 0.46, 0.8], pente: 0.05 }); partie(t, (m) => { m.ell(cx, cy, rx, ry, 1); }, ROUX, { rim: [-1, 0, P.roux3], seuils: [0.2, 0.46, 0.8], pente: 0.05 }); }
+/** Cuisse arrière, par-dessus le flanc. */
+function cuisse(t, cx, cy, rx = 8, ry = 8.5) {
+  partie(t, (m) => m.ell(cx, cy, rx, ry, 1), FOURRURE, { seuils: [0.2, 0.46, 0.8], pente: 0.05 });
+  partie(t, (m) => { m.ell(cx, cy, rx, ry, 1); }, FOURRURE, { rim: [-1, 0, P.f3], seuils: [0.2, 0.46, 0.8], pente: 0.05 });
+}
 
-/** La queue : courbe épaisse à bouts crème, trois images (balancement). */
-function queue(pose, k) {
-  const t = new Toile(FW, FH, []);
+/** La queue : courbe épaisse blanche au bout garance, contour sombre. */
+function queue(pose, k, s) {
+  const t = new Toile(FW, 48, []);
   const synchro = pose === 'saut' || pose === 'reverence';
-  const swing = synchro ? 0 : [-1, 0, 1][k] ?? 0, ry = (RY[pose]?.[k] ?? 29);
-  const bases = { marche: [13, ry - 3, 1, ry - 8 + swing * 3], debout: [12, ry - 1, 0, ry + 8 + swing * 3], montre: [12, ry - 1, 0, ry + 8 + swing * 3], retour: [12, ry - 1, 0, ry + 6 + swing * 3],
-    assis: [14, 41, 11, 46], saut: [11, ry - 2, 0, ry - 7], reverence: [11, ry - 1, 0, ry - 1 + (k % 2 ? 4 : 0)] };
-  const [bx, by, tx, ty] = bases[pose] ?? bases.debout;
-  // point de contrôle : la queue part vers l'arrière et se relève
-  const cx = pose === 'assis' ? 3 : Math.min(bx, tx) - 7, cy = pose === 'assis' ? 44 : Math.max(by, ty) + 2 + swing * 2;
+  const swing = synchro ? 0 : s, ry = (RY[pose]?.[k] ?? 29);
+  const bases = { marche: [13, ry - 3, 2, ry - 11 + swing * 3], debout: [12, ry - 1, 2, ry - 14 + swing * 3], montre: [12, ry - 1, 2, ry - 14 + swing * 3], retour: [12, ry - 1, 2, ry - 12 + swing * 3],
+    assis: [16, 40, 4 - swing, 44 + swing * 2], saut: [11, ry - 2, 0, ry - 7], reverence: [11, ry - 1, 0, ry - 1 + (k % 2 ? 4 : 0)] };
+  const [bx0, by, tx0, ty] = bases[pose] ?? bases.debout, bx = bx0 + OX, tx = tx0 + OX;
+  const cx = pose === 'assis' ? 3 + OX : Math.min(bx, tx) - 7, cy = pose === 'assis' ? 44 : Math.max(by, ty) + 2 + swing * 2;
   const pts = []; const N = 26;
   for (let i = 0; i <= N; i++) { const u = i / N, v = 1 - u; pts.push([v * v * bx + 2 * v * u * cx + u * u * tx, v * v * by + 2 * v * u * cy + u * u * ty, u]); }
   const largeur = (u) => 3.4 + 8 * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.05)) ** 0.8 * (1 - 0.35 * u);
-  partie(t, (m) => { for (const [x, y, u] of pts) m.disc(x, y, largeur(u) / 2, 1); }, ROUX, { pente: 0.05, seuils: [0.15, 0.42, 0.78] });
-  // bout crème : le dernier quart, limite en dents de scie
-  const bout = pts.slice(Math.floor(N * 0.74));
-  const m = new Toile(FW, FH, ['#000']);
+  partie(t, (m) => { for (const [x, y, u] of pts) m.disc(x, y, largeur(u) / 2, 1); }, FOURRURE, { pente: 0.05, seuils: [0.15, 0.42, 0.78] });
+  // bout garance : le dernier quart, limite tramée
+  const bout = pts.slice(Math.floor(N * 0.76));
+  const m = new Toile(FW, 48, ["#000"]);
   for (const [x, y, u] of bout) m.disc(x, y, largeur(u) / 2 + 0.2, 1);
-  for (let y = 0; y < FH; y++) for (let x = 0; x < FW; x++) if (m.p[y * FW + x] && t.get(x, y)) t.px(x, y, P.cre1);
-  for (const [x, y] of bout) { const a = Math.round(x), b = Math.round(y - 2); if (t.get(a, b) === t.c(P.cre1)) t.px(a, b, P.cre0); }
-  // limite crème / roux : deux pixels de tramage
-  const [lx, ly] = bout[0]; for (let d = -4; d <= 4; d++) { const x = Math.round(lx + (pose === 'assis' ? d : 0)), y = Math.round(ly + (pose === 'assis' ? 0 : d)); if (t.get(x, y) === t.c(P.roux2) && (d & 1)) t.px(x, y, P.cre2); }
+  const [lx, ly] = bout[0];
+  for (let y = 0; y < 48; y++) for (let x = 0; x < FW; x++) if (m.p[y * FW + x] && t.get(x, y)) {
+    t.px(x, y, Math.hypot(x - lx, y - ly) < 1.2 && ((x + y) & 1) ? P.f2 : P.gar);
+  }
+  for (let y = 1; y < 47; y++) for (let x = 0; x < FW; x++) if (t.get(x, y) === t.c(P.gar)) { if (!t.get(x, y - 1) || t.get(x, y - 1) !== t.c(P.gar)) t.px(x, y, P.gar1); else if (!t.get(x, y + 1)) t.px(x, y, P.gar2); }
   t.contour(P.ligne);
   return t;
 }
 
-/** La tête, tournée vers la droite (30 × 28). `yeux` : ouvert, clos, joie ; `bouche` : ferme, ouverte ; `oreilles` : haut, tilt, bas. */
+/** Hauteur et largeur de la toile de la tête. */
+const HW = 37, HH = 36, HS = 0.085;
+const hp = ([x, y]) => [1 + x * HS, 1 + (y - 28) * HS];
+const miroirX = (pts) => pts.map(([x, y]) => [400 - x, y]);
+const decale = (pts, dy) => pts.map(([x, y]) => [x, y + dy / HS]);
+/**
+ * La tête : le masque de kitsune du site (art/renard.js, viewBox 400 × 470) rasterisé à l'échelle 0,075, de face, sur le corps de profil.
+ * `yeux` : ouvert, clos, joie ; `bouche` : ferme, ouverte ; `oreilles` : haut, tilt (oreille droite basse), bas (les deux).
+ */
 function tete({ yeux = 'ouvert', bouche = 'ferme', oreilles = 'haut' } = {}) {
-  const t = new Toile(30, 28, []);
-  const lointaine = oreilles === 'bas' ? [[5, 12], [0, 8], [10, 10]] : [[4, 11], [3, 3], [11, 9]];
-  partie(t, (m) => m.poly(lointaine, 1), [P.roux3, P.roux3, P.dos, P.dos], { seuils: [0.1, 0.3, 0.6] });
-  partie(t, (m) => m.ell(12, 16, 9.2, 8, 1), ROUX, { pente: 0.1 });
-  partie(t, (m) => m.poly([[15, 11], [28.5, 16], [28.5, 18.8], [14, 20.5]], 1), ROUX, { seuils: [0.2, 0.5, 0.85], pente: 0 });
-  partie(t, (m) => { m.poly([[3, 17], [13, 18], [17.5, 25], [10, 27.5], [3, 22]], 1); m.poly([[13, 19], [28.5, 18.8], [25.5, 22.5], [14, 24.5]], 1); }, CREME, { seuils: [0.04, 0.3, 0.7] });
-  // oreille proche : revers sombre, creux crème
-  const proche = oreilles === 'tilt' ? [[10, 10], [5, 3], [18, 9]] : oreilles === 'bas' ? [[10, 11], [3, 10], [17, 10]] : [[10, 10], [11, 0.5], [19, 9]];
-  partie(t, (m) => m.poly(proche, 1), [P.soc0, P.soc1, P.soc1, P.soc2], { seuils: [0.1, 0.45, 0.8], pente: 0 });
-  const creux = oreilles === 'tilt' ? [[11, 9], [8, 5.2], [16, 9]] : oreilles === 'bas' ? [[11, 10.5], [6, 10.5], [15, 10.5]] : [[12, 9], [12.3, 4], [16.5, 8.8]];
-  t.poly(creux, P.cre1); t.px(Math.round(creux[1][0]), Math.round(creux[1][1]), P.cre2);
-  // flamme et traits garance du Kitsune
-  t.poly([[12, 7.5], [14.2, 7.5], [16.4, 12.6], [13, 12]], P.gar); t.px(14, 8, P.gar1);
-  t.ligne(4, 20, 10, 21, P.gar); t.ligne(4, 23, 9, 24, P.gar); t.px(5, 20, P.gar1);
+  const t = new Toile(HW, HH, []);
+  const poly = (pts, c) => t.poly(pts.map(hp), c);
+  const oreille = (cote, dy) => {
+    const ex = [[70, 28], [178, 168], [52, 206]], ix = [[84, 64], [150, 160], [74, 184]];
+    const a = cote === 'g' ? ex : miroirX(ex), b = cote === 'g' ? ix : miroirX(ix);
+    poly(decale(a, dy), P.f1); poly(decale(b, dy), P.nez);
+  };
+  oreille('g', oreilles === 'bas' ? 3 : 0); oreille('d', oreilles === 'bas' ? 3 : oreilles === 'tilt' ? 2.4 : 0);
+  // pointes des joues, puis visage anguleux, museau ombré
+  poly([[48, 168], [8, 264], [92, 270]], P.f1); poly([[352, 168], [392, 264], [308, 270]], P.f1);
+  poly([[44, 166], [356, 166], [332, 250], [262, 334], [200, 404], [138, 334], [68, 250]], P.f1);
+  poly([[144, 300], [256, 300], [200, 382]], P.f2);
+  poly([[50, 200], [90, 232], [70, 262]], P.f2); poly([[350, 200], [310, 232], [330, 262]], P.f2);
+  // flamme et deux points garance
+  poly([[200, 168], [216, 194], [216, 222], [200, 254], [184, 222], [184, 194]], P.gar);
+  t.px(...hp([172, 190]).map(Math.round), P.gar); t.px(...hp([228, 190]).map(Math.round), P.gar);
+  // traits garance sur les joues, moustaches
+  for (const [a, b] of [[[98, 232], [178, 214]], [[302, 232], [222, 214]]]) { const [x0, y0] = hp(a), [x1, y1] = hp(b); t.ligne(x0, y0, x1, y1, P.gar); }
+  // yeux en amande sombres : fins côté joue, épais côté flamme (pixels posés à la main, miroir pour l'œil droit)
+  const OEIL = { ouvert: ['....XX', '..XXXX', 'XXXXXX', '...XXX'], clos: ['', '', 'XXXXXX', ''], joie: ['', '..XXX', 'XX...X', ''] };
+  const oeil = (cote) => {
+    OEIL[yeux].forEach((ligne, j) => [...ligne].forEach((c, i) => { if (c === 'X') t.px(cote === 'g' ? 10 + i : 25 - i, 17 + j, P.nez); }));
+    if (yeux === 'ouvert') t.px(cote === 'g' ? 14 : 21, 18, P.blanc);
+  };
+  oeil('g'); oeil('d');
   // nez et bouche
-  t.rect(26, 15, 3, 3, P.nez); t.px(26, 15, P.soc0); t.px(27, 15, P.soc0);
-  if (bouche === 'ouverte') { t.poly([[26, 19.2], [17, 20.6], [19, 26], [25, 23]], P.dos); t.poly([[24, 20.5], [19.5, 21.4], [20.5, 24.4], [24, 22.8]], P.gar1); t.ligne(26, 19, 17, 21, P.nez); }
-  else t.ligne(26, 19, 17, 21, P.nez);
-  // œil
-  if (yeux === 'ouvert') { t.rect(17, 14, 3, 3, P.nez); t.px(17, 14, P.nez); t.px(20, 13, P.nez); t.px(21, 12, P.nez); t.px(16, 13, P.nez); t.px(18, 14, P.blanc); t.px(19, 16, P.soc0); t.px(15, 12, P.roux3); }
-  else if (yeux === 'clos') { t.ligne(16, 15, 21, 14, P.nez); t.px(21, 13, P.nez); }
-  else { t.ligne(16, 16, 18, 13, P.nez); t.ligne(18, 13, 21, 16, P.nez); t.px(17, 14, P.nez); }
+  poly([[182, 366], [218, 366], [200, 392]], P.nez);
+  const [mx, my] = hp([200, 400]).map(Math.round);
+  if (bouche === 'ouverte') { t.rect(mx - 2, my, 5, 2, P.bouche); t.px(mx, my + 1, P.gar1); } else { t.px(mx, my, P.nez); t.px(mx - 2, my + 1, P.nez); t.px(mx + 2, my + 1, P.nez); t.px(mx - 1, my + 1, P.nez); t.px(mx + 1, my + 1, P.nez); }
+  t.contour(P.ligne);
   return t;
 }
 
@@ -112,18 +150,16 @@ function col(t, [cx, cy]) {
   for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) if (m.p[y * t.w + x]) {
     const gy = Math.floor((y - cy + 9) / 3), ox = (gy & 1) ? 3 : 0, ax = Math.floor((x + ox) / 6) * 6 + 3 - ox, ay = (gy + 1) * 3 + cy - 9 + 1;
     const d = Math.hypot(x - ax, (y - ay) * 1.1);
-    t.px(x, y, d > 2.6 && d < 3.7 ? P.cre1 : d > 1.2 && d < 2.1 ? P.ind0 : P.ind1);
+    t.px(x, y, d > 2.6 && d < 3.7 ? P.f1 : d > 1.2 && d < 2.1 ? P.ind0 : P.ind1);
   }
   for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) if (m.p[y * t.w + x] && (!m.get(x, y + 1) || !m.get(x, y - 1))) t.px(x, y, P.ind2);
 }
 
-/** Dessin d'une image du corps. */
-function corps(pose, k) {
-  const t = new Toile(FW, FH, []);
-  const sol = FH - 2;                                   // dessous des pattes
-  const L = (x, y) => [x, y];
-  let tronc = { ry: 29, fy: 29 }, tetePar = { yeux: 'ouvert', bouche: 'ferme', oreilles: 'haut' }, miroirTete = false, dy = 0;
-  // pattes : [arrière lointaine, avant lointaine, arrière proche, avant proche] = hanche, genou, pied
+/** Dessin du corps (sans la tête ni le col) : { t, cou, tete : { x, y } } dans la toile de 48 de haut. */
+function corps(pose, k, img) {
+  const t = new Toile(80, 48, []);
+  const sol = SOL;                                       // dessous des pattes
+  let tronc = { ry: 29, fy: 29 }, miroirTete = false, dy = 0;
   let pattes = null, cuisseXY = [22, 32];
   const debout = (ob = {}) => [
     { h: [19, 32], g: [17, 38], f: [17 + (ob.hl ?? 0), sol], o: 1 },
@@ -134,7 +170,7 @@ function corps(pose, k) {
   switch (pose) {
     case 'marche': {
       const cycle = [
-        { hl: -5, fl: 4, hn: 4, fn: -5, hy: [0, -1, 0, 0], dy: 0 },
+        { hl: -5, fl: 4, hn: 4, fn: -5, dy: 0 },
         { hl: -1, fl: 0, hn: 0, fn: -1, dy: -1, soulever: 'hn' },
         { hl: 4, fl: -5, hn: -5, fn: 4, dy: 0 },
         { hl: 0, fl: -1, hn: -1, fn: 0, dy: -1, soulever: 'fn' },
@@ -146,75 +182,93 @@ function corps(pose, k) {
       if (k === 2) { pattes[2].g = [22, 38]; pattes[1].g = [46, 39]; }
       break;
     }
-    case 'debout': pattes = debout(); if (k === 1) tetePar.oreilles = 'tilt'; if (k === 2) tetePar.yeux = 'clos'; break;
-    case 'montre': {
-      pattes = debout(); pattes[3] = { h: [47, 33], g: [57, 37], f: [67, 33], libre: 1 };   // patte avant tendue : « regardez ça »
-      if (k === 1) tetePar.oreilles = 'tilt'; if (k === 2) tetePar.yeux = 'clos'; tetePar.bouche = 'ouverte'; break;
-    }
-    case 'retour': {
-      pattes = debout({ fn: 1 }); miroirTete = true; if (k === 1) tetePar.oreilles = 'tilt'; if (k === 2) tetePar.yeux = 'clos'; tetePar.bouche = 'ouverte'; break;
-    }
+    case 'debout': pattes = debout(); break;
+    case 'montre': pattes = debout(); pattes[3] = { h: [47, 33], g: [57, 37], f: [67, 33], libre: 1 }; break;   // patte avant tendue : « regardez ça »
+    case 'retour': pattes = debout({ fn: 1 }); miroirTete = true; break;
     case 'assis': {
-      tronc = { ry: 38, fy: 26, assis: true }; if (k === 1) tetePar.oreilles = 'tilt'; if (k === 2) tetePar.yeux = 'clos'; tetePar.bouche = k === 1 ? 'ouverte' : 'ferme';
+      tronc = { ry: 38, fy: 26, assis: true };
       pattes = [{ h: [20, 44], g: [26, 45], f: [30, sol], o: 1, plat: 1 }, { h: [44, 30], g: [43, 38], f: [42, sol], o: 1 }, { h: [24, 44], g: [30, 45], f: [34, sol], plat: 1 }, { h: [47, 30], g: [47, 38], f: [47, sol] }];
       cuisseXY = [24, 38]; break;
     }
     case 'saut': {
-      const f = [{ ry: 32, fy: 33 }, { ry: 28, fy: 22 }, { ry: 26, fy: 22 }, { ry: 29, fy: 30 }][k % 4]; tronc = f; tetePar.yeux = k === 0 ? 'ouvert' : 'joie'; tetePar.bouche = 'ouverte';
+      const fr = [{ ry: 32, fy: 33 }, { ry: 28, fy: 24 }, { ry: 26, fy: 24 }, { ry: 29, fy: 30 }][k % 4]; tronc = fr;
       pattes = k === 0 ? [{ h: [19, 35], g: [14, 41], f: [14, sol], o: 1 }, { h: [44, 36], g: [49, 41], f: [49, sol], o: 1 }, { h: [24, 35], g: [20, 41], f: [20, sol] }, { h: [47, 36], g: [53, 41], f: [54, sol] }]
-        : k === 1 ? [{ h: [18, 32], g: [11, 37], f: [5, 41], o: 1 }, { h: [43, 26], g: [50, 26], f: [56, 29], o: 1 }, { h: [23, 32], g: [16, 38], f: [9, 43] }, { h: [46, 26], g: [53, 28], f: [59, 32] }]
-        : k === 2 ? [{ h: [18, 31], g: [13, 36], f: [10, 38], o: 1 }, { h: [43, 27], g: [46, 32], f: [50, 33], o: 1 }, { h: [23, 31], g: [18, 37], f: [15, 39] }, { h: [46, 27], g: [49, 33], f: [53, 34] }]
+        : k === 1 ? [{ h: [18, 32], g: [11, 37], f: [5, 41], o: 1 }, { h: [43, 28], g: [50, 28], f: [56, 31], o: 1 }, { h: [23, 32], g: [16, 38], f: [9, 43] }, { h: [46, 28], g: [53, 30], f: [59, 34] }]
+        : k === 2 ? [{ h: [18, 31], g: [13, 36], f: [10, 38], o: 1 }, { h: [43, 28], g: [46, 33], f: [50, 34], o: 1 }, { h: [23, 31], g: [18, 37], f: [15, 39] }, { h: [46, 28], g: [49, 34], f: [53, 35] }]
           : [{ h: [19, 33], g: [14, 39], f: [13, sol - 3], o: 1 }, { h: [44, 33], g: [48, 39], f: [49, sol - 2], o: 1 }, { h: [24, 33], g: [20, 39], f: [19, sol - 1] }, { h: [47, 33], g: [51, 39], f: [53, sol] }];
-      cuisseXY = [22, f.ry + 4]; break;
+      cuisseXY = [22, fr.ry + 4]; break;
     }
     case 'reverence': {
-      const f = [{ ry: 28, fy: 29 }, { ry: 27, fy: 32 }, { ry: 25, fy: 35 }, { ry: 27, fy: 32 }][k % 4]; tronc = f; tetePar.yeux = k ? 'clos' : 'ouvert'; tetePar.oreilles = k === 2 ? 'bas' : 'haut';
-      pattes = [{ h: [19, f.ry + 4], g: [17, 38], f: [17, sol], o: 1 }, { h: [44, f.fy + 4], g: [47, 41], f: [50, sol], o: 1 }, { h: [24, f.ry + 4], g: [27, 38], f: [26, sol] }, { h: [47, f.fy + 4], g: [52, 41], f: [54, sol] }];
-      cuisseXY = [22, f.ry + 5]; break;
+      const fr = [{ ry: 28, fy: 29 }, { ry: 27, fy: 32 }, { ry: 25, fy: 35 }, { ry: 27, fy: 32 }][k % 4]; tronc = fr;
+      pattes = [{ h: [19, fr.ry + 4], g: [17, 38], f: [17, sol], o: 1 }, { h: [44, fr.fy + 4], g: [47, 41], f: [50, sol], o: 1 }, { h: [24, fr.ry + 4], g: [27, 38], f: [26, sol] }, { h: [47, fr.fy + 4], g: [52, 41], f: [54, sol] }];
+      cuisseXY = [22, fr.ry + 5]; break;
     }
     default: pattes = debout();
   }
   for (const p of pattes) { p.h = [p.h[0], p.h[1] + dy]; p.g = [p.g[0], p.g[1] + (p.f[1] >= sol - 1 ? 0 : dy)]; if (p.libre) continue; if (p.f[1] >= sol - 1) p.f = [p.f[0], sol]; else p.f = [p.f[0], p.f[1] + dy]; }
-  // lointaines d'abord (ombrées), tronc, proches
   for (const p of pattes.filter((x) => x.o)) patte(t, p.h, p.g, p.f, { ombre: true, largeur: p.plat ? 6 : 5 });
   tronc = { ry: tronc.ry + dy, fy: tronc.fy + dy, assis: tronc.assis };
   if (tronc.assis) {
-    partie(t, (m) => m.poly([[10, 46], [10, 38], [16, 28], [28, 20], [42, 12], [50, 14], [52, 26], [48, 38], [48, 46]], 1), ROUX, { pente: 0 });
-    partie(t, (m) => m.ell(46, 26, 5, 9, 1), CREME, { seuils: [0.05, 0.2, 0.62] });
+    partie(t, (m) => m.poly([[10, 46], [10, 38], [16, 28], [28, 20], [42, 12], [50, 14], [52, 26], [48, 38], [48, 46]], 1), FOURRURE, { pente: 0 });
+    partie(t, (m) => m.ell(46, 26, 5, 9, 1), VENTRE, { seuils: [0.05, 0.2, 0.62] });
   } else torse(t, tronc.ry, tronc.fy);
   cuisse(t, cuisseXY[0], cuisseXY[1] + dy, pose === 'assis' ? 10 : 8, pose === 'assis' ? 9 : 8.5);
   for (const p of pattes.filter((x) => !x.o && !x.libre)) patte(t, p.h, p.g, p.f, { largeur: p.plat ? 6 : 5 });
-  // cou et tête
+  // cou (la tête et le col sont posés par-dessus, dans l'image finale)
   const cou = tronc.assis ? [46, 14] : [46, tronc.fy - 9];
   const jx = cou[0] + 2, jy = cou[1];
-  partie(t, (m) => m.poly([[jx - 9, jy + 14], [jx - 5, jy + 2], [jx + 4, jy + 1], [jx + 6, jy + 14]], 1), ROUX, { pente: 0.1 });
-  const h = tete(tetePar);
-  const hx = (miroirTete ? jx - 21 : jx - 7) + (pose === 'reverence' ? [0, 1, 3, 1][k] : 0), hy = jy - (miroirTete ? 14 : 13);
-  t.coller(h, hx, hy, miroirTete);
-  col(t, [jx + 2, jy + 11]);
+  partie(t, (m) => m.poly([[jx - 9, jy + 14], [jx - 5, jy + 2], [jx + 4, jy + 1], [jx + 6, jy + 14]], 1), FOURRURE, { pente: 0.1 });
   for (const p of pattes.filter((x) => x.libre)) patte(t, p.h, p.g, p.f, { libre: true });
   t.contour(P.ligne);
-  void L;
-  return t;
+  const avance = pose === 'reverence' ? [0, 1, 3, 1][k % 4] : 0;
+  void img;
+  return { t, jx, jy, tete: { x: (miroirTete ? jx - 24 : jx - 12) + avance, y: jy - 27 } };
 }
 
-/** Feuille de dessins d'une pose : corps (n images) et queue (3 images), côte à côte. */
-function feuille(fabrique, n) {
-  const f = new Toile(FW * n, FH, []);
-  for (let k = 0; k < n; k++) f.coller(fabrique(k), k * FW, 0);
-  return f;
+/** Une image complète de la pose : queue, corps, tête, col, dans une toile de FW × FH. */
+function image(pose, img) {
+  const { k = 0, s = 0, yeux = 'ouvert', oreilles = 'haut', bouche = 'ferme', levee = 0 } = img;
+  const par = pose === 'reverence' ? { yeux: k ? 'clos' : 'ouvert', oreilles: k === 2 ? 'bas' : 'haut', bouche }
+    : pose === 'saut' ? { yeux: k === 0 ? 'ouvert' : 'joie', oreilles, bouche: 'ouverte' } : { yeux, oreilles, bouche };
+  const out = new Toile(FW, FH, []), dy = DY - levee;
+  out.coller(queue(pose, k, s), 0, dy);
+  const c = corps(pose, k, img);
+  out.coller(c.t, OX, dy);
+  out.coller(tete(par), c.tete.x + OX, c.tete.y + dy);
+  col(out, [c.jx + 2 + OX, c.jy + 9 + dy]);
+  return out;
 }
 
 const cache = new Map();
 /**
- * Kitsune en pied : un SVG décoratif (viewBox d'une image). `.rp-queue` et `.rp-corps` sont des feuilles que le CSS fait défiler.
+ * Kitsune en pied : un groupe SVG décoratif de FW × FH unités ; `.rp-f` : une image par groupe, une seule visible à la fois
+ * (la première sans animation ; avec animation, tuto-scenes.css bascule la visibilité).
  * @param {typeof POSES_PIED[number]} pose
  */
 export function renardPied(pose = 'debout') {
   const p = POSES_PIED.includes(pose) ? pose : 'debout';
-  if (!cache.has(p)) cache.set(p, { corps: feuille((k) => corps(p, k), IMAGES[p]), queue: feuille((k) => queue(p, k), IMAGES_QUEUE[p]) });
-  const { corps: c, queue: q } = cache.get(p);
-  return el('svg', { viewBox: `0 0 ${FW} ${FH}`, class: `rp rp-${p}`, 'data-images': IMAGES[p], focusable: 'false', 'aria-hidden': 'true', overflow: 'hidden' },
-    el('g', { class: 'rp-queue' }, ...q.chemins()), el('g', { class: 'rp-corps' }, ...c.chemins()));
+  if (!cache.has(p)) cache.set(p, CYCLES[p].images.map((img) => image(p, img)));
+  return el('g', { class: `rp rp-${p}`, 'data-images': IMAGES[p] }, ...cache.get(p).map((t, i) => el('g', { class: `rp-f rp-f${i}` }, ...t.chemins())));
+}
+/** Toile d'une image (tests, aperçus). */
+export const teteSeule = tete;
+export const imagePied = (pose, i) => image(pose, CYCLES[pose].images[i]);
+
+/** Pourcentage lisible (4 décimales au plus). */
+const pct = (v) => `${+(v * 100).toFixed(4)}%`;
+/** Feuille de style des cycles : pour chaque image, la visibilité par pas ; les images d'une même pose se complètent exactement. */
+export function cssCycles() {
+  const out = [];
+  for (const p of POSES_PIED) {
+    const { images, seq, pas } = CYCLES[p], n = seq.length;
+    images.forEach((_, i) => {
+      const jalons = []; let etat = null;
+      seq.forEach((v, j) => { const e = v === i; if (e !== etat) { jalons.push(`${pct(j / n)} { visibility: ${e ? 'visible' : 'hidden'}; }`); etat = e; } });
+      out.push(`@keyframes rp-${p}-${i} { ${jalons.join(' ')} }`);
+    });
+    out.push(`.rp-${p} .rp-f { animation-duration: ${+(pas * n).toFixed(3)}s; animation-timing-function: step-end; animation-iteration-count: infinite; }`);
+    out.push(images.map((_, i) => `.rp-${p} .rp-f${i} { animation-name: rp-${p}-${i}; }`).join(' '));
+  }
+  return out.join('\n');
 }
 export { Toile };
