@@ -41,7 +41,8 @@ export function creerBande({ reduit = false, saison = 'hiver', volume = 1 } = {}
   };
 }
 
-function programmer(ac, depuis, reduit, saison, volume) {
+/** Moteur de synthèse (bus, réverbération, écho, pleurage) et boîte d'instruments, partagés avec la bande de la présentation (tuto-musique.js). */
+export function fabriquerKit(ac, depuis, reduit, volume, { duree = FIN, enveloppe = true } = {}) {
   const plein = 0.62 * Math.min(1, Math.max(0.0005, volume)); // niveau du bus maître
   const t0 = ac.currentTime + 0.03 - depuis; // temps audio du début de l'image
   const T = (rel) => t0 + rel;
@@ -54,12 +55,14 @@ function programmer(ac, depuis, reduit, saison, volume) {
   echo.delayTime.value = 0.3; retour.gain.value = 0.3; echoSortie.gain.value = 0.35;
   echo.connect(retour).connect(echo); echo.connect(echoSortie).connect(maitre); echoSortie.connect(envoi);
   // léger pleurage de bande magnétique
-  const wow = ac.createOscillator(), wowAmp = ac.createGain(); wow.frequency.value = 0.6; wowAmp.gain.value = 4; wow.connect(wowAmp); wow.start(maintenant); wow.stop(T(FIN) + 0.5);
+  const wow = ac.createOscillator(), wowAmp = ac.createGain(); wow.frequency.value = 0.6; wowAmp.gain.value = 4; wow.connect(wowAmp); wow.start(maintenant); wow.stop(T(duree) + 0.5);
+  if (enveloppe) {
   const fin = reduit ? maintenant + 1.6 : T(FIN);
   maitre.gain.setValueAtTime(0.0001, maintenant);
   maitre.gain.exponentialRampToValueAtTime(plein, maintenant + (depuis > 0.3 ? 0.25 : 0.05));
   maitre.gain.setValueAtTime(plein, reduit ? fin - 0.5 : T(FONDU));
   maitre.gain.exponentialRampToValueAtTime(0.0001, fin);
+  } else maitre.gain.value = plein;
 
   const osc = (type, f, debut, duree, dest, detune = 0) => {
     const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = detune; wowAmp.connect(o.detune);
@@ -179,8 +182,14 @@ function programmer(ac, depuis, reduit, saison, volume) {
   /** Souffle bref (froissement, déroulé) : bruit passe-bande qui monte. */
   const souffle = (t, duree = 0.5, niveau = 0.05, de = 600, a = 5000) => { const src = bruit(duree + 0.1), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(de, t); bp.frequency.exponentialRampToValueAtTime(a, t + duree); src.connect(bp).connect(vers(env(t, duree * 0.4, duree * 0.2, duree * 0.4, niveau), maitre, envoi)); src.start(t); };
 
-  const kit = { ac, HZ, T, bref, nappe, osc, env, vers, bruit, maitre, echo, envoi, pince, grosseCaisse, caisseClaire, cymbale, balayage, cloche, accord,
+  const kit = { plein, ac, HZ, T, bref, nappe, osc, env, vers, bruit, maitre, echo, envoi, pince, grosseCaisse, caisseClaire, cymbale, balayage, cloche, accord,
     koto, boite, taiko, ka, shaker, crepite, bourdon, slap, rhodes, cuivres, tom, choeur, vent, souffle, maintenant };
+  return kit;
+}
+
+function programmer(ac, depuis, reduit, saison, volume) {
+  const kit = fabriquerKit(ac, depuis, reduit, volume);
+  const { maitre } = kit;
   if (reduit) { RESUMES[saison]?.(kit); return maitre; }
   (PROGRAMMES[saison] ?? PROGRAMMES.hiver)(kit);
   return maitre;

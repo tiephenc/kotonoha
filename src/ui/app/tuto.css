@@ -81,6 +81,9 @@ dialog.tuto::backdrop { background: var(--t-c0); }
 .tuto-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 0 12px; }
 .tuto-nom { display: inline-block; padding: 3px 12px; background: var(--color-action); color: var(--color-on-action); font: 700 13px / 1.3 var(--font-body); letter-spacing: 0.08em; }
 .tuto-passer { min-height: 44px; min-width: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--color-link); font: 700 15px / 1 var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tuto-outils { display: flex; align-items: center; gap: 2px; }
+.tuto-musique { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--color-link); font: 700 14px / 1 var(--font-body); cursor: pointer; white-space: nowrap; }
+.tuto-musique[aria-pressed="true"] { color: var(--color-text); }
 .tuto-corps { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 16px 6px; }
 .tuto-corps:focus { outline: none; }
 .tuto-titre { margin: 0 0 6px; font: 800 clamp(18px, 5vw, 24px) / 1.25 var(--font-title); color: var(--color-text); }
@@ -126,7 +129,7 @@ dialog.tuto::backdrop { background: var(--t-c0); }
 .tuto-btn-pri { background: var(--color-action); color: var(--color-on-action); }
 .tuto-btn:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--color-text); }
 .tuto-btn:disabled { opacity: 0.45; cursor: default; box-shadow: none; }
-.tuto-btn:focus-visible, .tuto-passer:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.tuto-btn:focus-visible, .tuto-passer:focus-visible, .tuto-musique:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 .tuto-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 4px; }
 
 .tuto-pied { display: grid; gap: 8px; padding: 8px 12px 10px; border-top: 2px solid var(--color-border); }

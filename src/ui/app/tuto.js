@@ -9,10 +9,11 @@ import { lirePref, reglerPref } from '../../app/etude.js';
 import { jourLocal } from '../../core/revision.js';
 import { THEMES, THEME_DEFAUT } from './theme.js';
 import { modeFurigana, valeurFurigana, SUJET_FURIGANA } from '../../core/furigana-niveau.js';
-import { ouvertureActive, reglerOuverture } from './ouverture.js';
+import { ouvertureActive, reglerOuverture, sonActif, volumeOuverture } from './ouverture.js';
 import { NIVEAUX_OUVERTS } from './routeur.js';
 import { creerFilm } from './tuto-film.js';
 import { DECORS } from './tuto-decors.js';
+import { AMBIANCE_DE } from './tuto-musique.js';
 import { ETAPES, NB_ETAPES, momentDuCiel, texteDeLEtape, voisine, libelleProgression, optionsSession, optionsDepart, optionsRythme,
   reponsesInitiales, ecritures, ecrituresPassage, versPositionnement, geste, visibles } from './tuto-logique.js';
 
@@ -62,6 +63,7 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   const indice = h('span', { class: 'tuto-suite', 'aria-hidden': 'true' });
   const progression = h('p', { class: 'tuto-prog' });
   const points = h('div', { class: 'tuto-points', 'aria-hidden': 'true' }, ETAPES.map(() => h('span', { class: 'tuto-point' })));
+  const btnMusique = h('button', { type: 'button', class: 'tuto-musique', 'aria-pressed': 'false' });
   const btnPasser = h('button', { type: 'button', class: 'tuto-passer' }, 'Passer');
   const btnPrec = h('button', { type: 'button', class: 'tuto-btn tuto-btn-sec', id: 'tuto-precedent' }, 'Précédent');
   const btnSuiv = h('button', { type: 'button', class: 'tuto-btn tuto-btn-pri', id: 'tuto-suivant' }, 'Suivant');
@@ -74,9 +76,34 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   const btnContinuer = h('button', { type: 'button', class: 'tuto-btn tuto-btn-pri', id: 'tuto-passer-non' }, 'Continuer');
   confirmation.append(h('div', { class: 'tuto-nav' }, btnConfirmer, btnContinuer));
   const boite = h('div', { class: 'tuto-boite' },
-    h('div', { class: 'tuto-tete' }, h('span', { class: 'tuto-nom' }, 'Kitsune'), btnPasser),
+    h('div', { class: 'tuto-tete' }, h('span', { class: 'tuto-nom' }, 'Kitsune'), h('span', { class: 'tuto-outils' }, btnMusique, btnPasser)),
     corps, indice, vivant, pied, confirmation, aideClavier);
   const dlg = h('dialog', { class: 'tuto', id: 'tuto', 'aria-label': 'Présentation de KOTONOHA', 'data-ciel': ciel }, scene, boite);
+
+  // ——— Musique : jamais avant un geste dans la présentation ; réglage de départ = son de l'ouverture ———
+  let musique = null, voulue = sonActif(), gesteFait = false, lancement = null;
+  const etatMusique = () => { btnMusique.setAttribute('aria-pressed', String(voulue)); btnMusique.textContent = `Musique${NB}: ${voulue ? 'activée' : 'coupée'}`; };
+  const ambianceDe = () => AMBIANCE_DE[ETAPES[i].id] ?? 'foret';
+  async function lancerMusique() {
+    if (!voulue || !gesteFait || termine || document.hidden || lancement) return;
+    lancement = (async () => {
+      try {
+        const m = await import('./tuto-musique.js');
+        if (termine) return;
+        musique ??= m.creerMusiqueTuto({ volume: volumeOuverture() / 100 });
+        musique.ambiance(ambianceDe());
+        if (voulue && !document.hidden) await musique.demarrer();
+        if (termine || !voulue) musique.arreter();
+      } catch { /* pas de son : la présentation continue */ }
+    })().finally(() => { lancement = null; });
+  }
+  const coupureMusique = () => musique?.arreter();
+  const surGeste = (ev) => { if (ev.target.closest?.('.tuto-musique')) return; gesteFait = true; lancerMusique(); };
+  const surVisibilite = () => { if (document.hidden) coupureMusique(); else lancerMusique(); };
+  btnMusique.addEventListener('click', () => { gesteFait = true; voulue = !voulue; etatMusique(); if (voulue) lancerMusique(); else coupureMusique(); });
+  dlg.addEventListener('pointerdown', surGeste, true); dlg.addEventListener('keydown', surGeste, true);
+  document.addEventListener('visibilitychange', surVisibilite);
+  etatMusique();
 
   // ——— Effet machine à écrire : le texte complet est déjà dans la page (même mise en page), seule sa visibilité avance ———
   const ecrire = (n) => { let reste = n; for (const u of typage?.unites ?? []) { const k = Math.min(reste, u.texte.length); u.tv.textContent = u.texte.slice(0, k); u.tc.textContent = u.texte.slice(k); reste -= k; } };
@@ -157,7 +184,8 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
     const sens = n >= i ? 1 : -1;
     i = n;
     const e = ETAPES[i];
-    dlg.dataset.etape = e.id; dlg.dataset.type = e.type; dlg.dataset.scene = e.id;
+    dlg.dataset.etape = e.id; dlg.dataset.type = e.type; dlg.dataset.scene = e.id; dlg.style.setProperty('--t-sol', DECORS[e.id]?.sol ?? '#3E7A42');
+    musique?.ambiance(ambianceDe());
     film.montrer(e.id, { sens, premiere, suivante: ETAPES[i + 1]?.id ?? null });
     clearTimeout(preparation); preparation = setTimeout(() => { if (!termine) film.preparer(ETAPES[i + 1]?.id); }, 700);
     titre.textContent = fr(e.titre);
@@ -266,6 +294,7 @@ export async function ouvrirTuto(ctx, { relecture = false, surFini = () => {} } 
   function fermer() {
     cancelAnimationFrame(typage?.frame); clearTimeout(typage?.attente); clearTimeout(preparation);
     film.detruire();
+    document.removeEventListener('visibilitychange', surVisibilite); musique?.detruire();
     delete html.dataset.tuto;
     if (dlg.open) dlg.close();
     dlg.remove();

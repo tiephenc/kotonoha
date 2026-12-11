@@ -28,8 +28,9 @@ test('premier lancement : la présentation s’ouvre d’elle-même, première �
   await expect(dlg(page).getByRole('heading', { level: 2, name: 'Bonjour !' })).toBeVisible();
   await expect(page.locator('.tuto-prog')).toHaveText(`1 sur ${NB_ETAPES}`);
   await expect(page.locator('.tuto-nom')).toHaveText('Kitsune');
-  await expect(page.locator('.tuto-renard svg.kit')).toHaveCount(1);
-  await expect(page.locator('.tuto-calque')).toHaveCount(5);
+  await expect(page.locator('.tuto-renard svg.rp')).toHaveCount(1);
+  await expect(page.locator('.film-scene')).not.toHaveCount(0);
+  await expect(dlg(page)).toHaveAttribute('data-scene', 'bonjour');
   // la région vocale porte le texte entier dès le début ; l'effet machine à écrire est seulement visuel
   const vivant = dlg(page).locator('[role="status"]');
   await expect(vivant).toContainText(`Étape 1 sur ${NB_ETAPES}`);
@@ -241,7 +242,7 @@ test('mouvement réduit : le texte s’affiche d’un coup, le renard ne marche 
   expect(await ecrit(page)).toBe(true);
   expect(await page.locator('.tuto-parole .tc').first().textContent()).toBe('');
   await expect(page.locator('.tuto-renard')).not.toHaveClass(/entre/);
-  const anim = await page.locator('.tuto-renard .kit').evaluate((el) => getComputedStyle(el).animationName);
+  const anim = await page.locator('.tuto-renard .rp-corps').evaluate((el) => getComputedStyle(el).animationName);
   expect(anim).toBe('none');
 });
 
@@ -252,7 +253,7 @@ test('mouvement réduit choisi dans le site (data-mouvement) : texte d’un coup
   await page.locator('#reg-revoir-tuto').click();
   await expect(dlg(page)).toBeVisible();
   expect(await ecrit(page)).toBe(true);
-  expect(await page.locator('.tuto-renard .kit').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+  expect(await page.locator('.tuto-renard .rp-corps').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
 });
 
 const VUES = [['téléphone 375', 375, 667], ['petit téléphone 320', 320, 568], ['grand téléphone 430', 430, 932], ['tablette 820', 820, 1180], ['tablette paysage 1024', 1024, 768], ['téléphone paysage 844', 844, 390], ['ordinateur 1440', 1440, 900]];
@@ -274,7 +275,9 @@ for (const [nom, w, hh] of VUES) {
       expect(suiv.height, id).toBeGreaterThanOrEqual(43.5); expect(suiv.width, id).toBeGreaterThanOrEqual(43.5);
       expect(suiv.y + suiv.height, id).toBeLessThanOrEqual(hh);
       // le renard est visible, au-dessus de la boîte (portrait) ou à côté (paysage)
-      const r = await page.locator('.tuto-renard').boundingBox();
+      await expect(page.locator('.tuto-renard svg.rp'), id).toHaveCount(1);       // transition finie
+      // cadre du sprite (80 × 48) : la boîte englobante du SVG inclurait les images voisines de la planche, rognées à l'écran
+      const r = await page.locator('.tuto-renard svg.rp').last().evaluate((el) => { const m = el.getScreenCTM(); return { x: m.e, y: m.f, width: 80 * m.a }; });
       expect(r.width, id).toBeGreaterThan(40); expect(r.x + r.width, id).toBeLessThanOrEqual(w + 0.5); expect(r.y, id).toBeGreaterThanOrEqual(0);
     }
     // questions : chaque carte atteint 44 px de haut
@@ -311,4 +314,73 @@ test('focus : la boîte est modale, le focus reste dans la présentation, la pag
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => { const a = document.activeElement; return !a || a === document.body || !!a.closest('#tuto'); })).toBe(true);   // jamais sur la page derrière
   }
+});
+
+test('film : chaque étape montre sa scène (data-scene), soignée, avec un nombre raisonnable de noeuds', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await ouvrirTuto(page);
+  for (const id of ORDRE) {
+    await aller(page, id);
+    await expect(dlg(page)).toHaveAttribute('data-scene', id);
+    await expect(page.locator('.tuto-renard svg.rp')).toHaveCount(1);   // la transition est finie : une seule scène
+    const n = await page.locator('#tuto .tuto-scene *').count();
+    expect(n, id).toBeGreaterThan(40); expect(n, id).toBeLessThan(8000);   // scène courante + suivante au plus
+  }
+  expect(erreurs).toEqual([]);
+});
+
+test('mouvement réduit : aucune animation ni transition dans le film', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await ouvrirTuto(page);
+  for (const id of ['bonjour', 'but', 'apprendre', 'fin']) {
+    await aller(page, id);
+    const anime = await page.locator('#tuto .tuto-scene *').evaluateAll((els) => els.filter((el) => { const c = getComputedStyle(el); return (c.animationName !== 'none' && c.animationDuration !== '0s') || (c.transitionDuration !== '0s' && c.transitionProperty !== 'none'); }).length);
+    expect(anime, id).toBe(0);
+  }
+});
+
+/** Compte les contextes audio créés : aucun avant un geste. */
+const espionAudio = (page) => page.addInitScript(() => {
+  window.__ctx = [];
+  const A = window.AudioContext;
+  if (!A) return;
+  window.AudioContext = class extends A { constructor(...a) { super(...a); window.__ctx.push(this); } };
+});
+
+test('musique : aucun contexte audio avant un geste, bouton « Musique » qui bascule, arrêt à la fermeture', async ({ page }) => {
+  const erreurs = surveillerConsole(page);
+  await espionAudio(page);
+  await ouvrirTuto(page);
+  const bouton = page.locator('.tuto-musique');
+  await expect(bouton).toBeVisible();
+  await expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  await expect(bouton).toContainText('activée');
+  expect((await bouton.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__ctx.length)).toBe(0);
+  await bouton.click();
+  await expect(bouton).toHaveAttribute('aria-pressed', 'false');
+  await expect(bouton).toContainText('coupée');
+  await bouton.click();
+  await expect(bouton).toHaveAttribute('aria-pressed', 'true');
+  // un geste dans la présentation lance la musique (un seul contexte), « Passer » l'arrête et le ferme
+  await page.locator('#tuto-suivant').click();
+  await expect.poll(() => page.evaluate(() => window.__ctx.length)).toBe(1);
+  await page.locator('.tuto-passer').click();
+  await page.locator('#tuto-passer-oui').click();
+  await expect(dlg(page)).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => window.__ctx.every((c) => c.state === 'closed')), { timeout: 4000 }).toBe(true);
+  expect(erreurs).toEqual([]);
+});
+
+test('musique : coupée dès le départ si le son de l’ouverture est désactivé', async ({ page }) => {
+  await espionAudio(page);
+  await ouvrir(page, { tuto: true }, '#/reglages');
+  await page.evaluate(() => localStorage.setItem('kotonoha2.ouverture-son', 'non'));
+  await page.locator('#reg-revoir-tuto').click();
+  await expect(dlg(page)).toBeVisible();
+  await expect(page.locator('.tuto-musique')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#tuto-suivant').click();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__ctx.length)).toBe(0);
 });
