@@ -49,6 +49,17 @@ export const ONGLETS = Object.freeze([
   ] },
 ].map((o) => Object.freeze({ ...o, rubriques: Object.freeze(o.rubriques.map((r) => Object.freeze(r))) })));
 
+/** Format simplifié (téléphone) : les onglets et rubriques gardés, l'essentiel pour apprendre. Le reste demeure accessible par son
+ * adresse et dans le format complet ; rien n'est verrouillé. */
+export const ONGLETS_SIMPLES = Object.freeze(['aujourdhui', 'apprendre', 'pratiquer', 'profil']);
+const RUBRIQUES_SIMPLES = new Set(['accueil', 'parcours', 'fiches', 'kana', 'vocab', 'kanji', 'lire', 'revision', 'ecoute', 'atelier', 'examens', 'erreurs', 'profil', 'progres', 'reglages']);
+
+/** Onglet affiché dans la barre selon le format. @param {string} id @param {boolean} simple */
+export const ongletVisible = (id, simple) => !simple || ONGLETS_SIMPLES.includes(id);
+
+/** Rubriques d'un onglet affichées selon le format. @param {{rubriques: ReadonlyArray<Rubrique>}} def @param {boolean} simple */
+export const rubriquesVisibles = (def, simple) => (simple ? def.rubriques.filter((r) => RUBRIQUES_SIMPLES.has(r.vue)) : def.rubriques);
+
 /** Vues rattachées à une rubrique voisine (elles n'ont pas d'entrée propre). */
 const PARENT = Object.freeze({ lecon: 'parcours', carte: 'parcours', examen: 'examens', positionnement: 'accueil', compte: 'profil', effacement: 'reglages', anki: 'fiches' });
 

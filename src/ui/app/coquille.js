@@ -36,7 +36,8 @@ import { documents } from '../../app/documents.js';
 import { REGISTRE } from './espaces/registre.js';
 import { installerRecherche } from './recherche.js';
 import { installerCadre } from './cadre.js';
-import { ONGLETS, ongletDe, rubriqueDe, onglet } from './onglets.js';
+import { ongletDe, rubriqueDe, onglet, ongletVisible, rubriquesVisibles } from './onglets.js';
+import { appliquerFormat, REQUETE_APPLI } from './format.js';
 import { installerTempsEtude } from './temps-etude.js';
 import { installerJalons } from './jalons.js';
 
@@ -101,6 +102,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   if (journal.ops?.length) demanderPersist();
   else { const fin = journal.on((ev) => { if (ev.type === 'saved') { fin(); demanderPersist(); } }); }
   ctx.prefs = () => journal.view.prefs;
+  let formatChange = null; // branché une fois la navigation prête
   const appliquerPrefs = () => {
     const modeFur = modeFurigana(lirePref(journal, 'affichage.furigana', true));
     html.dataset.furigana = attributFurigana(modeFur);
@@ -111,6 +113,7 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
     try { if (reduit) localStorage.setItem('kotonoha2.mouvement', 'reduit'); else localStorage.removeItem('kotonoha2.mouvement'); } catch { /* stockage refusé */ }
     appliquerTheme(lirePref(journal, 'affichage.theme', THEME_DEFAUT));
     appliquerSaison(lirePref(journal, 'affichage.saison', SAISON_DEFAUT));
+    if (appliquerFormat(journal)) formatChange?.(); // format simplifié ou complet : navigation et vue redessinées
     recopierPrefsOuverture(journal.view.prefs); // réglages de l'ouverture venus du compte : copie pour le prochain lancement
   };
   // réglages de l'ouverture faits sur cet appareil avant qu'ils suivent le compte : envoyés une fois au journal
@@ -204,16 +207,22 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   let ongletAffiche = null;
   function marquerNavigation(r) {
     const o = ongletDe(r), rub = rubriqueDe(r);
-    for (const a of nav) { if (a.dataset.onglet === o) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+    // Format simplifié : quatre onglets et les rubriques essentielles ; une seule rubrique n'a pas besoin de bande.
+    const simple = html.dataset.format === 'simplifie';
+    for (const a of nav) {
+      if (a.dataset.onglet === o) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      a.parentElement.hidden = !ongletVisible(a.dataset.onglet, simple);
+    }
     document.body.dataset.onglet = o ?? '';
     if (!sousNav) return;
-    const def = onglet(o);
-    sousNav.hidden = !def;
+    const def = onglet(o), rubriques = def ? rubriquesVisibles(def, simple) : [];
+    sousNav.hidden = rubriques.length < (simple ? 2 : 1);
     if (!def) { ongletAffiche = null; return; }
-    if (ongletAffiche !== o) {
-      ongletAffiche = o;
+    const cle = `${o}:${simple}`;
+    if (ongletAffiche !== cle) {
+      ongletAffiche = cle;
       sousNav.setAttribute('aria-label', `Rubriques ${def.titre}`);
-      sousNav.replaceChildren(h('ul', { class: 'sous-nav-liste' }, ...def.rubriques.map((x) => h('li', {}, h('a', { href: x.hash, 'data-rubrique': x.vue }, x.titre)))));
+      sousNav.replaceChildren(h('ul', { class: 'sous-nav-liste' }, ...rubriques.map((x) => h('li', {}, h('a', { href: x.hash, 'data-rubrique': x.vue }, x.titre)))));
     }
     for (const a of sousNav.querySelectorAll('a')) { if (a.dataset.rubrique === rub) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   }
@@ -331,6 +340,9 @@ export async function demarrer({ remote = null, account = null, retryAuto = true
   document.querySelector('.lien-evitement').addEventListener('click', (e) => { e.preventDefault(); $('contenu').focus(); });
   installerRecherche(ctx);
   installerCadre(ctx);
+  // Format simplifié ou complet : il change avec le réglage, ou quand l'écran passe du format application au grand écran.
+  formatChange = () => { rendre({ focus: false }); marquerNavigation(analyser(location.hash)); };
+  globalThis.matchMedia?.(REQUETE_APPLI).addEventListener?.('change', () => { if (appliquerFormat(journal)) formatChange(); });
   html.dataset.pret = '0';
   rendre({ focus: false });
   premier = false;
