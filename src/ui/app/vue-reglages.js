@@ -10,6 +10,7 @@ import { ankiDe } from './anki-etat.js';
 import { newId } from '../../core/ids.js';
 import { voixJaponaise, surVoix } from './voix.js';
 import { THEMES, THEME_DEFAUT, SAISONS, SAISON_DEFAUT, NOM_SAISON } from './theme.js';
+import { FORMATS, SUJET_FORMAT, choixFormat } from './format.js';
 import { DUREES, CHARGES, JOURS, reglagesSeance, codeRepos } from '../../core/seance.js';
 import { sectionMigrationV1 } from './migration-v1-apercu.js';
 import { serviceCompte } from '../../infra/compte.js';
@@ -85,6 +86,20 @@ export function vueReglages(ctx) {
   const swMvt = bascule('reg-mouvement', 'Réduire les animations', 'mouvement.reduit', false, ['Animations réduites.', 'Animations rétablies.']);
   const swJalons = bascule('reg-jalons', 'Afficher les jalons', 'jalon.actif', true, ['Jalons affichés.', 'Jalons masqués : rien ne s’affichera de lui-même.']);
   const swScenes = bascule('reg-jalons-scenes', 'Afficher les scènes de jalons', 'jalon.scene', true, ['Scènes de jalons affichées.', 'Scènes de jalons masquées.']);
+  // Format sur téléphone et tablette : simplifié ou complet (préférence du journal, appliquée par la coquille). Sans choix : complet.
+  const LIB_FORMAT = { simplifie: `Simplifié${NB}: l’essentiel pour apprendre, en quatre onglets`, complet: `Complet${NB}: tous les espaces` };
+  const radiosFormat = FORMATS.map((v) => {
+    const input = h('input', { type: 'radio', name: 'reg-format', id: `reg-format-${v}`, value: v, class: 'chk-input' });
+    input.addEventListener('change', async () => {
+      if (!input.checked) return;
+      try { const r = await reglerPref(j, SUJET_FORMAT, v); ctx.confirmer(r, v === 'simplifie' ? 'Format simplifié appliqué sur téléphone et tablette.' : 'Format complet appliqué.'); } catch (e) { ctx.echec(e); majFormat(); }
+    });
+    return input;
+  });
+  const majFormat = () => { const p = choixFormat(j) ?? 'complet'; for (const r of radiosFormat) r.checked = r.value === p; };
+  majFormat();
+  const choixFormatReg = h('fieldset', { class: 'chk-groupe', id: 'reg-format' }, h('legend', {}, 'Format sur téléphone et tablette'),
+    ...radiosFormat.map((r) => h('label', { class: 'chk chk-radio', for: r.id }, r, h('span', { class: 'chk-boite', 'aria-hidden': 'true' }), h('span', {}, LIB_FORMAT[r.value]))));
   // Thème : quatre choix exclusifs, enregistrés dans le journal ; appliqués par la coquille à chaque changement.
   const LIB_THEME = { jour: 'Jour (papier clair)', nuit: 'Nuit (fond sombre)', auto: 'Selon le réglage de l’appareil', heure: 'Selon l’heure (nuit de 19 h à 7 h)' };
   const radiosTheme = THEMES.map((v) => {
@@ -278,7 +293,7 @@ export function vueReglages(ctx) {
     h('section', { class: 'carte', 'aria-labelledby': 'reg-aff' }, h('h2', { id: 'reg-aff' }, 'Affichage'),
       h('p', { class: 'aide-courte' }, 'Les lectures en petits kana s’affichent au-dessus des kanji.'), swFur.element,
       h('p', { class: 'aide-courte' }, 'Réduire les animations s’ajoute au réglage de votre système, qui est toujours respecté.'), swMvt.element,
-      choixTheme, choixSaison,
+      choixFormatReg, choixTheme, choixSaison,
       h('p', { class: 'aide-courte' }, `L’ouverture animée se joue une fois à chaque lancement, avec une image et une musique propres à chaque saison. Ces réglages suivent votre compte sur vos autres appareils. Avec le son, elle attend un toucher pour démarrer${NB}: les navigateurs n’autorisent la musique qu’après un geste.`), swOuv.element, swSonOuv.element, blocVolume, choixOuv, apercus,
       h('p', {}, btnOuv),
       h('p', { class: 'aide-courte' }, 'Kitsune, le renard, refait le tour du site : à quoi il sert, ce qu’il contient, comment bien l’utiliser. Vos réponses actuelles sont reprises ; rien ne change sans votre accord.'),
@@ -311,5 +326,5 @@ export function vueReglages(ctx) {
   }
   const finVoix = surVoix(majVoix);
   const fin = () => { appli.fin(); finVoix?.(); window.removeEventListener('kx:sauvegarde-auto', remplirPoints); sauvCompte.fin(); sauvDossier.fin(); };
-  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swJalons.regler(lirePref(j, 'jalon.actif', true)); swScenes.regler(lirePref(j, 'jalon.scene', true)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
+  return { titre: 'Réglages', element: racine, maj: () => { swFur.regler(); swVoix.regler(lirePref(j, 'voix.active', true)); swMvt.regler(lirePref(j, 'mouvement.reduit', false)); swJalons.regler(lirePref(j, 'jalon.actif', true)); swScenes.regler(lirePref(j, 'jalon.scene', true)); swPerso.regler(lirePref(j, 'etude.personnel', ETUDE_PERSO_DEFAUT)); majFormat(); majTheme(); majSaison(); majSeance(); majVoix(); }, fin };
 }

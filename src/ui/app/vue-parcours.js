@@ -22,8 +22,26 @@ import { mesures, activiteDuJour } from './espaces/profil/calculs.js';
 import { CLE_STOCKAGE as CLE_FOCUS } from '../focus.js';
 import { carteQuetes, bandeauJeu } from './jeu.js';
 import { carteCadrage } from './cadrage-jlpt.js';
+import { estSimplifie, formatAppli, choixFormat, SUJET_FORMAT } from './format.js';
+import { reglerPref } from '../../app/etude.js';
 
 const NB = ' ';
+
+/** Choix du format sur téléphone, proposé une fois à l'accueil tant qu'il n'est pas fait (modifiable ensuite dans les Réglages). */
+function carteFormat(ctx) {
+  const choisir = async (v) => {
+    try { const r = await reglerPref(ctx.journal, SUJET_FORMAT, v); ctx.confirmer(r, v === 'simplifie' ? 'Format simplifié appliqué.' : 'Format complet conservé.'); } catch (e) { ctx.echec(e); }
+  };
+  const element = h('section', { id: 'acc-format', class: 'carte carte-format', 'aria-labelledby': 'acc-format-titre' },
+    h('h2', { id: 'acc-format-titre' }, `Quel format sur ce téléphone${NB}?`),
+    h('p', {}, h('b', {}, 'Simplifié'), `${NB}: l’essentiel pour apprendre, la séance du jour d’abord. Parcours, révisions, fiches et progrès, en quatre onglets.`),
+    h('p', {}, h('b', {}, 'Complet'), `${NB}: tous les espaces, dont le voyage, la maison et la détente.`),
+    h('div', { class: 'barre-actions' },
+      h('button', { type: 'button', id: 'acc-format-simplifie', class: 'btn btn-principal', on: { click: () => choisir('simplifie') } }, 'Simplifié'),
+      h('button', { type: 'button', id: 'acc-format-complet', class: 'btn btn-secondaire', on: { click: () => choisir('complet') } }, 'Complet')),
+    h('p', { class: 'aide-courte' }, 'Vous pourrez changer d’avis dans les Réglages. Votre progression est la même dans les deux formats.'));
+  return { element, maj: () => { element.hidden = !(formatAppli() && choixFormat(ctx.journal) === null); } };
+}
 
 /** Les pièces de la maison : accès aux espaces, présentés comme des lieux (kanji décoratif, nom, usage). */
 const LIEUX = Object.freeze([
@@ -82,8 +100,13 @@ export function niveauCourant(ctx, prefs) {
 }
 
 export function vueAccueil(ctx) {
-  const racine = h('div', { class: 'vue vue-accueil' });
-  const titre = h('h1', { tabindex: '-1' }, h('span', { lang: 'ja', class: 'tn-kanji' }, '言の葉'), ' ', h('span', { class: 'tn-latin' }, 'KOTONOHA'));
+  // Format simplifié (téléphone) : la séance du jour d'abord, sans l'affiche ni les espaces secondaires.
+  const simple = estSimplifie(ctx.journal);
+  const racine = h('div', { class: `vue vue-accueil${simple ? ' accueil-simple' : ''}` });
+  const sc0 = momentDe(ctx.maintenant());
+  const titre = simple ? h('h1', { tabindex: '-1' }, sc0.salut.fr)
+    : h('h1', { tabindex: '-1' }, h('span', { lang: 'ja', class: 'tn-kanji' }, '言の葉'), ' ', h('span', { class: 'tn-latin' }, 'KOTONOHA'));
+  const choixFmt = carteFormat(ctx);
   const date = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(ctx.maintenant()));
   const zoneJour = h('section', { class: 'carte carte-jour', 'aria-labelledby': 'acc-jour' });
   const zoneAcquis = h('section', { class: 'carte', 'aria-labelledby': 'acc-bilan' });
@@ -109,7 +132,8 @@ export function vueAccueil(ctx) {
   };
   const rendre = () => {
     const prefs = ctx.prefs(), num = ++tour;
-    majBienvenue(); faits.maj(); journalSem.maj(); quetes.maj();
+    majBienvenue(); choixFmt.maj();
+    if (!simple) { faits.maj(); journalSem.maj(); quetes.maj(); }
     majRenard(momentDe(ctx.maintenant()).moment, reglagesDe(ctx), jourLocal(ctx.maintenant()));
     const cour = niveauCourant(ctx, prefs);
     const suite = cour.suite;
@@ -232,6 +256,7 @@ export function vueAccueil(ctx) {
       if (!ls.length) continue;
       const faites = ls.filter((l) => etatLecon(l, prefs).etat === 'terminee').length;
       const q = sv.parNiveau[n] ?? { travaillees: 0, reussies: 0 };
+      if (simple && n !== cour.n && !faites && !q.travaillees) continue; // format simplifié : le niveau en cours et ceux déjà travaillés
       zoneAcquis.append(h('div', { class: 'acquis-niveau' }, barre(`acc-prog-${n}`, `Leçons terminées, niveau ${n}`, faites, ls.length, `Niveau ${n}`).element,
         h('p', { class: 'aide-courte' }, q.travaillees ? `Exercices${NB}: ${pluriel(q.reussies, 'question')} réussie${q.reussies > 1 ? 's' : ''} sur ${q.travaillees}. ` : '', lien(hashPour('parcours', n), `Voir le parcours ${n}`))));
     }
@@ -243,16 +268,25 @@ export function vueAccueil(ctx) {
       : h('span', { class: 'aide-courte' }, 'Aucune question à revoir.')));
   };
   rendre();
+  const dateTitre = date.charAt(0).toUpperCase() + date.slice(1);
+  if (simple) {
+    racine.dataset.moment = sc0.moment;
+    racine.append(choixFmt.element,
+      h('header', { class: 'accueil-simple-tete' },
+        h('p', { class: 'accueil-simple-salut', lang: 'ja' }, sc0.salut.ja), titre, h('p', { class: 'accueil-simple-date' }, dateTitre)),
+      h('div', { class: 'seance' }, zoneJour), zoneReprise, zoneRappel, zoneAcquis);
+    return { titre: 'Accueil', element: racine, maj: rendre, fin: () => { actif = false; faits.fin(); journalSem.fin(); } };
+  }
   const niv = niveauCourant(ctx, ctx.prefs()).n;
   // L'affiche d'ouverture de la première version : champ teint semé de kamon, salut du moment, KOTONOHA monumental, grand Kitsune (décor).
-  const sc = momentDe(ctx.maintenant());
+  const sc = sc0;
   racine.dataset.moment = sc.moment;
-  racine.append(h('header', { class: 'accueil-tete' }, friseSaison(),
+  racine.append(choixFmt.element, h('header', { class: 'accueil-tete' }, friseSaison(),
       h('p', { class: 'affiche-kana', lang: 'ja', 'aria-hidden': 'true' }, sc.salut.ja),
       h('span', { class: 'affiche-renard' }, renard(sc.moment === 'nuit' ? 'sommeil' : 'accueil')),
       h('div', { class: 'tete-noren' }, titre,
         faits.element,
-        h('p', { class: 'tn-date' }, date.charAt(0).toUpperCase() + date.slice(1)),
+        h('p', { class: 'tn-date' }, dateTitre),
         h('p', { class: 'chapeau' }, `Préparation gratuite à l’examen JLPT, en français. Niveaux N5 à N1${NB}: ${total || NB_LECONS_PREM1} leçons de grammaire, de vocabulaire, de kanji, de lecture et d’écoute, avec exercices et révisions espacées.`),
         h('span', { class: 'tn-fente', 'aria-hidden': 'true' }), h('span', { class: 'tn-fente', 'aria-hidden': 'true' }))),
     h('div', { class: 'accueil-grille' },

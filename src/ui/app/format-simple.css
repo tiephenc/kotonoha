@@ -1,0 +1,44 @@
+/* KOTONOHA · format simplifié (téléphone, tablette tactile) : l'essentiel pour apprendre, à la manière d'une application.
+   `html[data-format="simplifie"]` n'est posé par format.js qu'au format application : ces règles ne touchent jamais le grand écran. */
+
+/* ——— Barre d'onglets : quatre onglets (Aujourd'hui, Apprendre, Pratiquer, Profil) ——— */
+:root[data-format="simplifie"] .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root[data-format="simplifie"] .nav li[hidden] { display: none; }
+:root[data-format="simplifie"] .nav a { font-size: 11.5px; }
+
+/* ——— En-tête : la recherche et la synchronisation restent ; le minuteur, la lanterne et la pastille de jeu s'effacent ——— */
+:root[data-format="simplifie"] .cadre-outils .btn-jeu,
+:root[data-format="simplifie"] #btn-focus,
+:root[data-format="simplifie"] #btn-lanterne,
+:root[data-format="simplifie"] .jeu-bandeau,
+:root[data-format="simplifie"] .pied { display: none; }
+
+/* ——— Accueil simplifié : salut, séance du jour, reprise, progression ——— */
+.accueil-simple { display: grid; gap: var(--space-5); }
+.accueil-simple > * { margin: 0; }
+.accueil-simple-tete { display: grid; gap: 2px; padding-top: var(--space-2); }
+.accueil-simple-tete h1 { margin: 0; font: 800 clamp(28px, 8vw, 34px) / 1.15 var(--font-title); color: var(--color-text); }
+.accueil-simple-salut { margin: 0; font: 700 14px / 1.3 var(--font-title); letter-spacing: .08em; color: var(--color-action); }
+.accueil-simple-date { margin: 0; color: var(--color-text-2); font-size: 15px; }
+.accueil-simple .seance { margin-top: 0; padding: 0; background: none; box-shadow: none; }
+.accueil-simple .seance::before { display: none; }   /* la tringle du noren n'a pas de noren à porter ici */
+.accueil-simple .seance .carte-jour { padding: 0; border-top: 0; }
+.accueil-simple .carte-jour > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* le salut tient lieu de titre visible */
+.accueil-simple .jour-etapes { grid-template-columns: 1fr; gap: 8px; }
+.accueil-simple .jour-etape { padding: 14px 16px; gap: 6px; }
+.accueil-simple .jour-etape::before { display: none; }
+.accueil-simple .jour-etape > h3 { font-size: 19px; }
+/* Une étape : son titre, sa phrase utile et son bouton ; les explications restent dans le format complet. */
+.accueil-simple .jour-etape > .aide-courte { display: none; }
+/* Une étape à jour se réduit à une ligne ; l'étape à faire maintenant passe en tête. */
+.accueil-simple .jour-etape[data-etat="a-jour"] { opacity: .78; padding-block: 10px; }
+.accueil-simple .jour-etape:has(> .jour-etape-etat.maintenant) { order: -1; }
+.accueil-simple .jour-etape .btn { width: 100%; justify-content: center; min-height: 48px; }
+.accueil-simple #acc-reprise .btn, .accueil-simple #acc-rappel-export .btn { min-height: 44px; }
+
+/* ——— Choix du format (accueil, une fois) ——— */
+.carte-format { display: grid; gap: var(--space-3); }
+.carte-format > h2, .carte-format > p { margin: 0; }
+.carte-format .barre-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
+.carte-format .btn { justify-content: center; min-height: 48px; }
+.carte-format[hidden] { display: none; }
